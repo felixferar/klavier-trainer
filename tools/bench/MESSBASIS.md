@@ -86,3 +86,12 @@ die die 29 Videos nicht zeigen: Namensschilder (dunkle Kästchen in den Balken s
 
 Gebautes Bild für Tests: `nahtsuchetest.py` (Tonwiederholungen, Namensschilder, Bildwechsel, Zoom). Es zeigt auch die Grenze der vier Bahn-Zeilen:
 fallen die Balken sehr schnell (260 px/s bei 30 Bildern/s), werden nur 16 von 30 Tönen getrennt – mit acht Zeilen alle 30. Das ist noch nicht eingebaut (braucht einen Test am Handy).
+
+## Hände nach Farbe (seit v5.85, 28.11.2026)
+`python3 tools/bench/schnell/haende.py TAG` (nach `bench.py … TAG`): erkannte Hand gegen die Spur der Kanal-MIDI (von den Spuren, die das Video zeigt, ist die tiefere „L“).
+Grenze: Wo der Kanal eine dritte Farbe/Spur hat (Kg8z, QwKb: lila), oder Spuren ≠ Farben (5Ow ist einfarbig, Lh8A), zählt das als „falsch“, obwohl die App der Farbe im Video folgt.
+| Version | richtig | falsch | Quote |
+|---|---|---|---|
+| v5.84 | 36 677 | 1 208 | 96,81 % |
+| v5.85 | 36 884 | 1 001 | 97,36 % (0iqb: 215 → 1) |
+Dazu `farbgruppentest.py`: echte Songs mit künstlichen Farben (pink+lila / rot+dunkelrot je Hand, hell/dunkel je Tastenart, nahe Farben, einfarbig mit zwei Tönen).

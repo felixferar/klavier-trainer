@@ -651,7 +651,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.84</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.85</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -5578,7 +5578,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.84 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 5.85 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -6367,13 +6367,15 @@ function finishCore(raw,preview){
   // notes struck together (chord): their onsets differ only by a frame or two (glow fading in) → same start
   /* v5.17: 0.085 → 0.06 s – a melody note 60–100 ms before a chord pulled the whole chord onto itself (≈ 80 ms too early). YouTube-Test F1@50 0.910 → 0.957, F1@100 0.976 → 0.987; Prüfstand unchanged or better. Chords split by 2 phone frames are re-joined on loading (chordAlign ≤ 0.15 s). */
   {let g0=null;for(const e of ev){if(g0!==null&&e.start-g0<=0.06)e.start=g0;else g0=e.start}}
-  // hands by colour: two hue clusters, the lower-pitched one = left hand
-  const hs=ev.filter(e=>e.hue!=null);let c1=hs.length?hs[0].hue:0,c2=(c1+180)%360;if(hs.length){let far=0;for(const e of hs){const d=hueDist(e.hue,c1);if(d>far){far=d;c2=e.hue}}}
-  if(hs.length>=4){for(let it=0;it<12;it++){const A=[],B=[];for(const e of hs){(hueDist(e.hue,c1)<=hueDist(e.hue,c2)?A:B).push(e.hue)}if(A.length)c1=circMean(A);if(B.length)c2=circMean(B)}}
-  const grp=e=>e.hue==null?null:(hueDist(e.hue,c1)<=hueDist(e.hue,c2)?1:2);
-  const avg=g=>{const a=ev.filter(e=>grp(e)===g);return a.length?a.reduce((s,e)=>s+e.m,0)/a.length:60};
-  const twoHands=hs.length>=4&&hueDist(c1,c2)>35&&ev.filter(e=>grp(e)===1).length>0&&ev.filter(e=>grp(e)===2).length>0;
-  const leftG=avg(1)<avg(2)?1:2;
+  /* v5.85 Hände nach Farbe (Felix 28.11.: „sobald zwei Farben sind, sind es unterschiedliche Hände – aber eine Hand kann auch pink UND lila haben, die andere rot UND dunkelrot“).
+     Vorher: zwei Farbtöne per 2-Mittel auf dem Farbkreis, zwei Hände erst ab 35° Abstand. Gemessen an 26 Videos mit Kanal-MIDI: 0iqb (Orange-Rot links, Orange rechts, 12° auseinander)
+     galt als einfarbig → 215 von 470 Tönen falsch; Videos mit hellem und dunklem Farbton je Hand (helle Farbe auf weißen, dunkle auf schwarzen Tasten) wurden nur über den Farbabstand sortiert.
+     Jetzt (handColors): 1. die echten Farben des Videos = Gipfel im Farbton-Verlauf, die durch ein Tal klar getrennt sind (auch 10° nah). 2. Eine Farbe, die (fast) nur auf
+     schwarzen Tasten liegt, ist die dunkle Variante einer Hand und keine eigene Hand: sie gehört zu der Farbe, deren Töne zur selben Zeit am nächsten liegen.
+     3. Bleiben zwei Farben → zwei Hände (die tiefere = links); mehr als zwei → nach Tonhöhe in zwei Gruppen. Eine Farbe → einfarbig (wie bisher). */
+  const HC=handColors(ev);SCAN.dbgHC=HC.info;
+  const grp=e=>HC.of.has(e)?HC.of.get(e):null,leftG=1;
+  const twoHands=HC.two;
   SCAN.oneColor=!twoHands;
   /* v5.55: Farben ≠ Hände (z. B. KISHAKEYS/Runaway: Rot = tiefes UND hohes E, Blau = Mitte). Liegt eine Farbe (10.–90. Perzentil) ganz innerhalb der anderen
      und reicht die andere über ≥ 30 Halbtöne, ist die Farbe keine Hand → Tonhöhen-Trennung (2 Gruppen nach Tonhöhe, Grenze dazwischen). */
@@ -6403,9 +6405,45 @@ function finishCore(raw,preview){
     SCAN.dbgSnap=nS;ev.sort((a,b)=>a.start-b.start)}
   // intro: the first note starts after 1 s
   const off=ev.length?Math.max(0,Math.min(...ev.map(e=>e.start))-1):0;SCAN.firstNote=SCAN.start+off+1;
+  if(!preview)SCAN.dbgH=ev.map(e=>[e.m,+(e.start-off).toFixed(3),e.hue==null?null:Math.round(e.hue),+(e.ch||0).toFixed(3),+(e.sa||0).toFixed(3),handOf(e)]);
   return ev.map(e=>({m:e.m,start:e.start-off,dur:Math.max(0.05,e.end-e.start),hand:handOf(e)}));
 }
 const hueDist=(a,b)=>{const d=Math.abs(a-b)%360;return d>180?360-d:d};
+/* v5.85: Farben des Videos → Hände. Rückgabe {two, of: Map(Ereignis → 1 links | 2 rechts), info}. Siehe finishCore. */
+function handColors(ev){const out={two:false,of:new Map(),info:null},hs=ev.filter(e=>e.hue!=null),N=hs.length;if(N<4)return out;
+  const B=180,hist=new Float64Array(B);for(const e of hs)hist[Math.floor(((e.hue%360)+360)%360/2)%B]++;
+  const sm=new Float64Array(B);for(let i=0;i<B;i++)sm[i]=(hist[(i+B-1)%B]+2*hist[i]+hist[(i+1)%B])/4;
+  const minPk=Math.max(3,0.02*N);let pk=[];for(let i=0;i<B;i++){const v=sm[i];if(v>=minPk*0.5&&v>=sm[(i+B-1)%B]&&v>sm[(i+1)%B])pk.push(i)}
+  /* zwei Gipfel sind nur dann zwei Farben, wenn dazwischen ein klares Tal liegt (höchstens 25 % des kleineren Gipfels) – sonst ist es eine Farbe mit Streuung (Lichtschein, Verlauf) */
+  const valley=(a,b)=>{let m=1e9;const d=((b-a)+B)%B,st=d<=B/2?1:-1,n=d<=B/2?d:B-d;for(let k=0;k<=n;k++)m=Math.min(m,sm[((a+st*k)%B+B)%B]);return m};
+  let ch=true;while(ch&&pk.length>1){ch=false;pk.sort((x,y)=>x-y);
+    for(let k=0;k<pk.length&&!ch;k++){const a=pk[k],b=pk[(k+1)%pk.length];if(a===b)continue;if(valley(a,b)>0.25*Math.min(sm[a],sm[b])){pk=pk.filter(x=>x!==(sm[a]>=sm[b]?b:a));ch=true}}}
+  const H=pk.map(i=>i*2+1),cl=H.map(h=>({h,n:[],bl:0}));
+  for(const e of hs){let bi=0,bd=1e9;H.forEach((h,i)=>{const d=hueDist(e.hue,h);if(d<bd){bd=d;bi=i}});if(bd<=20)cl[bi].n.push(e)}
+  for(const c of cl){c.bl=c.n.filter(e=>!isWhitePC(e.m%12)).length/Math.max(1,c.n.length);c.pm=c.n.reduce((s,e)=>s+e.m,0)/Math.max(1,c.n.length)}
+  const big=cl.filter(c=>c.n.length>=minPk);
+  /* dunkle Variante: nur schwarze Tasten (mind. 95 %), während eine andere Farbe auch weiße Tasten hat */
+  const shade=big.filter(c=>c.bl>=0.95&&big.some(o=>o!==c&&o.bl<0.6));let main=big.filter(c=>!shade.includes(c));if(!main.length){main=big;shade.length=0}
+  out.info={peaks:cl.map(c=>({h:c.h,n:c.n.length,bl:+c.bl.toFixed(2),pm:Math.round(c.pm)})),main:main.map(c=>c.h),shade:shade.map(c=>c.h)};
+  if(main.length<2)return out;
+  /* zwei Gruppen aus den Hauptfarben: bei zwei Farben je eine; bei mehr die Teilung mit der kleinsten Tonhöhen-Streuung innerhalb der Gruppen */
+  let side=new Map();
+  if(main.length===2){const [a,b]=main;side.set(a,a.pm<=b.pm?1:2);side.set(b,a.pm<=b.pm?2:1)}
+  else{let best=null;const K=main.length;
+    for(let mask=1;mask<(1<<K)-1;mask++){if(mask&1)continue;let sv=0,pm=[0,0],cn=[0,0];
+      for(let k=0;k<K;k++){const g=(mask>>k)&1;for(const e of main[k].n){pm[g]+=e.m;cn[g]++}}
+      if(!cn[0]||!cn[1])continue;pm=[pm[0]/cn[0],pm[1]/cn[1]];for(let k=0;k<K;k++){const g=(mask>>k)&1;for(const e of main[k].n)sv+=(e.m-pm[g])**2}
+      if(!best||sv<best.sv)best={sv,mask,lo:pm[0]<=pm[1]?0:1}}
+    if(!best)return out;main.forEach((c,k)=>side.set(c,((best.mask>>k)&1)===best.lo?1:2))}
+  /* dunkle Varianten: Wo spielt gerade welche Hand? Für jeden Ton der dunklen Farbe: der nächste Ton jeder Hauptfarbe in ± 1,5 s – die Hand, die in der Tonhöhe
+     näher liegt, bekommt die Stimme (so liegt die linke Hand auch dann vorn, wenn sie viel mehr schwarze als weiße Tasten spielt). Gleichstand → nächster Farbton. */
+  const mainN=[];for(const c of main)for(const e of c.n)mainN.push([e,side.get(c)]);mainN.sort((x,y)=>x[0].start-y[0].start);
+  for(const c of shade){const v=[0,0,0];for(const e of c.n){const d=[0,1e9,1e9];for(const [o,g] of mainN){if(o.start<e.start-1.5)continue;if(o.start>e.start+1.5)break;const x=Math.abs(o.m-e.m)+2*Math.abs(o.start-e.start);if(x<d[g])d[g]=x}
+      if(d[1]<1e9&&d[2]<1e9&&d[1]!==d[2])v[d[1]<d[2]?1:2]++}
+    let g=v[1]>1.5*v[2]?1:v[2]>1.5*v[1]?2:null;if(g==null){let bd=1e9;for(const m of main){const dd=hueDist(m.h,c.h);if(dd<bd){bd=dd;g=side.get(m)}}}side.set(c,g);c.votes=v.slice(1)}
+  for(const c of big)if(side.has(c))for(const e of c.n)out.of.set(e,side.get(c));
+  out.info.side=big.map(c=>[c.h,side.get(c)]);
+  out.two=[...out.of.values()].includes(1)&&[...out.of.values()].includes(2);return out}
 // --- MIDI writer (2 tracks: right / left hand)
 function writeMidi(notes){
   const ppq=480,tps=ppq*2; // 120 bpm → 960 ticks per second

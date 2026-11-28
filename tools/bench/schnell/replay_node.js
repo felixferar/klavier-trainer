@@ -13,7 +13,7 @@ function loadApp(appPath, flags) {
   const win = Object.assign({}, flags || {});
   if (typeof globalThis.ImageData === 'undefined') globalThis.ImageData = class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
   const fn = new Function('window', 'scanRows', 'scanDet', 'scanFrames', 'ytp', 'toast', 'performance',
-    code + '\n;return {SCAN,scanCore,finishScan,finishCore,rgb2hsv,lum,laneBars,detectKeys,findKeyboardRows,keyLayout,hueDist' + (has2 ? ',tryKeyboard,restColors,cropBars,KB_RES_MAX' : '') + '};');
+    code + '\n;return {SCAN,scanCore,finishScan,finishCore,rgb2hsv,lum,laneBars,detectKeys,findKeyboardRows,keyLayout,hueDist' + (has2 ? ',tryKeyboard,restColors,cropBars,KB_RES_MAX' : '') + ',handColors:(typeof handColors==="function"?handColors:null)};');
   const api = fn(win, {yA: 0.8, yB: 0.92}, null, null, null, () => {}, {now: () => Date.now()});
   api.window = win; return api;
 }
