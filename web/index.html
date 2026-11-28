@@ -651,7 +651,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.83</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.84</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -843,7 +843,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
         <div class="zlHow">
           <div class="zlHowSt"><span style="background:#2EC4D6">Hören</span><i>→</i><span style="background:#2EC4D6">Mit Noten</span><i>→</i><span style="background:#A78BFA">Verblassen</span><i>→</i><span style="background:#F472B6">Aus dem Kopf</span></div>
           <ul>
-            <li><b>Mit Noten</b> beginnt mit <b>Griffe üben</b>: kein Takt, das Lied wartet bei jedem Griff. <b>Halte jeden Ton, bis sein Balken vorbei ist</b> – lässt du zu früh los, kommt der Griff noch einmal. Danach im Takt – dein <b>erster Ton startet</b> ihn, bist du zu spät, <b>wartet das Lied</b>. Verblassen kommt erst, wenn die Wechsel ohne langes Suchen klappen.</li>
+            <li><b>Mit Noten</b> beginnt mit <b>Griffe üben</b>: kein Takt, das Lied wartet bei jedem Griff. Danach im Takt – dein <b>erster Ton startet</b> ihn, bist du zu spät, <b>wartet das Lied</b>. Verblassen kommt erst, wenn die Wechsel ohne langes Suchen klappen.</li>
             <li><b>★★</b> = geschafft: höchstens 1 Griff daneben (lange Stücke: 1 je 10 Griffe). <b>★★★</b> = alles richtig im Takt.</li>
             <li>Eine Zeile <b>sitzt</b>, wenn du sie 2× aus dem Kopf geschafft hast. Danach setzt du Zeilen <b>am Stück</b> zusammen, jedes Stück erst einmal mit blassen Noten, dann aus dem Kopf, bis zum ganzen Song. Ab 60 % aus dem Kopf sitzt der Song, 80 % und 100 % sind Bonus.</li>
             <li>Klappt etwas nicht, spielst du <b>einfach nochmal von vorne</b>, ohne Unterbrechung.</li><li><b>Tiefes A</b>: vorspielen (auch mittendrin: wieder von vorne) · <b>gedrückt halten</b> = schneller · <b>2× schnell</b> = sofort selbst dran. Oder oben <b>„Überspringen“</b>.</li><li><b>Tempo</b>: Beim Lernen 60 %. Ab „Aus dem Kopf“ wird es nach jedem flüssigen Durchgang 10 % schneller (bis 100 %), nach 2 Fehlversuchen 10 % langsamer.</li>
@@ -3389,7 +3389,7 @@ function memHome(){if(zlOn()&&MEM.item){$('#zlHome').classList.add('hidden');$('
    Der alte Ablauf läuft weiter mit window.MEM_ZL=false. */
 /* v5.78 (Felix 28.11.): zoeg = so viel länger als das Lied an einem Griff dauert gilt beim Üben „Mit Noten im Takt“ als langes Suchen, zoegMax davon sind je Zeile erlaubt;
    grBack = so oft hintereinander zu lange gesucht → noch einmal „Griffe üben“ */
-const ZL={holdOn:true,holdMin:0.3,holdTol:0.25,holdTolMin:0.15,holdEndMax:6,chordWin:0.12,zoeg:1.0,zoegMax:1,grBack:3,stall:2.5,stallPer:40,resumeMin:40,naht:3,nahtNeed:2,stallX:1.0,minG:6,hint:false,aDbl:450,aHold:0.35,ffx:3,spotMax:4,need:2,tolPer:10,repAfter:3,ov:2,peek:1.5,pause:1.6,flash:0.8,tempo:0.6,songT:[0.6,0.8,1],pps:110,names:['','Hören','Mit Noten','Verblassen','Aus dem Kopf'],fade:[0.5,0.3,0.3],
+const ZL={chordWin:0.12,zoeg:1.0,zoegMax:1,grBack:3,stall:2.5,stallPer:40,resumeMin:40,naht:3,nahtNeed:2,stallX:1.0,minG:6,hint:false,aDbl:450,aHold:0.35,ffx:3,spotMax:4,need:2,tolPer:10,repAfter:3,ov:2,peek:1.5,pause:1.6,flash:0.8,tempo:0.6,songT:[0.6,0.8,1],pps:110,names:['','Hören','Mit Noten','Verblassen','Aus dem Kopf'],fade:[0.5,0.3,0.3],
   col:{bg:'#121826',dark:'#0c111c',rh:'#6C8CFF',lh:'#4FC3B0',rhB:'#3F56B8',lhB:'#2B8576',ok:'#22C58B',bad:'#FF5A5F',demo:'#4C8DFF',gold:'#FFC93C',open:'#2a3346',mu:'#9aa4bf'}};
 const zlOn=()=>window.MEM_ZL!==false;
 const zlBlk=m=>[1,3,6,8,10].includes(((m%12)+12)%12);
@@ -3548,7 +3548,7 @@ function zlStart(p){memAutoOff();awUseL(false);try{fingSong(MEM.song)}catch(e){}
   const ns=MEM.notes.filter(n=>n.start>=gs[g.a].start-0.001&&n.start<=gs[g.b].last+0.001).sort((x,y)=>x.start-y.start);
   const R=MEM.run={zl:1,hint:(()=>{const z=zlState();return ZL.hint&&p.k>=0&&!p.spot&&p.stage>=3&&z.hint&&z.hint[p.k]?Object.assign({},z.hint[p.k]):null})(),tup,bonus:p.bonus?1:0,from:p.k<0&&p.blk==null&&p.from>0?p.from:0,spot:p.spot?Object.assign({},p.spot):null,k:p.k,blk:p.blk!=null?p.blk:null,rep:p.rep?1:0,gr:zlGr(z,p)?1:0,wj:{},stage:p.stage,half:0,fade:p.stage===3&&p.k>=0?Math.min(2,z.eh[p.k]||0):0,st:p.t||0,tempo,a:g.a,la:g.la,b:g.b,ns,pos:g.a,hit:new Set(),pre:new Set(),wrong:0,help:0,slips:0,early:0,late:0,demos:0,
     peekJ:-1,peekT:0,flashT:-1,clock:0,vt:gs[g.a].start,run:false,lateJ:-1,recent:[],good:new Map(),bad:new Map(),demo:null,done:false,res:null,kb0:kbOn(),t0:Date.now(),
-    lastWrong:-9,waits:[],lastG:null,ck:0,need:new Map(),short:0,shortJ:[],endWait:false,hold:{},wkey:{},wset:new Set(),hset:new Set(),wraw:0,mash:[],calmT:-9};
+    lastWrong:-9,waits:[],lastG:null,ck:0,hold:{},wkey:{},wset:new Set(),hset:new Set(),wraw:0,mash:[],calmT:-9};
   $('#zlHome').classList.add('hidden');$('#memHome').classList.add('hidden');$('#memRunV').classList.add('hidden');$('#zlRun').classList.remove('hidden');$('#mem').classList.add('running');
   $('#zlPatR').textContent=p.k>=0&&(p.stage<=2)&&!p.spot?zlPattern(p.k):'';
   zlUI(R);if((p.stage===1&&!p.spot)||(p.spot&&!p.spot.fails&&!p.spot.ok))zlDemo(R,true); /* v5.45: Stelle erst richtig vorspielen */memLoopOn();zlDraw();return R}
@@ -3558,7 +3558,7 @@ function zlAlpha(R,j){if(R.demo)return 1;if(R.peekJ===j&&R.clock<R.peekT)return 
   if(R.stage===3&&R.k>=0){const f=R.fade||0;if(f>=2&&(j-R.la)%2)return 0;return ZL.fade[Math.min(f,2)]}if(R.stage===3&&R.k<0)return ZL.fade[1];return 0}
 function zlAlphaBase(R,j){const h=R.hint;R.hint=null;const v=zlAlpha(R,j);R.hint=h;return v}
 function zlVis(R,j){return zlAlpha(R,j)>0.5?1:0} /* verblasste Noten (≤ 50 %) gelten als „nicht sichtbar“: keine leuchtende Zieltaste, B hilft */
-function zlReset(R){const gs=MEM.gs;R.pos=R.a;R.hit.clear();R.pre.clear();R.hitT=new Map();R.apart=0;R.apartMsg=null;R.apartJ=-1;R.wrong=0;R.help=0;R.wset=new Set();R.hset=new Set();R.hold={};R.wkey={};R.wraw=0;R.mash=[];R.calmT=-9;R.wj={};R.slips=0;R.early=0;R.late=0;R.lateJ=-1;R.peekJ=-1;R.flashT=-1;R.waits=[];R.lastG=null;R.run=false;R.vt=gs[R.a].start;R.done=false;R.res=null;R.t0=Date.now();R.need=new Map();R.short=0;R.shortJ=[];R.endWait=false}
+function zlReset(R){const gs=MEM.gs;R.pos=R.a;R.hit.clear();R.pre.clear();R.hitT=new Map();R.apart=0;R.apartMsg=null;R.apartJ=-1;R.wrong=0;R.help=0;R.wset=new Set();R.hset=new Set();R.hold={};R.wkey={};R.wraw=0;R.mash=[];R.calmT=-9;R.wj={};R.slips=0;R.early=0;R.late=0;R.lateJ=-1;R.peekJ=-1;R.flashT=-1;R.waits=[];R.lastG=null;R.run=false;R.vt=gs[R.a].start;R.done=false;R.res=null;R.t0=Date.now()}
 function zlDemo(R,auto){if(!auto&&R.pos>R.a&&!R.done&&!R.demo){zlLog(R,0,{abort:1,why:'A',from:R.from||undefined});R.demos=0;
     const rs=zlAbortSong(R);if(rs){const n=zlStart(rs);Object.assign(n,{aLast:R.aLast,aDown:R.aDown,aT:0,aInDemo:false});try{toast(`Neuer Anlauf ab Zeile ${rs.from+1} – davor hat alles ✓`,2500)}catch(e){}zlDemo(n,false);return}} /* v5.57: langer Song – A setzt kurz vor der Stelle neu an, nicht bei Griff 1 */
   R.demos++;const gs=MEM.gs,G=gs[R.b];zlReset(R);
@@ -3576,8 +3576,6 @@ function zlTick(R,dt){R.clock+=dt;const gs=MEM.gs;
     while(d.q<R.ns.length&&R.ns[d.q].start<=d.t){const n=R.ns[d.q++];try{playTone(n.midi,Math.min(n.dur/sp,ff?0.25:99),n.vel||0.8)}catch(e){}}
     if(d.t>d.end)zlDemoEnd(R);return}
   if(R.done){R.doneT-=dt;if(R.doneT<=0){const p=R.next;if(p)zlStart(p);else{memStop();zlHome()}}return}
-  if(R.endWait){R.vt+=dt*(R.gr?Math.max(1,R.tempo):R.tempo);if(!zlPending(R)||R.clock-R.endT>ZL.holdEndMax){R.endWait=false;if(R.need)R.need.clear();zlFinish(R)}return}
-  zlNeedTick(R);
   if(!R.run||R.pos>R.b)return;
   /* der Takt läuft; ist der nächste Griff fällig und noch nicht gespielt, wartet das Lied (einmal „zu spät“) */
   /* v5.78 Griffe üben: kein Takt – die Noten fallen bis zum nächsten Griff und bleiben dort stehen, bis du ihn greifst. Nichts ist „zu spät“. */
@@ -3603,9 +3601,9 @@ function zlPress(m){const R=MEM.run,gs=MEM.gs,now=performance.now();
      dann den ganzen Akkord noch einmal zusammen anschlagen. Zählt nicht als Fehler. */
   const hT=R.hitT||(R.hitT=new Map());
   if(G.mids.has(m)){if(G.mids.size>1&&ZL.chordWin){let drop=false;for(const q of [...R.hit]){const tq=hT.get(q);if(tq!=null&&R.clock-tq>ZL.chordWin){R.hit.delete(q);drop=true}}if(drop)zlApart(R)}
-    R.hit.add(m);hT.set(m,R.clock);R.good.set(m,now);zlNeed(R,m,R.pos);zlAdv(R);return}
+    R.hit.add(m);hT.set(m,R.clock);R.good.set(m,now);zlAdv(R);return}
   if(R.recent.some(x=>R.clock-x.at<=0.25&&gs[x.j].mids.has(m))){R.good.set(m,now);return} /* später Ton desselben Akkords */
-  const nx=gs[R.pos+1];if(nx&&R.pos<R.b&&nx.start-G.start<=0.16&&nx.mids.has(m)){R.pre.add(m);hT.set(m,R.clock);R.good.set(m,now);zlNeed(R,m,R.pos+1);return} /* fast gleichzeitig notierter Nachbargriff */
+  const nx=gs[R.pos+1];if(nx&&R.pos<R.b&&nx.start-G.start<=0.16&&nx.mids.has(m)){R.pre.add(m);hT.set(m,R.clock);R.good.set(m,now);return} /* fast gleichzeitig notierter Nachbargriff */
   /* v5.43: ein Fehler je Griff – wer an einer Stelle mehrfach daneben greift (oder vor Frust irgendwas drückt), hat dort 1 Fehler, nicht 10 */
   try{fxKnock()}catch(e){} /* v5.57: leises Holz-Klopfen statt Stille */
   R.wraw++;R.mash=R.mash.filter(t=>R.clock-t<1);R.mash.push(R.clock);if(R.mash.length>=4)R.calmT=R.clock+3;
@@ -3620,30 +3618,12 @@ function zlAdv(R){const gs=MEM.gs,tol=zlBeat()/4;while(R.pos<=R.b){const G=gs[R.
   else R.vt=Math.max(R.vt,G.start);
   R.waits.push(R.lastG==null?0:Math.round((R.clock-R.lastG)*100)/100);R.lastG=R.clock;R.recent=R.recent.filter(x=>R.clock-x.at<=0.5);R.recent.push({j:R.pos,at:R.clock});
   R.pos++;if(R.pos===R.la&&R.la>R.a&&R.stage>=3)R.flashT=R.clock+ZL.flash;R.hit=R.pre;R.pre=new Set();if(R.peekJ>=0&&R.peekJ<R.pos)R.peekJ=-1}
-  if(R.pos>R.b){if(zlPending(R)){R.endWait=true;R.endT=R.clock}else zlFinish(R)}} /* v5.83: letzter Griff – erst fertig, wenn seine Töne lange genug gehalten sind */
-/* v5.83 (Felix 28.11.: „Es wird nur erkannt, dass du die richtige Note gespielt hast, aber nicht, wie lange man sie drücken muss. Das sollte strenger sein.“)
-   Haltedauer: Jeder Ton ab ZL.holdMin (0,3 s im Song) muss gehalten werden, bis sein Balken an der Tastenkante vorbei ist (Lied-Zeit R.vt ≥ Tonende),
-   mit Spielraum ZL.holdTol (25 % der Tonlänge, mindestens 0,15 s). Gemessen nur am Klavier (dort kommt das Loslassen an).
-   - Griffe üben (das Lied wartet auf dich): zu früh losgelassen → 1 Fehler an diesem Griff und das Lied geht zu diesem Griff zurück – noch einmal greifen und halten.
-   - im Takt (Mit Noten, Verblassen, Aus dem Kopf): zu früh losgelassen → 1 Fehler an diesem Griff (wie ein falscher Ton), das Lied läuft weiter.
-   Ein Ton, der über den nächsten Griff hinaus klingt (z. B. Bass unter der Melodie), muss weiter gehalten werden, während du den nächsten Griff spielst. */
-function zlNeed(R,m,j){if(!ZL.holdOn||!KB.held.has(m))return;const G=MEM.gs[j];if(!G)return;let n=null,bd=0.2;for(const q of R.ns)if(q.midi===m){const d=Math.abs(q.start-G.start);if(d<bd){bd=d;n=q}}
-  if(!n||n.dur<ZL.holdMin)return;(R.need||(R.need=new Map())).set(m,{j,end:n.start+n.dur,dur:n.dur,tol:Math.max(ZL.holdTolMin,n.dur*ZL.holdTol)})}
-function zlNeedTick(R){if(!R.need)return;for(const [m,e] of [...R.need])if(R.vt>=e.end-e.tol||!KB.held.has(m))R.need.delete(m)} /* geschafft – oder Loslassen ohne Meldung (Klavier getrennt) */
-function zlPending(R){zlNeedTick(R);return !!(R.need&&R.need.size)}
-function zlShort(R,m){const e=R.need&&R.need.get(m);if(!e)return;R.need.delete(m);if(R.vt>=e.end-e.tol)return;const j=e.j;
-  R.short=(R.short||0)+1;(R.shortJ||(R.shortJ=[])).push(j);
-  if(!R.wset.has(j)){R.wset.add(j);R.wrong++;const q=zlLineOf(zlState(),j);R.wj[q]=(R.wj[q]||0)+1}
-  if(R.wkey[j]==null)R.wkey[j]=m;R.bad.set(m,performance.now());try{fxKnock()}catch(x){}
-  if(R.clock-(R.shortMsg==null?-99:R.shortMsg)>6){R.shortMsg=R.clock;try{toast('Zu früh losgelassen – halte den Ton, bis sein Balken vorbei ist',2600)}catch(x){}}
-  if(R.gr){R.pos=j;R.hit=new Set();R.pre=new Set();R.vt=MEM.gs[j].start;R.endWait=false;for(const [k,x] of [...R.need])if(x.j>=j)R.need.delete(k);R.peekJ=-1;R.lastG=R.clock} /* Griffe üben: zurück zu diesem Griff */
-  else if(R.endWait&&!zlPending(R)){R.endWait=false;zlFinish(R)}
-  zlUI(R)}
+  if(R.pos>R.b)zlFinish(R)}
 function zlFinishSpot(R){if(R.spot.type==='naht')return zlFinishNaht(R);const z=zlState(),S=R.spot,bad=R.wrong+R.help,ok=bad===0,stars=ok?(R.slips?2:3):1;R.done=true;R.stars=stars;
   const hk=R.k+':stelle';if(!z.hist)z.hist={};const hist=z.hist[hk]=(z.hist[hk]||[]).concat([bad]).slice(-4),prev=hist.length>1?hist[hist.length-2]:null;
   const back={k:R.k,stage:S.stage};if(S.rep)back.rep=1;let next,sub,msg;
   if(ok){next=back;sub='Jetzt wieder die ganze Zeile';msg='Stelle sitzt!';try{fxLine()}catch(e){}}
-  else{S.fails++;msg=bad===1?'1 Griff daneben':`${bad} Griffe daneben`;if(R.short)msg+=` · ${R.short}× zu kurz gehalten`;
+  else{S.fails++;msg=bad===1?'1 Griff daneben':`${bad} Griffe daneben`;
     if(S.fails>=ZL.spotMax){next=back;sub='Weiter mit der ganzen Zeile'}
     else{if(S.fails%2===0)S.sv=S.sv<0.5?0.5:1;next={k:R.k,stage:S.stage,spot:Object.assign({},S)};if(S.rep)next.rep=1;sub=S.fails%2===0?'Die Noten der Stelle werden deutlicher':'Die Stelle noch einmal'}}
   const kind=ok?'win':prev!=null&&bad<prev?'better':'again';
@@ -3655,7 +3635,7 @@ function zlFinishNaht(R){const z=zlState(),S=R.spot,bad=R.wrong+R.help,ok=bad===
   if(ok){S.ok=(S.ok||0)+1;msg='Alle Töne richtig';try{fxLine()}catch(e){}
     if(S.ok<ZL.nahtNeed){next={k:R.k,stage:4,spot:Object.assign({},S)};sub=`Gut! Noch ${ZL.nahtNeed-S.ok}× aus dem Kopf`}
     else{z.nd[S.q]=1;if(z.nq===S.q)z.nq=null;next=zlPick(z);sub=next?'Weiter: '+zlPickName(next,0,z):'Alles geschafft'}}
-  else{S.fails++;msg=bad===1?'1 Griff daneben':`${bad} Griffe daneben`;if(R.short)msg+=` · ${R.short}× zu kurz gehalten`;
+  else{S.fails++;msg=bad===1?'1 Griff daneben':`${bad} Griffe daneben`;
     if(S.fails>=ZL.spotMax){z.nd[S.q]=-1;if(z.nq===S.q)z.nq=null;next=zlPick(z);sub='Weiter – der Übergang kommt wieder, wenn es dort hakt'}
     else{if(S.fails%2===0)S.sv=S.sv<0.5?0.5:1;next={k:R.k,stage:4,spot:Object.assign({},S)};sub=S.fails%2===0?'Die Noten werden deutlicher':'Den Übergang noch einmal'}}
   const kind=ok?'win':prev!=null&&bad<prev?'better':'again';
@@ -3668,7 +3648,6 @@ function zlSeamAdd(z,key,R){const o=zlSeams(R,z),w=z.nj[key]=z.nj[key]||{};for(c
 function zlSeamPick(z,key){const w=z.nj[key]||{};let bq=-1,bv=0;for(const q in w)if(w[q]>bv){bv=w[q];bq=+q}delete z.nj[key];return bq}
 function zlFinish(R){if(R.spot)return zlFinishSpot(R);const z=zlState(),tol=zlTol(R),bad=R.wrong+R.help,within=bad<=tol;let stars=bad===0?(R.slips?2:3):within?2:1,ok=stars>=2;R.done=true;R.doneT=ZL.pause;R.stars=stars;let msg,sub='',flash=-1,next=null;
   msg=R.wrong?(R.wrong===1?'1 Griff daneben':`${R.wrong} Griffe daneben`)+(R.help?' + Hilfe':''):R.help?'Mit Hilfe':stars===3?'Perfekt im Takt':'Alle Töne richtig';
-  if(R.short)msg+=` · ${R.short}× zu kurz gehalten`; /* v5.83 */
   if(bad)msg+=` – erlaubt ${tol===1?'ist 1':'sind '+tol}`;
   /* v5.43: Verlauf derselben Aufgabe (letzte 4 Versuche), damit man sieht, dass es besser wird */
   const hk=R.k<0?(R.blk!=null?'b'+R.blk:'s'+R.st):R.k+':'+R.stage+(R.stage===3?':'+R.fade:'')+(R.gr?':g':'');if(!z.hist)z.hist={};const hist=z.hist[hk]=(z.hist[hk]||[]).concat([bad]).slice(-4);
@@ -3730,7 +3709,7 @@ function zlFinish(R){if(R.spot)return zlFinishSpot(R);const z=zlState(),tol=zlTo
   if(!(R.k<0&&R.stage===3)){const tt=zlTempoAfter(z,R,ok);if(tt)sub=(sub||'')+tt}
   next=ok||(R.k<0&&(z.rep!=null||z.nq!=null))?zlPick(z):Object.assign({k:R.k,stage:R.stage,t:R.st},R.blk!=null?{blk:R.blk}:{},R.rep?{rep:1}:{},R.bonus?{bonus:1}:{});if(!ok&&next&&next.k<0&&next.blk==null&&next.stage>=4&&!next.spot)zlSongP(z,next);
   if(ok)try{(R.k<0&&R.stage>=4?fxBig:fxLine)()}catch(e){} /* v5.57: Zeile → kurzes Arpeggio · Stück/ganzer Song (inkl. neues Tempo) → voller Akkord */
-  R.ok=ok;memSaveAll();zlLog(R,ok?1:0,{from:R.from||undefined,short:R.short||undefined,zs:R.apart||undefined,gr:R.gr?1:undefined,zoeg:R.k>=0&&R.stage===2&&!R.gr&&!R.spot?zN:undefined,stall:R.stall,stars,tol,wraw:R.wraw,fade:R.stage===3&&R.k>=0?(R.fade||0):undefined,chk:R.k<0?(z.bc[R.blk!=null?'b'+R.blk:'s'+R.st]||[]).length:undefined,kc:R.k>=0?z.kc[R.k]:undefined,hint:R.hint?[R.hint.a,R.hint.b]:undefined});R.demos=0;R.res={ok,stars,msg,sub,tim,flash,kind,hist:hist.length>1?hist.slice():null};R.next=next;R.doneT=ok?ZL.pause+0.6:hintSet?ZL.pause+1.2:ZL.pause;zlUI(R)}
+  R.ok=ok;memSaveAll();zlLog(R,ok?1:0,{from:R.from||undefined,zs:R.apart||undefined,gr:R.gr?1:undefined,zoeg:R.k>=0&&R.stage===2&&!R.gr&&!R.spot?zN:undefined,stall:R.stall,stars,tol,wraw:R.wraw,fade:R.stage===3&&R.k>=0?(R.fade||0):undefined,chk:R.k<0?(z.bc[R.blk!=null?'b'+R.blk:'s'+R.st]||[]).length:undefined,kc:R.k>=0?z.kc[R.k]:undefined,hint:R.hint?[R.hint.a,R.hint.b]:undefined});R.demos=0;R.res={ok,stars,msg,sub,tim,flash,kind,hist:hist.length>1?hist.slice():null};R.next=next;R.doneT=ok?ZL.pause+0.6:hintSet?ZL.pause+1.2:ZL.pause;zlUI(R)}
 /* Protokoll: ein Eintrag je Durchgang im Format von tools/lernauswertung.py (t, song, k, mode, ok, abort, hints, wrong, n, dur in ms, demos, waits).
    Vorspielen zählt in „demos“; ein Abbruch erst, wenn schon ein Griff gespielt war (vorher = nur zuhören). */
 const ZL_MODE=['','hoeren','noten','blass','kopf'];
@@ -3738,7 +3717,7 @@ function zlLog(R,ok,extra){try{if(MEM.item&&R.t0){const sec=Math.min(600,(Date.n
   const L=load('kt_v8log')||[];L.push(Object.assign({t:Date.now(),v:13,zl:1,song:MEM.item&&MEM.item.id,hand:MEM.hand,k:R.k,mode:R.spot?(R.spot.type==='naht'?'naht':'stelle'):R.k<0?(R.blk!=null?'block':'song'):ZL_MODE[R.stage],blk:R.blk!=null?R.blk:undefined,rep:R.rep||undefined,line:R.k,stage:R.stage,half:R.half,tempo:R.tempo,ok:ok?1:0,
   hints:R.help,wrong:R.wrong,slips:R.slips,late:R.late,early:R.early,n:R.b-R.a+1,pos:R.pos-R.a,dur:R.t0?Date.now()-R.t0:0,demos:R.demos,waits:R.waits.slice(),a:R.a,b:R.b,st:zlState().st.join('')},extra||{}));
   while(L.length>300)L.shift();save('kt_v8log',L)}catch(e){}setTimeout(()=>{try{awLogSync()}catch(e){}},1500)} /* v5.52: nach jedem Durchgang hochladen (höchstens 1×/min) */
-function zlStageTxt(R){if(R.spot)return R.spot.type==='naht'?R.spot.why:`Zeile ${R.k+1} · Stelle üben`;if(R.k<0)return zlPickName({k:-1,blk:R.blk,t:R.st,stage:R.stage,bonus:R.bonus,from:R.from});return `Zeile ${R.k+1} · ${R.gr?'Griffe üben (ohne Takt, Töne halten)':ZL.names[R.stage]}${R.rep?' (nachüben)':''}${R.stage===3?' '+((R.fade||0)+1)+'/3':''}`}
+function zlStageTxt(R){if(R.spot)return R.spot.type==='naht'?R.spot.why:`Zeile ${R.k+1} · Stelle üben`;if(R.k<0)return zlPickName({k:-1,blk:R.blk,t:R.st,stage:R.stage,bonus:R.bonus,from:R.from});return `Zeile ${R.k+1} · ${R.gr?'Griffe üben (ohne Takt)':ZL.names[R.stage]}${R.rep?' (nachüben)':''}${R.stage===3?' '+((R.fade||0)+1)+'/3':''}`}
 function zlNextTxt(z,R){if(R.spot)return R.spot.type==='naht'?((R.spot.ok||0)+1<ZL.nahtNeed?'Danach: noch 1× aus dem Kopf':'Danach: weiter zum Stück'):'Danach: ganze Zeile';if(R.k>=0&&R.stage===3&&(R.fade||0)<2)return 'Danach: noch blasser';if(R.gr)return 'Danach: dasselbe im Takt';if(R.k>=0&&R.stage<4)return 'Danach: '+ZL.names[R.stage+1];
   /* was käme nach einem geschafften Durchgang? */
   if(R.k>=0&&R.stage>=4&&!R.rep&&z.st[R.k]<4&&(z.kc[R.k]||0)+1<ZL.need)return 'Danach: noch 1× aus dem Kopf';
@@ -3973,7 +3952,7 @@ function memPress(m,src){const R=MEM.run;if(!R)return;if(R.zl)return zlPress(m);
   if((R.recent||[]).some(x=>R.clock-x.at<=0.5&&gs[x.j].mids.has(m))){MEM.good.set(m,now);return}
   for(let j=R.pos+1;j<=Math.min(R.b,R.pos+2);j++)if(gs[j].mids.has(m)){R.miss+=j-R.pos;for(let q=R.pos;q<j;q++){awMk(R,q).miss=1;R.proc[q]=true}R.pos=j;R.ht[j]=R.clock;(R.hit[j]=new Set()).add(m);MEM.good.set(m,now);awAdvance(R);return}
   MEM.flash.set(m,now);R.wrong++;awWrong(R,R.pos,m);if((R.mode==='snow'||R.mode==='form'||R.sTimed)&&R.show==null)awShow(R)} /* v5.31: Fehlgriff am Stück → der gesuchte Griff erscheint und bleibt, bis du ihn spielst */
-function memRelease(m){const R=MEM.run;if(R&&R.zl&&!R.demo&&!R.done&&R.need&&R.need.has(m))zlShort(R,m);if(R&&R.zl&&m===AW.restart){const tap=R.aInDemo&&R.demo&&R.clock-R.aT<ZL.aHold;R.aDown=false;R.aInDemo=false;if(tap)zlDemo(R,false);zlUI(R)}} /* Loslassen wird nicht bewertet – außer tiefes A im Auswendig-Modus (v5.53: gehalten = schneller vorspielen) */
+function memRelease(m){const R=MEM.run;if(R&&R.zl&&m===AW.restart){const tap=R.aInDemo&&R.demo&&R.clock-R.aT<ZL.aHold;R.aDown=false;R.aInDemo=false;if(tap)zlDemo(R,false);zlUI(R)}} /* Loslassen wird nicht bewertet – außer tiefes A im Auswendig-Modus (v5.53: gehalten = schneller vorspielen) */
 /* Warte-Modus: Anschlag geschafft (genug Töne) → weiter; schon vorgegriffene Töne des nächsten Anschlags zählen mit */
 function awAdvance(R){const gs=MEM.gs,nd=R.mode==='learn'||R.sLearn?AW.needFind:AW.need;while(R.pos<=R.b){const G=gs[R.pos],h=R.hit[R.pos];if(!h||h.size<Math.ceil(G.mids.size*nd))return;
   const wt=R.waitT0!=null?R.clock-R.waitT0:0;R.waits.push(wt);if(wt>2&&R.mode!=='learn'&&R.pos>R.a)awMk(R,R.pos).slow=wt;R.waitT0=null;R.proc[R.pos]=true;R.lastProg=R.clock;if(R.ht[R.pos]==null)R.ht[R.pos]=R.clock;(R.recent=(R.recent||[]).filter(x=>R.clock-x.at<=0.5)).push({j:R.pos,at:R.clock});R.anchor=false;if(R.show===R.pos)R.show=null;
@@ -5599,7 +5578,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.83 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 5.84 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
