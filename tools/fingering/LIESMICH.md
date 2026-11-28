@@ -1,4 +1,12 @@
-# Fingersatz-Kern (v0.8.0: beide Hände, Akkorde, Hand-Zuordnung, Stil „einfach“, gleich vor bequem)
+# Fingersatz-Kern (v0.9.0: Regel R1 gleicher Ton = gleicher Finger; v0.8.0: beide Hände, Akkorde, Hand-Zuordnung, Stil „einfach“, gleich vor bequem)
+
+## R1 – gleicher Ton hintereinander = gleicher Finger (neu in 0.9.0, App v5.87)
+Felix 28.11.: „Zweimal derselbe Ton nacheinander, aber auf einmal ein anderer Finger – das darf nicht passieren.“ In `computeHand` (`r1Pass`, vor und nach dem Angleichen):
+jede Folge desselben Tons (Einzeltöne derselben Taste direkt hintereinander) bekommt EINEN Finger – der, mit dem die Übergänge hinein/heraus am günstigsten sind; notfalls bekommen
+bis zu 3 Einzeltöne davor/danach andere Finger; geht auch das nicht, gilt die Regel trotzdem (Marke „springen“). Ausnahme nur unter `T.REPEAT_MIN` (0,07 s).
+Das Angleichen (Griff-/Figuren-Verzeichnis) darf keinen Fingerwechsel auf derselben Taste schaffen. `{ r1: false }` schaltet ab. `r.r1` = Zählung.
+Messung (78 Songs, `node tools/bench/fingerstil.js`): Tonwiederholung mit Fingerwechsel 150 von 5 929 → 0 (12 schneller als 0,07 s ausgenommen).
+Lieder wie im Buch 94/111 → 103/111. Preis: T5 (gleiche 4-Griff-Folgen, t-haende-songs) 95,8 → 94,6 %. Test: `test/t-r1-wiederholung.js`.
 
 In der App eingebettet (`web/index.html`, Block `fingering-js`). Nach jeder Änderung hier: `python3 tools/fingering/einbauen.py`, dann `python3 tools/bench/fingertest.py`.
 

@@ -20,7 +20,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '0.8.1';
+  const VERSION = '0.9.0';
   const INF = Infinity;
 
   // ===================================================================
@@ -57,7 +57,8 @@
     LONG: 1.0,               // langer Ton (Sekunden)
     LAND_LONG: 0.5,          // Versetzen auf einen langen Ton ist etwas günstiger als mitten in der Phrase
   };
-  const MODE = { easy: false };
+  const MODE = { easy: false, r1: true };   // r1 (0.9.0, Felix 28.11.): gleicher Ton hintereinander = gleicher Finger, ohne Ausnahme
+  const R1_COST = 500;                         // praktisch verboten: nur wenn derselbe Finger unmöglich ist (schneller als T.REPEAT_MIN)
 
   // ===================================================================
   // 2. Kosten (Punkte). Höher = schlechter.
@@ -232,6 +233,7 @@
       return c;
     }
     if (d === 0) {
+      if (MODE.r1 && MODE.r1Kern && ioi >= T.REPEAT_MIN) add(R1_COST, 'repeat-rule', 'Regel: gleicher Ton hintereinander = gleicher Finger');
       if (ioi < T.FAST_IOI) add(K.REPEAT_CHANGE_FAST, 'repeat-change', 'schnelle Tonwiederholung mit Fingerwechsel');
       else add(K.REPEAT_CHANGE_SLOW, 'repeat-change', 'Fingerwechsel auf derselben Taste (langsam, meist unnötig)');
       if (MODE.easy) add(EASY.REPEAT_CHANGE, 'repeat-change-easy', 'gleiche Taste nochmal – auf demselben Finger bleiben');
@@ -1478,6 +1480,7 @@
   };
   function computeHand(notesIn, opts) {
     opts = opts || {};
+    MODE.r1 = opts.r1 !== false;
     // opts.keep = { notenIndex: finger }: gespeicherter Fingersatz (App: „fest“). Zählt beim Rechnen wie eine Vorgabe,
     // gilt aber nicht als „von dir festgelegt“ (kein Status 'fest', keine Marke 'vorgabe').
     const keep = {}; for (const k of Object.keys(opts.keep || {})) if (opts.keep[k] >= 1 && opts.keep[k] <= 5) keep[+k] = +opts.keep[k];
@@ -1505,6 +1508,8 @@
       for (let k = Math.max(1, a); k <= Math.min(G - 1, b + 1); k++) {
         const o = chordTrans(groups[k - 1], Fs[k - 1], groups[k], Fs[k], P), n = chordTrans(groups[k - 1], get(k - 1), groups[k], get(k), P);
         if (n === INF && o !== INF) return false;
+        if (MODE.r1 && groups[k - 1].k === 1 && groups[k].k === 1 && groups[k - 1].notes[0].midi === groups[k].notes[0].midi && groups[k].start - groups[k - 1].start >= T.REPEAT_MIN
+            && get(k - 1)[0] !== get(k)[0] && Fs[k - 1][0] === Fs[k][0]) return false;   // R1: Angleichen darf keinen Fingerwechsel auf derselben Taste schaffen
         if (n !== INF && n >= GL.VERBOTEN && o < GL.VERBOTEN) return false;
         if (n !== INF && o !== INF) { if (n - o > MEHR) return false; dOld += o; dNew += n; }   // kein einzelner Übergang darf deutlich schlechter werden (eine Ersparnis woanders gleicht das nicht aus)
       }
@@ -1536,6 +1541,46 @@
       return best ? best.cur : null;
     };
     const put = (i, n, T, pl) => { for (const j in pl) set(+j, [pl[j]]); for (let w = 0; w < n; w++) set(i + w, T[w]); };
+    const r1Pass = () => {
+    r.r1 = { folgen: 0, fix: 0, nachbarn: 0, erzwungen: 0, rest: 0 };
+    if (MODE.r1) {
+      const isFix = k => groups[k].notes.some(nt => fixed[nt.src] || keep[nt.src]);
+      const locked = new Uint8Array(G);
+      const tcost = (k, FF) => { if (k <= 0 || k >= G || groups[k - 1].k > 5 || groups[k].k > 5) return 0; const v = chordTrans(groups[k - 1], FF(k - 1), groups[k], FF(k), P);
+        return v !== INF ? v : chordTrans(groups[k - 1], Fs[k - 1], groups[k], Fs[k], P) === INF ? 50 : INF; };
+      for (let a = 0; a < G; a++) {
+        if (groups[a].k !== 1 || !Fs[a][0]) continue;
+        let b = a; while (b + 1 < G && groups[b + 1].k === 1 && groups[b + 1].notes[0].midi === groups[a].notes[0].midi && groups[b + 1].start - groups[b].start >= T.REPEAT_MIN) b++;
+        if (b === a) continue;
+        r.r1.folgen++;
+        const run = []; for (let k = a; k <= b; k++) run.push(k);
+        if (run.every(k => Fs[k][0] === Fs[a][0])) { run.forEach(k => { locked[k] = 1; }); a = b; continue; }
+        const fx = run.map(k => isFix(k) ? Fs[k][0] : 0).filter(Boolean), cands = fx.length ? [fx[0]] : [1, 2, 3, 4, 5];
+        let best = null;
+        for (const W of [0, 1, 2, 3]) {
+          for (const f of cands) {
+            const before = [], after = [];
+            for (let k = a - 1; before.length < W && k >= 0; k--) { if (groups[k].k !== 1 || isFix(k) || locked[k]) break; before.push(k); }
+            for (let k = b + 1; after.length < W && k < G; k++) { if (groups[k].k !== 1 || isFix(k)) break; after.push(k); }
+            const free = before.concat(after), n = free.length;
+            for (let code = 0; code < Math.pow(5, n); code++) {
+              const asg = new Map(); run.forEach(k => asg.set(k, [f])); let c = code; for (const k of free) { asg.set(k, [1 + (c % 5)]); c = Math.floor(c / 5); }
+              const FF = k => asg.has(k) ? asg.get(k) : Fs[k], lo = Math.min(a, ...free), hi = Math.max(b, ...free);
+              let tot = 0; for (let k = lo; k <= hi + 1; k++) { const v = tcost(k, FF); if (v === INF) { tot = INF; break; } tot += v; }
+              if (tot !== INF && (!best || tot < best.c)) best = { c: tot, asg, n };
+            }
+          }
+          if (best) break;
+        }
+        if (best) { for (const [k, F] of best.asg) { Fs[k] = F; touched[k] = 1; } r.r1.fix++; if (best.n) r.r1.nachbarn++; }
+        else { const cnt = {}; run.forEach(k => { cnt[Fs[k][0]] = (cnt[Fs[k][0]] || 0) + 1; }); const f = fx.length ? fx[0] : +Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0];
+          run.forEach(k => { Fs[k] = [f]; touched[k] = 1; }); r.r1.erzwungen++; }
+        run.forEach(k => { locked[k] = 1; }); a = b;
+      }
+      for (let k = 1; k < G; k++) { const x = groups[k - 1], y = groups[k]; if (x.k === 1 && y.k === 1 && x.notes[0].midi === y.notes[0].midi && y.start - x.start >= T.REPEAT_MIN && Fs[k - 1][0] && Fs[k][0] && Fs[k - 1][0] !== Fs[k][0]) r.r1.rest++; }
+    }
+    };
+    r1Pass();   // R1 zuerst: das Angleichen startet von einem Fingersatz ohne Fingerwechsel auf derselben Taste
     if (opts.gleich !== false) {
       // ---- 1. Griff-Verzeichnis ----
       const byKey = new Map();
@@ -1611,6 +1656,12 @@
         idx.forEach(i => { if (Fs[i].join('') !== topV) groups[i].notes.forEach(nt => { mark[nt.src] = 'anders'; }); });
       }
     }
+    // ---- R1 (0.9.0, Felix 28.11.: „zweimal derselbe Ton nacheinander, aber auf einmal ein anderer Finger – das darf nicht passieren“) ----
+    // Eine Folge desselben Tons (lauter Einzeltöne derselben Taste direkt hintereinander) bekommt EINEN Finger. Gewählt wird der Finger, mit dem die Übergänge
+    // in die Folge hinein und aus ihr heraus am günstigsten sind; kein Übergang darf dadurch neu unmöglich werden. Geht das nicht, dürfen bis zu 3 Einzeltöne
+    // davor/danach andere Finger bekommen. Geht auch das nicht, gilt die Regel trotzdem (Bequemlichkeit kommt danach) – die Stelle danach bekommt die Marke „springen“.
+    // Ausnahme nur, wenn derselbe Finger unmöglich ist: Wiederholung schneller als T.REPEAT_MIN.
+    r1Pass();   // nochmal nach dem Angleichen (Sicherheit; zählt in r.r1)
     // ---- ehrliche Marken (gehen vor) ----
     groups.forEach((g, i) => {
       if (g.k > 5) { g.notes.forEach(nt => { mark[nt.src] = 'zuviel'; }); Fs[i] = g.notes.map(() => 0); touched[i] = 1; return; }

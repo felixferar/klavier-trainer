@@ -7,7 +7,7 @@
 const F = require('../fingering/fingering.js'), { loadSongs } = require('./fingerpruef.js');
 const A = process.argv.slice(2), W = new Set([0, 2, 4, 5, 7, 9, 11]);
 const songs = loadSongs().filter(s => !s.name.startsWith('midi:') || true);
-let rep = 0, repBad = 0; const repEx = [], repByGap = {};
+let rep = 0, repBad = 0, tooFast = 0, tooFastCh = 0; const repEx = [], repByGap = {};
 const shapes = new Map();
 for (const s of songs) {
   for (const H of ['L', 'R']) {
@@ -18,8 +18,9 @@ for (const s of songs) {
     for (let k = 0; k + 1 < G.length; k++) {
       const a = G[k], b = G[k + 1];
       if (a.length === 1 && b.length === 1 && ns[a[0]].midi === ns[b[0]].midi) {
-        const fa = r.fingers[a[0]], fb = r.fingers[b[0]]; if (!fa || !fb) continue; rep++;
-        const gap = ns[b[0]].start - ns[a[0]].start, gk = gap < 0.15 ? '<0,15 s' : gap < 0.3 ? '0,15–0,3 s' : '≥0,3 s';
+        const fa = r.fingers[a[0]], fb = r.fingers[b[0]]; if (!fa || !fb) continue;
+        const gap = ns[b[0]].start - ns[a[0]].start; if (gap < 0.07) { tooFast++; if (fa !== fb) tooFastCh++; continue; } rep++;
+        const gk = gap < 0.15 ? '<0,15 s' : gap < 0.3 ? '0,15–0,3 s' : '≥0,3 s';
         repByGap[gk] = repByGap[gk] || [0, 0]; repByGap[gk][0]++;
         if (fa !== fb) { repBad++; repByGap[gk][1]++; if (repEx.length < 400) repEx.push(`${s.name} ${H} t=${ns[a[0]].start.toFixed(2)} m${ns[a[0]].midi} ${fa}→${fb} Abstand ${gap.toFixed(2)} s`); }
       }
@@ -33,6 +34,7 @@ for (const s of songs) {
 }
 console.log(`${songs.length} Songs`);
 console.log(`\n1. Tonwiederholung (derselbe Ton zweimal hintereinander, eine Hand): ${rep}, davon mit anderem Finger: ${repBad} (${(100 * repBad / Math.max(1, rep)).toFixed(1)} %)`);
+console.log(`   schneller als 0,07 s (für einen Finger unmöglich, Ausnahme): ${tooFast}, davon Fingerwechsel ${tooFastCh}`);
 for (const [k, v] of Object.entries(repByGap)) console.log(`   Abstand ${k}: ${v[1]} von ${v[0]}`);
 // 2: nur Formen, die in ≥ 3 Songs vorkommen; Einheitlich = Anteil der Songs, die den häufigsten Fingersatz nehmen
 let nF = 0, nUni = 0, songUses = 0, songUsesMain = 0; const rows = [];

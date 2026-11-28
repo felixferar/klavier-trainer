@@ -651,7 +651,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.86</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.87</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -1007,7 +1007,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '0.8.1';
+  const VERSION = '0.9.0';
   const INF = Infinity;
 
   // ===================================================================
@@ -1044,7 +1044,8 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
     LONG: 1.0,               // langer Ton (Sekunden)
     LAND_LONG: 0.5,          // Versetzen auf einen langen Ton ist etwas günstiger als mitten in der Phrase
   };
-  const MODE = { easy: false };
+  const MODE = { easy: false, r1: true };   // r1 (0.9.0, Felix 28.11.): gleicher Ton hintereinander = gleicher Finger, ohne Ausnahme
+  const R1_COST = 500;                         // praktisch verboten: nur wenn derselbe Finger unmöglich ist (schneller als T.REPEAT_MIN)
 
   // ===================================================================
   // 2. Kosten (Punkte). Höher = schlechter.
@@ -1219,6 +1220,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       return c;
     }
     if (d === 0) {
+      if (MODE.r1 && MODE.r1Kern && ioi >= T.REPEAT_MIN) add(R1_COST, 'repeat-rule', 'Regel: gleicher Ton hintereinander = gleicher Finger');
       if (ioi < T.FAST_IOI) add(K.REPEAT_CHANGE_FAST, 'repeat-change', 'schnelle Tonwiederholung mit Fingerwechsel');
       else add(K.REPEAT_CHANGE_SLOW, 'repeat-change', 'Fingerwechsel auf derselben Taste (langsam, meist unnötig)');
       if (MODE.easy) add(EASY.REPEAT_CHANGE, 'repeat-change-easy', 'gleiche Taste nochmal – auf demselben Finger bleiben');
@@ -2465,6 +2467,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
   };
   function computeHand(notesIn, opts) {
     opts = opts || {};
+    MODE.r1 = opts.r1 !== false;
     // opts.keep = { notenIndex: finger }: gespeicherter Fingersatz (App: „fest“). Zählt beim Rechnen wie eine Vorgabe,
     // gilt aber nicht als „von dir festgelegt“ (kein Status 'fest', keine Marke 'vorgabe').
     const keep = {}; for (const k of Object.keys(opts.keep || {})) if (opts.keep[k] >= 1 && opts.keep[k] <= 5) keep[+k] = +opts.keep[k];
@@ -2492,6 +2495,8 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       for (let k = Math.max(1, a); k <= Math.min(G - 1, b + 1); k++) {
         const o = chordTrans(groups[k - 1], Fs[k - 1], groups[k], Fs[k], P), n = chordTrans(groups[k - 1], get(k - 1), groups[k], get(k), P);
         if (n === INF && o !== INF) return false;
+        if (MODE.r1 && groups[k - 1].k === 1 && groups[k].k === 1 && groups[k - 1].notes[0].midi === groups[k].notes[0].midi && groups[k].start - groups[k - 1].start >= T.REPEAT_MIN
+            && get(k - 1)[0] !== get(k)[0] && Fs[k - 1][0] === Fs[k][0]) return false;   // R1: Angleichen darf keinen Fingerwechsel auf derselben Taste schaffen
         if (n !== INF && n >= GL.VERBOTEN && o < GL.VERBOTEN) return false;
         if (n !== INF && o !== INF) { if (n - o > MEHR) return false; dOld += o; dNew += n; }   // kein einzelner Übergang darf deutlich schlechter werden (eine Ersparnis woanders gleicht das nicht aus)
       }
@@ -2523,6 +2528,46 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       return best ? best.cur : null;
     };
     const put = (i, n, T, pl) => { for (const j in pl) set(+j, [pl[j]]); for (let w = 0; w < n; w++) set(i + w, T[w]); };
+    const r1Pass = () => {
+    r.r1 = { folgen: 0, fix: 0, nachbarn: 0, erzwungen: 0, rest: 0 };
+    if (MODE.r1) {
+      const isFix = k => groups[k].notes.some(nt => fixed[nt.src] || keep[nt.src]);
+      const locked = new Uint8Array(G);
+      const tcost = (k, FF) => { if (k <= 0 || k >= G || groups[k - 1].k > 5 || groups[k].k > 5) return 0; const v = chordTrans(groups[k - 1], FF(k - 1), groups[k], FF(k), P);
+        return v !== INF ? v : chordTrans(groups[k - 1], Fs[k - 1], groups[k], Fs[k], P) === INF ? 50 : INF; };
+      for (let a = 0; a < G; a++) {
+        if (groups[a].k !== 1 || !Fs[a][0]) continue;
+        let b = a; while (b + 1 < G && groups[b + 1].k === 1 && groups[b + 1].notes[0].midi === groups[a].notes[0].midi && groups[b + 1].start - groups[b].start >= T.REPEAT_MIN) b++;
+        if (b === a) continue;
+        r.r1.folgen++;
+        const run = []; for (let k = a; k <= b; k++) run.push(k);
+        if (run.every(k => Fs[k][0] === Fs[a][0])) { run.forEach(k => { locked[k] = 1; }); a = b; continue; }
+        const fx = run.map(k => isFix(k) ? Fs[k][0] : 0).filter(Boolean), cands = fx.length ? [fx[0]] : [1, 2, 3, 4, 5];
+        let best = null;
+        for (const W of [0, 1, 2, 3]) {
+          for (const f of cands) {
+            const before = [], after = [];
+            for (let k = a - 1; before.length < W && k >= 0; k--) { if (groups[k].k !== 1 || isFix(k) || locked[k]) break; before.push(k); }
+            for (let k = b + 1; after.length < W && k < G; k++) { if (groups[k].k !== 1 || isFix(k)) break; after.push(k); }
+            const free = before.concat(after), n = free.length;
+            for (let code = 0; code < Math.pow(5, n); code++) {
+              const asg = new Map(); run.forEach(k => asg.set(k, [f])); let c = code; for (const k of free) { asg.set(k, [1 + (c % 5)]); c = Math.floor(c / 5); }
+              const FF = k => asg.has(k) ? asg.get(k) : Fs[k], lo = Math.min(a, ...free), hi = Math.max(b, ...free);
+              let tot = 0; for (let k = lo; k <= hi + 1; k++) { const v = tcost(k, FF); if (v === INF) { tot = INF; break; } tot += v; }
+              if (tot !== INF && (!best || tot < best.c)) best = { c: tot, asg, n };
+            }
+          }
+          if (best) break;
+        }
+        if (best) { for (const [k, F] of best.asg) { Fs[k] = F; touched[k] = 1; } r.r1.fix++; if (best.n) r.r1.nachbarn++; }
+        else { const cnt = {}; run.forEach(k => { cnt[Fs[k][0]] = (cnt[Fs[k][0]] || 0) + 1; }); const f = fx.length ? fx[0] : +Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0];
+          run.forEach(k => { Fs[k] = [f]; touched[k] = 1; }); r.r1.erzwungen++; }
+        run.forEach(k => { locked[k] = 1; }); a = b;
+      }
+      for (let k = 1; k < G; k++) { const x = groups[k - 1], y = groups[k]; if (x.k === 1 && y.k === 1 && x.notes[0].midi === y.notes[0].midi && y.start - x.start >= T.REPEAT_MIN && Fs[k - 1][0] && Fs[k][0] && Fs[k - 1][0] !== Fs[k][0]) r.r1.rest++; }
+    }
+    };
+    r1Pass();   // R1 zuerst: das Angleichen startet von einem Fingersatz ohne Fingerwechsel auf derselben Taste
     if (opts.gleich !== false) {
       // ---- 1. Griff-Verzeichnis ----
       const byKey = new Map();
@@ -2598,6 +2643,12 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
         idx.forEach(i => { if (Fs[i].join('') !== topV) groups[i].notes.forEach(nt => { mark[nt.src] = 'anders'; }); });
       }
     }
+    // ---- R1 (0.9.0, Felix 28.11.: „zweimal derselbe Ton nacheinander, aber auf einmal ein anderer Finger – das darf nicht passieren“) ----
+    // Eine Folge desselben Tons (lauter Einzeltöne derselben Taste direkt hintereinander) bekommt EINEN Finger. Gewählt wird der Finger, mit dem die Übergänge
+    // in die Folge hinein und aus ihr heraus am günstigsten sind; kein Übergang darf dadurch neu unmöglich werden. Geht das nicht, dürfen bis zu 3 Einzeltöne
+    // davor/danach andere Finger bekommen. Geht auch das nicht, gilt die Regel trotzdem (Bequemlichkeit kommt danach) – die Stelle danach bekommt die Marke „springen“.
+    // Ausnahme nur, wenn derselbe Finger unmöglich ist: Wiederholung schneller als T.REPEAT_MIN.
+    r1Pass();   // nochmal nach dem Angleichen (Sicherheit; zählt in r.r1)
     // ---- ehrliche Marken (gehen vor) ----
     groups.forEach((g, i) => {
       if (g.k > 5) { g.notes.forEach(nt => { mark[nt.src] = 'zuviel'; }); Fs[i] = g.notes.map(() => 0); touched[i] = 1; return; }
@@ -4783,11 +4834,18 @@ function fingKeep(old,ns,hands){if(!old.length||!ns.length)return null;let best=
   if(best.n<0.6*ns.length)return null;
   const chg={L:[],R:[]};ns.forEach((x,i)=>{if(best.map[i]<0)chg[hands[i]].push(x.start)});old.forEach((o,j)=>{if(!best.used[j])chg[o.h].push(o.t+best.off)});
   const keep={};ns.forEach((x,i)=>{const j=best.map[i];if(j<0||!old[j].f)return;if(chg[hands[i]].some(t=>Math.abs(t-x.start)<=1.2))return;keep[i]=old[j].f});return keep}
+/* v5.87 R1: Stellen, an denen derselbe Ton zweimal hintereinander (Einzeltöne, eine Hand, ≥ 0,07 s) mit verschiedenen Fingern steht → Menge der Notenindizes (beide Töne) */
+function fingR1Viol(L){const out=new Set();for(const H of ['L','R']){const ix=L.map((x,i)=>i).filter(i=>L[i].h===H&&L[i].f).sort((a,b)=>L[a].start-L[b].start||L[a].midi-L[b].midi),G=[];
+    for(const i of ix){const g=G[G.length-1];if(g&&L[i].start-L[g[0]].start<=0.05)g.push(i);else G.push([i])}
+    for(let k=1;k<G.length;k++){const a=G[k-1],b=G[k];if(a.length===1&&b.length===1&&L[a[0]].midi===L[b[0]].midi&&L[b[0]].start-L[a[0]].start>=0.07&&L[a[0]].f!==L[b[0]].f){out.add(a[0]);out.add(b[0])}}}
+  return out}
 function fingSong(s,force){if(!s||!s.notes||!window.Fingering||S.fingers!==true)return;const key=fingKey(s);if(s._fingKey===key&&!force)return;s._fingKey=key;
   const style=S.fingStyle==='lehrbuch'?'lehrbuch':'einfach';
   try{const ns=s.notes,it=fingItem(s);let old=null;
     if(!force&&it&&it.fing&&it.fing.st===style){try{old=fingDec(it.fing.d)}catch(e){old=null}}
-    if(old&&it.fing.key===key&&old.length===ns.length&&old.every((o,i)=>o.midi===ns[i].midi)){ /* gespeichert, Noten unverändert → lesen */
+    /* v5.87 R1: gespeicherter Fingersatz mit Fingerwechsel auf derselben Taste (aus Modul < 0.9.0) → nur diese Stellen neu, der Rest bleibt */
+    const r1v=old&&old.length===ns.length&&old.every((o,i)=>o.midi===ns[i].midi)?fingR1Viol(ns.map((n,i)=>({midi:n.midi,start:n.start,h:old[i].h,f:old[i].f}))):null;
+    if(old&&it.fing.key===key&&old.length===ns.length&&old.every((o,i)=>o.midi===ns[i].midi)&&!(r1v&&r1v.size)){ /* gespeichert, Noten unverändert → lesen */
       ns.forEach((n,i)=>{const o=old[i];n.fing=o.f;n.fingH=o.h;n.fingOpen=false;n.fingCue=o.cue;n.fingMark=o.mk;n._fk=null});s._fingR=null;s.fingOk=true;s.fingFest='gelesen';return}
     /* v5.83: die Hände kommen aus handPlan (eine Hand / zwei Hände) – Farben, Lernmodus und Fingersatz benutzen dieselbe Zuordnung.
        Nur ein Song ohne Plan (Demo) mit einer Spur wird hier noch selbst geteilt, und nur, wenn er nicht in eine Hand passt. */
@@ -4795,7 +4853,7 @@ function fingSong(s,force){if(!s||!s.notes||!window.Fingering||S.fingers!==true)
     const hands=!s.handMode&&one&&!handOneTest(ns).one?Fingering.assignHands(ns.map(n=>({midi:n.midi,start:n.start,dur:n.dur}))):ns.map(n=>n.hand==='L'?'L':'R');
     /* gespeicherte Finger mit anderer Hand-Zuordnung (z. B. vorher falsch auf zwei Hände geteilt) → ganz neu rechnen, nichts übernehmen */
     if(old&&old.length===ns.length&&old.every((o,i)=>o.midi===ns[i].midi)&&old.some((o,i)=>o.h!==hands[i])){old=null;s.fingHandNew=true}
-    const keepAll=old?fingKeep(old,ns,hands):null;s._fingR={};s._fingWhySaved=false;let kept=0;
+    const keepAll=old?fingKeep(old,ns,hands):null;if(keepAll&&r1v)for(const i of r1v)delete keepAll[i];s.fingR1=r1v?r1v.size:0;s._fingR={};s._fingWhySaved=false;let kept=0;
     for(const H of ['L','R']){const idx=[];ns.forEach((n,i)=>{if(hands[i]===H)idx.push(i)});if(!idx.length)continue;
       const keep={};if(keepAll)idx.forEach((i,k)=>{if(keepAll[i]){keep[k]=keepAll[i];kept++}});
       const r=Fingering.computeHand(idx.map(i=>({midi:ns[i].midi,start:ns[i].start,dur:ns[i].dur})),{hand:H,profile:Fingering.PROFILES.meine,style,keep});
@@ -5578,7 +5636,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.86 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 5.87 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
