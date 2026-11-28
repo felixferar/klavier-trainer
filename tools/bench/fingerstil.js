@@ -8,11 +8,12 @@ const F = require('../fingering/fingering.js'), { loadSongs } = require('./finge
 const A = process.argv.slice(2), W = new Set([0, 2, 4, 5, 7, 9, 11]);
 const songs = loadSongs().filter(s => !s.name.startsWith('midi:') || true);
 let rep = 0, repBad = 0, tooFast = 0, tooFastCh = 0; const repEx = [], repByGap = {};
-const shapes = new Map();
+const shapes = new Map(), occ = new Map(); const R2 = { akkorde: 0, fix: 0, rest: 0, ende: 0, alle: 0 };
 for (const s of songs) {
   for (const H of ['L', 'R']) {
     const ns = s.notes.filter(n => n.hand === H).sort((a, b) => a.start - b.start || a.midi - b.midi); if (ns.length < 2) continue;
-    const r = F.computeHand(ns.map(n => ({ midi: n.midi, start: n.start, dur: n.dur })), { hand: H, profile: F.PROFILES.meine, style: 'einfach' });
+    const r = F.computeHand(ns.map(n => ({ midi: n.midi, start: n.start, dur: n.dur })), { hand: H, profile: F.PROFILES.meine, style: 'einfach', r2: process.env.R2 !== '0' });
+    if (r.r2) for (const k in R2) R2[k] += r.r2[k] || 0;
     // Griffe (≤ 50 ms)
     const G = []; for (let i = 0; i < ns.length; i++) { const g = G[G.length - 1]; if (g && ns[i].start - ns[g[0]].start <= 0.05) g.push(i); else G.push([i]); }
     for (let k = 0; k + 1 < G.length; k++) {
@@ -27,6 +28,7 @@ for (const s of songs) {
       if (a.length >= 2 && a.every(i => r.fingers[i])) {
         const ms = a.map(i => ns[i].midi), key = H + ':' + ms.map(m => m - ms[0]).join('-') + ':' + ms.map(m => W.has(m % 12) ? 'w' : 's').join('');
         const fg = a.map(i => r.fingers[i]).join('');
+        { if (!occ.has(key)) occ.set(key, new Map()); const o = occ.get(key); o.set(fg, (o.get(fg) || 0) + 1); }
         if (!shapes.has(key)) shapes.set(key, new Map()); const m = shapes.get(key); if (!m.has(fg)) m.set(fg, new Set()); m.get(fg).add(s.name);
       }
     }
@@ -46,5 +48,8 @@ for (const [k, m] of shapes) {
 }
 console.log(`\n2. Akkordformen in ≥ 3 Songs: ${nF}; überall gleich gegriffen: ${nUni}. (Form×Song mit dem häufigsten Griff: ${songUsesMain} von ${songUses} = ${(100 * songUsesMain / Math.max(1, songUses)).toFixed(1)} %)`);
 rows.sort((a, b) => b[1] - a[1]);
+{ let all = 0, top = 0; for (const [k, m] of occ) { const v = [...m.values()]; all += v.reduce((a, b) => a + b, 0); top += Math.max(...v); }
+  console.log(`   Akkord-Anschläge im häufigsten Griff ihrer Form (alle Songs zusammen): ${top} von ${all} = ${(100 * top / Math.max(1, all)).toFixed(1)} %`);
+  if (R2.alle) console.log(`   R2 (Modul): ${R2.akkorde} Akkorde, ${R2.fix} auf den Verzeichnis-Griff gesetzt, ${R2.rest} blieben anders (nicht spielbar oder zu unbequem); am Ende im Verzeichnis-Griff: ${R2.ende} von ${R2.alle} = ${(100 * R2.ende / R2.alle).toFixed(1)} %`); }
 for (const r of rows.slice(0, A.includes('--detail') ? 60 : 15)) console.log(`   ${r[0].padEnd(24)} in ${String(r[1]).padStart(3)} Songs, ${r[2]} verschiedene Griffe: ${r[4]}`);
 if (A.includes('--detail')) repEx.forEach(x => console.log('   ' + x));

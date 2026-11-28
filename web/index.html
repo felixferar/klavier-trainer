@@ -1007,7 +1007,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '0.9.0';
+  const VERSION = '0.10.0';
   const INF = Infinity;
 
   // ===================================================================
@@ -1044,7 +1044,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
     LONG: 1.0,               // langer Ton (Sekunden)
     LAND_LONG: 0.5,          // Versetzen auf einen langen Ton ist etwas günstiger als mitten in der Phrase
   };
-  const MODE = { easy: false, r1: true };   // r1 (0.9.0, Felix 28.11.): gleicher Ton hintereinander = gleicher Finger, ohne Ausnahme
+  const MODE = { easy: false, r1: true, r2: true };   // r2 (0.10.0): ein Akkord = ein Griff in ALLEN Songs (Griff-Verzeichnis über die Songs hinweg)   // r1 (0.9.0, Felix 28.11.): gleicher Ton hintereinander = gleicher Finger, ohne Ausnahme
   const R1_COST = 500;                         // praktisch verboten: nur wenn derselbe Finger unmöglich ist (schneller als T.REPEAT_MIN)
 
   // ===================================================================
@@ -1172,6 +1172,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
         crossMax: lo === 1 ? Math.round(cl.max * r) : 0,
       };
     }
+    t._id = JSON.stringify([profile.span15, profile.span12 || null]);   // 0.10.0: Schlüssel für das Griff-Verzeichnis (CANON) je Handgröße
     return t;
   }
 
@@ -2179,6 +2180,20 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
     return { c, ok };
   }
 
+  // R2 (0.10.0, Felix 28.11.: „ein eigener Stil, der bei jedem Song genutzt wird“): der EINE Griff je Akkordform, für alle Songs gleich.
+  // Form = Abstände der Töne + welche Tasten schwarz sind (Hand gespiegelt wie im Kern). Griff = der Lehrbuch-Griff (STD_GRIPS), wenn er greifbar ist,
+  // sonst der bequemste Griff der Form für sich allein. Hängt nur von der Form und der Hand-Tabelle ab – nie vom Song.
+  const CANON = new Map();
+  function canonGrip(g, P) {
+    const ns = g.notes, key = (P._id || '') + '|' + ns.map(x => x.midi - ns[0].midi).join(',') + '|' + ns.map(x => x.black ? 's' : 'w').join('');
+    if (CANON.has(key)) return CANON.get(key);
+    let best = null;
+    const std = STD_GRIPS[ns.slice(1).map((x, i) => x.midi - ns[i].midi).join(',')];
+    if (std && std.length === ns.length) { const F = std.split('').map(Number); if (chordShape(g, F, P).ok) best = F; }
+    if (!best) { let bc = INF; for (const F of COMBOS[ns.length] || []) { const sh = chordShape(g, F, P); if (sh.ok && sh.c < bc - 1e-9) { bc = sh.c; best = F; } } }
+    CANON.set(key, best); return best;
+  }
+
   // Übergang zwischen zwei Griffen. Zwei Einzeltöne: genau wie im Melodie-Kern.
   function chordTrans(A, FA, B, FB, P, det) {
     if (A.k === 1 && B.k === 1) return trans(A.notes[0], B.notes[0], FA[0], FB[0], P, det);
@@ -2462,6 +2477,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
     PASSES: 3,
     MARKE: 8,        // ab so vielen gleichen Griffen in Folge gilt eine Stelle als „dieselbe Stelle“ (Marke 'anders', wenn sie trotzdem abweicht)
     LAENGEN: [4],    // Figuren-Längen in Griffen. Gemessen 27.11.: lange zuerst ([32,16,8,4]) macht es schlechter (7,0 % statt 3,6 % Abweichung), weil lange Stellen dann häufige kurze Figuren überstimmen.
+    R2MEHR: 6,       // 0.10.0: so viele Punkte darf eine Stelle unbequemer werden, damit der Akkord seinen Griff aus dem Verzeichnis (alle Songs) bekommt
     MEHR: 4,         // so viele Punkte darf eine Stelle durch das Angleichen unbequemer werden (4 = ein Lagenwechsel)
     VERBOTEN: 20,    // Übergang ab so vielen Punkten gilt als „praktisch verboten“ (z. B. derselbe Finger ohne Pause, 25) und wird nicht erzwungen
   };
@@ -2490,6 +2506,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
     // Dazu eine Obergrenze: Angleichen darf die Stelle um höchstens GL.MEHR Punkte unbequemer machen. Ohne sie wurde in Fly Me
     // „H A G F E“ zu 4-5-4-3-2 (Finger 5 unter 4 verdreht), nur weil „A G F E“ woanders 5-4-3-2 ist – eine ⚑-Stelle von Felix.
     const MEHR = opts.gleichMehr == null ? GL.MEHR : opts.gleichMehr;
+    let MEHR_R = MEHR;   // 0.10.0: R2 darf etwas mehr Unbequemlichkeit in Kauf nehmen als das Angleichen im Song
     const tryWin = (a, b, get) => {
       let dOld = 0, dNew = 0;
       for (let k = Math.max(1, a); k <= Math.min(G - 1, b + 1); k++) {
@@ -2498,9 +2515,9 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
         if (MODE.r1 && groups[k - 1].k === 1 && groups[k].k === 1 && groups[k - 1].notes[0].midi === groups[k].notes[0].midi && groups[k].start - groups[k - 1].start >= T.REPEAT_MIN
             && get(k - 1)[0] !== get(k)[0] && Fs[k - 1][0] === Fs[k][0]) return false;   // R1: Angleichen darf keinen Fingerwechsel auf derselben Taste schaffen
         if (n !== INF && n >= GL.VERBOTEN && o < GL.VERBOTEN) return false;
-        if (n !== INF && o !== INF) { if (n - o > MEHR) return false; dOld += o; dNew += n; }   // kein einzelner Übergang darf deutlich schlechter werden (eine Ersparnis woanders gleicht das nicht aus)
+        if (n !== INF && o !== INF) { if (n - o > MEHR_R) return false; dOld += o; dNew += n; }   // kein einzelner Übergang darf deutlich schlechter werden (eine Ersparnis woanders gleicht das nicht aus)
       }
-      return dNew - dOld <= MEHR;
+      return dNew - dOld <= MEHR_R;
     };
     const touched = new Uint8Array(G);
     const set = (i, F) => { if (!same(Fs[i], F)) { Fs[i] = F.slice(); touched[i] = 1; } };
@@ -2567,6 +2584,23 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       for (let k = 1; k < G; k++) { const x = groups[k - 1], y = groups[k]; if (x.k === 1 && y.k === 1 && x.notes[0].midi === y.notes[0].midi && y.start - x.start >= T.REPEAT_MIN && Fs[k - 1][0] && Fs[k][0] && Fs[k - 1][0] !== Fs[k][0]) r.r1.rest++; }
     }
     };
+    // ---- R2 (0.10.0): jeder Akkord bekommt seinen Griff aus dem Verzeichnis über alle Songs (canonGrip), wo das spielbar bleibt ----
+    // Erlaubt: der Akkord und die Einzeltöne direkt davor/danach ändern sich; kein Übergang wird neu unmöglich, keiner deutlich unbequemer (GL.R2MEHR),
+    // R1 bleibt erfüllt (tryWin). Geht es nicht, bleibt der Griff dieser Stelle – das zählt r.r2.rest (der Prüfstand zeigt es).
+    r.r2 = { akkorde: 0, fix: 0, rest: 0 };
+    if (MODE.r2 && opts.r2 !== false) {
+      const keepMehr = MEHR; MEHR_R = GL.R2MEHR;
+      // je Akkord des Songs (gleiche Tasten): nur ALLE Vorkommen zusammen umstellen – sonst stünde derselbe Akkord im Song mit zwei Griffen da
+      const byK = new Map(); for (let i = 0; i < G; i++) { const g = groups[i]; if (g.k < 2 || g.k > 5) continue; if (!byK.has(key[i])) byK.set(key[i], []); byK.get(key[i]).push(i); }
+      for (const idx of byK.values()) {
+        const F = canonGrip(groups[idx[0]], P); if (!F) continue; r.r2.akkorde += idx.length;
+        const todo = idx.filter(i => !same(Fs[i], F)); if (!todo.length) continue;
+        if (todo.some(i => frozen[i])) { r.r2.rest += todo.length; continue; }
+        let nf = 0; for (const i of todo) { const pl = fit(i, 1, [F]); if (pl) { put(i, 1, [F], pl); nf++; } }
+        r.r2.fix += nf; r.r2.rest += todo.length - nf;
+      }
+      MEHR_R = keepMehr;
+    }
     r1Pass();   // R1 zuerst: das Angleichen startet von einem Fingersatz ohne Fingerwechsel auf derselben Taste
     if (opts.gleich !== false) {
       // ---- 1. Griff-Verzeichnis ----
@@ -2577,10 +2611,12 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
         const cnt = new Map(); idx.forEach(i => { const v = Fs[i].join(''); cnt.set(v, (cnt.get(v) || 0) + 1); });
         if (cnt.size < 2) continue;
         let best = null;
-        for (const [v, c] of [...cnt].sort((a, b) => b[1] - a[1]).slice(0, GL.TOP)) {
+        const cg = MODE.r2 && opts.r2 !== false ? canonGrip(groups[idx[0]], P) : null, cv = cg ? cg.join('') : null;   // 0.10.0: der Griff aus dem Verzeichnis (alle Songs) geht vor
+        const vars = [...cnt].sort((a, b) => b[1] - a[1]).slice(0, GL.TOP); if (cv && !vars.some(([v]) => v === cv)) vars.unshift([cv, cnt.get(cv) || 0]);
+        for (const [v, c] of vars) {
           const F = v.split('').map(Number); let n = c;
           for (const i of idx) if (Fs[i].join('') !== v && fit(i, 1, [F])) n++;
-          if (!best || n > best.n) best = { F, n };
+          if (!best || n > best.n || (n === best.n && v === cv)) best = { F, n, v };   // Gleichstand: der Verzeichnis-Griff
         }
         for (const i of idx) {
           if (same(Fs[i], best.F)) continue;
@@ -2649,6 +2685,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
     // davor/danach andere Finger bekommen. Geht auch das nicht, gilt die Regel trotzdem (Bequemlichkeit kommt danach) – die Stelle danach bekommt die Marke „springen“.
     // Ausnahme nur, wenn derselbe Finger unmöglich ist: Wiederholung schneller als T.REPEAT_MIN.
     r1Pass();   // nochmal nach dem Angleichen (Sicherheit; zählt in r.r1)
+    if (r.r2) { r.r2.ende = 0; r.r2.alle = 0; for (let i = 0; i < G; i++) { const g = groups[i]; if (g.k < 2 || g.k > 5) continue; const F = canonGrip(g, P); if (!F) continue; r.r2.alle++; if (same(Fs[i], F)) r.r2.ende++; } }   // am Ende im Verzeichnis-Griff
     // ---- ehrliche Marken (gehen vor) ----
     groups.forEach((g, i) => {
       if (g.k > 5) { g.notes.forEach(nt => { mark[nt.src] = 'zuviel'; }); Fs[i] = g.notes.map(() => 0); touched[i] = 1; return; }
