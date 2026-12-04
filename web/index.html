@@ -33,7 +33,7 @@ body.desk #deskBar{display:flex}
 .zlSm{color:#9aa4bf;font-size:14px}.zlPat{margin-top:10px;background:#1a2233;border-radius:10px;padding:8px 10px;color:#dfe5f5;font-size:15px}
 .zlGo{display:block;width:100%;height:54px;margin-top:14px;border:0;border-radius:14px;background:var(--ac);color:var(--ink);font:inherit;font-size:17px;font-weight:700}.zlGo:disabled{background:#2a3346;color:#9aa4bf}
 .zlPath{display:flex;align-items:center;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.zlN{flex:0 0 auto;width:24px;height:24px;border-radius:50%;background:#2a3346;color:#9aa4bf;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
-.zlN.ok{background:#22C58B;color:#121826}.zlN.now{background:#fff;color:#121826;width:30px;height:30px;font-size:14px}.zlN.song{background:#2a3346}.zlN.blk{box-shadow:0 0 0 2px #FFC93C}.zlN.chk{box-shadow:0 0 0 2px #fff}.zlN.song.ok{background:#FFC93C;color:#121826}.zlN.pop{animation:zlPop .6s ease}
+.zlN.ok{background:#22C58B;color:#121826}.zlN.now{background:#fff;color:#121826;width:30px;height:30px;font-size:14px}.zlN.song{background:#2a3346}.zlN.blk{box-shadow:0 0 0 2px #FFC93C}.zlN.chk{box-shadow:0 0 0 2px #fff}.zlN.song.ok{background:#FFC93C;color:#121826}.zlN.song.master{background:#B57BFF;color:#121826;box-shadow:0 0 10px #B57BFF88}.zlN.pop{animation:zlPop .6s ease}
 .zlMore{flex:0 0 auto;color:#9aa4bf;font-size:12px;font-weight:700;padding:0 4px}.zlLn{flex:1 1 auto;min-width:4px;height:3px;background:#2a3346}.zlLn.ok{background:#22C58B}.zlPath.big .zlN{width:30px;height:30px;font-size:14px}.zlPath.big .zlN.now{width:36px;height:36px;font-size:16px}
 @keyframes zlPop{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
 .zlCut{flex:0 0 auto;width:16px;padding:0;border:0;background:none;color:#9aa4bf;font-size:18px}.zlCut.on{color:#FFC93C}
@@ -651,7 +651,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.88</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.89</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -3440,7 +3440,7 @@ function memHome(){if(zlOn()&&MEM.item){$('#zlHome').classList.add('hidden');$('
    Der alte Ablauf läuft weiter mit window.MEM_ZL=false. */
 /* v5.78 (Felix 28.11.): zoeg = so viel länger als das Lied an einem Griff dauert gilt beim Üben „Mit Noten im Takt“ als langes Suchen, zoegMax davon sind je Zeile erlaubt;
    grBack = so oft hintereinander zu lange gesucht → noch einmal „Griffe üben“ */
-const ZL={chordWin:0.12,handWin:0.4,zoeg:1.0,zoegMax:1,grBack:3,stall:2.5,stallPer:40,resumeMin:40,naht:3,nahtNeed:2,stallX:1.0,minG:6,hint:false,aDbl:450,aHold:0.35,ffx:3,spotMax:4,need:2,tolPer:10,repAfter:3,ov:2,peek:1.5,pause:1.6,flash:0.8,tempo:0.6,songT:[0.6,0.8,1],pps:110,names:['','Hören','Mit Noten','Verblassen','Aus dem Kopf'],fade:[0.5,0.3,0.3],
+const ZL={chordWin:0.12,handWin:0.4,cleanStall:1.5,cleanStallMax:3,cleanWrong:0.06,zoeg:1.0,zoegMax:1,grBack:3,stall:2.5,stallPer:40,resumeMin:40,naht:3,nahtNeed:2,stallX:1.0,minG:6,hint:false,aDbl:450,aHold:0.35,ffx:3,spotMax:4,need:2,tolPer:10,repAfter:3,ov:2,peek:1.5,pause:1.6,flash:0.8,tempo:0.6,songT:[0.6,0.8,1],pps:110,names:['','Hören','Mit Noten','Verblassen','Aus dem Kopf'],fade:[0.5,0.3,0.3],
   col:{bg:'#121826',dark:'#0c111c',rh:'#6C8CFF',lh:'#4FC3B0',rhB:'#3F56B8',lhB:'#2B8576',ok:'#22C58B',bad:'#FF5A5F',demo:'#4C8DFF',gold:'#FFC93C',open:'#2a3346',mu:'#9aa4bf'}};
 const zlOn=()=>window.MEM_ZL!==false;
 const zlBlk=m=>[1,3,6,8,10].includes(((m%12)+12)%12);
@@ -3562,7 +3562,7 @@ function zlPath(z,cur,o){o=o||{};const n=z.st.length,W=o.cuts?n:o.big?6:9;let h=
     const inB=cur&&cur.blk!=null&&(()=>{const B=zlBP(cur.blk);return k>=B[0]&&k<=B[1]})(),chk=inB&&(z.bc['b'+cur.blk]||[]).includes(k);
     h+=`<span class="zlN${ok?' ok':''}${now?' now':''}${inB?(chk?' chk':' blk'):''}${o.flash===k?' pop':''}" data-k="${k}">${ok?'✓':k+1}</span>`}
   if(k1<n-1)h+=`<i class="zlLn"></i><span class="zlMore">+${n-1-k1}</span>`;
-  h+=`<i class="zlLn${z.st.every(s=>s>=4)?' ok':''}"></i><span class="zlN song${z.song>=3?' ok':''}${cur&&cur.k<0&&cur.blk==null?' now':''}">♪</span>`;return h}
+  h+=`<i class="zlLn${z.st.every(s=>s>=4)?' ok':''}"></i><span class="zlN song${z.master?' master':z.song>=3?' ok':''}${cur&&cur.k<0&&cur.blk==null?' now':''}">♪</span>`;return h}
 
 /* --- Übersicht --- */
 function zlHome(){memStop();awUseL(false);$('#mem').classList.remove('running','blind');memKbChip();
@@ -3570,7 +3570,7 @@ function zlHome(){memStop();awUseL(false);$('#mem').classList.remove('running','
   const z=zlState(),p=zlPick(z),sel=MEM.zlSel||0,sits=z.st.filter(s=>s>=4).length,S0=zlStats();$('#zlSong').textContent=MEM.item.title;{const tt=$('#mem .topbar .ttl');if(tt)tt.textContent=MEM.item.title||'Auswendig'}
   $('#zlMeta').innerHTML=`<span><b class="zlFire">●</b> ${S0.n} ${S0.n===1?'Tag':'Tage'} in Folge</span><span>Heute ${S0.min} Min</span>`;
   $('#zlPathH').innerHTML=zlPath(z,p,{cuts:MEM.zlCuts,sel,big:1});
-  {const nb=zlBlocks(z.st.length).length,bd=Object.keys(z.bd).length;$('#zlSum').innerHTML=z.song>=3?'⭐ Der ganze Song sitzt – auch im Originaltempo.':z.song>=1?`⭐ Der ganze Song sitzt auswendig · Bonus: Tempo ${zlTempoFor(z,{k:-1,stage:4,t:1})*100|0} % → 100 %`:`${sits} von ${z.st.length} Zeilen sitzen${nb&&(bd||sits>=2)?` · am Stück: ${bd} von ${nb}`:''}${sits===z.st.length&&bd>=nb?' · jetzt: der ganze Song':''}`}
+  {const nb=zlBlocks(z.st.length).length,bd=Object.keys(z.bd).length;$('#zlSum').innerHTML=(z.master?'💜 Sitzt wirklich – kalt sauber gespielt. ':z.song>=1&&z.cold?`Kalt-Test (erster Durchgang am Tag): ${z.cold.clean?'sauber':'noch nicht sauber'} · `:'')+(z.song>=3?'⭐ Der ganze Song sitzt – auch im Originaltempo.':z.song>=1?`⭐ Der ganze Song sitzt auswendig · Bonus: Tempo ${zlTempoFor(z,{k:-1,stage:4,t:1})*100|0} % → 100 %`:`${sits} von ${z.st.length} Zeilen sitzen${nb&&(bd||sits>=2)?` · am Stück: ${bd} von ${nb}`:''}${sits===z.st.length&&bd>=nb?' · jetzt: der ganze Song':''}`)}
   const pt=p&&p.k>=0?zlPattern(p.k):'';$('#zlPat').textContent=pt;$('#zlPat').classList.toggle('hidden',!pt);
   $('#zlCutBox').innerHTML=MEM.zlCuts&&sel?`<div class="zlSm" style="margin:6px 0">Grenze zwischen Zeile ${sel} und ${sel+1}:</div><div style="display:flex;gap:8px"><button class="btn" data-mv="-1" style="flex:1;height:40px">◀ 1 Griff früher</button><button class="btn" data-mv="1" style="flex:1;height:40px">1 Griff später ▶</button></div>`:'';
   $('#zlPathH').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;MEM.zlSel=MEM.zlSel===c?0:c;zlHome()});
@@ -3728,7 +3728,18 @@ function zlFinish(R){if(R.spot)return zlFinishSpot(R);const z=zlState(),tol=zlTo
     const miss=[];for(let q=R.blk==null?0:L0;q<=L1;q++)if(!ck.includes(q))miss.push(q); /* v5.57: Song ab Zeile x – die Zeilen davor zählen mit ihrem ✓ */
     const stN=R.stall||0,stMax=Math.max(1,Math.round((R.b-R.la+1)/ZL.stallPer));
     ok=song?stN<=stMax:within&&!miss.length; /* Stück: ein Durchgang innerhalb der Toleranz UND jede Zeile mindestens einmal sauber · v5.59 ganzer Song: bis zum Ende mit höchstens stMax Stockern */
-    if(song){stars=ok?(bad||stN?2:3):1;R.stars=stars;const fl=R.wrong?` · ${R.wrong===1?'1 Griff':R.wrong+' Griffe'} daneben`:'',wo=stN?`${stN}× gestockt (Zeile ${[...stl].sort((x,y)=>x-y).map(q=>q+1).join(', ')})`:'';
+    /* v5.89 (Felix 04.12.: „Hab das Gefühl ich kann es, verspiel mich aber trotzdem noch“ – Plan „ehrliches Geschafft“, Felix: „hört sich gut an“):
+       Durchgespielt (ok) bleibt wie bisher. NEU „sauber“: ganzer Song ab Griff 1 mit höchstens ZL.cleanStallMax (3) Stockern über ZL.cleanStall (1,5 s) und höchstens ZL.cleanWrong (6 %)
+       falschen Griffen (Hilfe zählt mit). Nur ein sauberer Lauf bringt +10 % Tempo. Der erste ganze Song des Tages ist der Kalt-Test; ist er sauber → „sitzt wirklich“ (lila Stern, z.master).
+       Felix' 10 ganze Läufe 02./03.12.: 10× geschafft, davon 2 sauber; kalt am 03.12.: 10 Stocker, 13 falsche Griffe → nicht sauber. */
+    if(song){const n=R.b-R.a+1,gs=MEM.gs;let s15=R.hset.size;for(let i=1;i<R.waits.length;i++){const j=R.a+i;if(j>R.b)break;if(R.waits[i]>ZL.cleanStall+(gs[j].start-gs[j-1].start)/(R.tempo||1))s15++}
+      const wMax=Math.floor(n*ZL.cleanWrong);R.s15=s15;R.clean=ok&&!(R.from>0)&&s15<=ZL.cleanStallMax&&bad<=wMax;
+      const dd=new Date(),day=`${dd.getFullYear()}-${String(dd.getMonth()+1).padStart(2,'0')}-${String(dd.getDate()).padStart(2,'0')}`;
+      if(!(R.from>0)){if(!z.cold||z.cold.d!==day){z.cold={d:day,s:s15,w:bad,clean:R.clean?1:0};R.cold=1;if(R.clean){z.master=1;z.masterD=day}}
+        if(!z.cleanD||z.cleanD.d!==day)z.cleanD={d:day,n:0};if(R.clean)z.cleanD.n++}
+      R.cleanTxt=R.from>0?'':R.clean?(R.cold?'Kalt-Test sauber – sitzt wirklich 💜':`Sauber ✓ (heute ${z.cleanD.n}×)`):
+        (ok?`Sauber wäre: höchstens ${ZL.cleanStallMax} Stocker (jetzt ${s15}) und ${wMax} Fehlgriffe (jetzt ${bad})`:'')+(R.cold&&!R.clean?' · Kalt-Test heute: noch nicht sauber':'');
+      stars=ok?(bad||stN?2:3):1;R.stars=stars;const fl=R.wrong?` · ${R.wrong===1?'1 Griff':R.wrong+' Griffe'} daneben`:'',wo=stN?`${stN}× gestockt (Zeile ${[...stl].sort((x,y)=>x-y).map(q=>q+1).join(', ')})`:'';
       msg=ok?(bad||stN?'Durchgespielt'+(wo?' · '+wo:'')+fl:'Durchgespielt – flüssig und alle Töne richtig'):wo+` – erlaubt ${stMax===1?'ist 1':'sind '+stMax}`+fl}
     if(ok){z.lf[key]=0;delete z.lw[key];delete z.bc[key];delete z.nj[key];
       if(R.blk!=null){z.bd[R.blk]=1;const B=zlBP(R.blk);sub=`Zeilen ${B[0]+1}–${B[1]+1} sitzen am Stück!`}
@@ -3760,10 +3771,10 @@ function zlFinish(R){if(R.spot)return zlFinishSpot(R);const z=zlState(),tol=zlTo
     if(H&&R.hint){let clean=true;for(let j=H.a;j<=H.b;j++)if(R.wset.has(j))clean=false;if(clean){H.ok=(H.ok||0)+1;if(H.ok>=2)delete z.hint[R.k]}else H.ok=0}
     if(!ok){const sp=zlFindSpot(R);if(sp&&!(z.hint[R.k]&&sp.c>=z.hint[R.k].a&&sp.c<=z.hint[R.k].b)){z.hint[R.k]={a:Math.max(R.a,sp.c-1),b:sp.c,c:sp.c,ok:0,why:sp.why};hintSet=true}else if(sp)hintSet=true;
       if(sp&&!/deutlicher/.test(sub))sub=`Hier hakt’s – ${sp.why}. Nochmal von vorne, an der Stelle hilft dir ein blasser Hinweis`}}
-  if(!(R.k<0&&R.stage===3)){const tt=zlTempoAfter(z,R,ok);if(tt)sub=(sub||'')+tt}
+  if(!(R.k<0&&R.stage===3)){const song=R.k<0&&R.blk==null;const tt=zlTempoAfter(z,R,song&&ok&&R.clean!=null?R.clean:ok);if(song&&R.cleanTxt)sub=(sub||'')+' · '+R.cleanTxt;if(tt)sub=(sub||'')+tt} /* v5.89: Song-Tempo +10 % nur nach sauberem Lauf */
   next=ok||(R.k<0&&(z.rep!=null||z.nq!=null))?zlPick(z):Object.assign({k:R.k,stage:R.stage,t:R.st},R.blk!=null?{blk:R.blk}:{},R.rep?{rep:1}:{},R.bonus?{bonus:1}:{});if(!ok&&next&&next.k<0&&next.blk==null&&next.stage>=4&&!next.spot)zlSongP(z,next);
   if(ok)try{(R.k<0&&R.stage>=4?fxBig:fxLine)()}catch(e){} /* v5.57: Zeile → kurzes Arpeggio · Stück/ganzer Song (inkl. neues Tempo) → voller Akkord */
-  R.ok=ok;memSaveAll();zlLog(R,ok?1:0,{from:R.from||undefined,zs:R.apart||undefined,gr:R.gr?1:undefined,zoeg:R.k>=0&&R.stage===2&&!R.gr&&!R.spot?zN:undefined,stall:R.stall,stars,tol,wraw:R.wraw,fade:R.stage===3&&R.k>=0?(R.fade||0):undefined,chk:R.k<0?(z.bc[R.blk!=null?'b'+R.blk:'s'+R.st]||[]).length:undefined,kc:R.k>=0?z.kc[R.k]:undefined,hint:R.hint?[R.hint.a,R.hint.b]:undefined});R.demos=0;R.res={ok,stars,msg,sub,tim,flash,kind,hist:hist.length>1?hist.slice():null};R.next=next;R.doneT=ok?ZL.pause+0.6:hintSet?ZL.pause+1.2:ZL.pause;zlUI(R)}
+  R.ok=ok;memSaveAll();zlLog(R,ok?1:0,{from:R.from||undefined,zs:R.apart||undefined,gr:R.gr?1:undefined,zoeg:R.k>=0&&R.stage===2&&!R.gr&&!R.spot?zN:undefined,stall:R.stall,s15:R.s15,clean:R.clean==null?undefined:R.clean?1:0,cold:R.cold||undefined,stars,tol,wraw:R.wraw,fade:R.stage===3&&R.k>=0?(R.fade||0):undefined,chk:R.k<0?(z.bc[R.blk!=null?'b'+R.blk:'s'+R.st]||[]).length:undefined,kc:R.k>=0?z.kc[R.k]:undefined,hint:R.hint?[R.hint.a,R.hint.b]:undefined});R.demos=0;R.res={ok,stars,msg,sub,tim,flash,kind,hist:hist.length>1?hist.slice():null};R.next=next;R.doneT=ok?ZL.pause+0.6:hintSet?ZL.pause+1.2:ZL.pause;zlUI(R)}
 /* Protokoll: ein Eintrag je Durchgang im Format von tools/lernauswertung.py (t, song, k, mode, ok, abort, hints, wrong, n, dur in ms, demos, waits).
    Vorspielen zählt in „demos“; ein Abbruch erst, wenn schon ein Griff gespielt war (vorher = nur zuhören). */
 const ZL_MODE=['','hoeren','noten','blass','kopf'];
@@ -5643,7 +5654,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.88 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 5.89 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
