@@ -146,6 +146,11 @@ body.short .tabbar button{flex-direction:row;justify-content:center;gap:8px;padd
 .song{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;cursor:pointer}
 .song:active{background:var(--s1)}
 .song+.song{margin-top:2px}
+/* v5.92: Song nach links wischen = löschen (mit Rückgängig) */
+.swW{position:relative;border-radius:14px;overflow:hidden}.swW+.swW{margin-top:2px}.swW .song{position:relative;background:var(--bg);touch-action:pan-y;transition:transform .2s}
+.swW .swBg{position:absolute;inset:0;opacity:0;background:#E5484D;color:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:22px;font-weight:700;font-size:14px;border-radius:14px}
+.undo{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);white-space:nowrap;max-width:92%;background:rgba(28,32,42,.97);border:1px solid var(--bd2);padding:10px 14px;border-radius:14px;z-index:61;display:flex;gap:14px;align-items:center;font-size:13px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.undo button{background:none;border:0;color:#FFC93C;font-weight:800;font-size:13px;padding:4px 2px}
 .search{display:flex;gap:8px;align-items:center;background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:0 12px;margin-bottom:10px}
 .search input{flex:1;min-width:0;background:none;border:none;outline:none;padding:11px 0;color:var(--tx)}
 .seg{display:inline-flex;background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:3px;gap:2px}
@@ -651,7 +656,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.91</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.92</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -2994,6 +2999,25 @@ function songRow(it,opts={}){
   d.onclick=e=>{if(e.target.closest('.menu')){openSongMenu(it);return}openItem(it)};
   return d;
 }
+/* v5.92 (Felix 04.12.: „Songs löschen dauert zu lange“): Song in der Liste nach links wischen → weg. Ein Balken unten bietet 5 s lang „Rückgängig“. */
+function swipeWrap(row,it){const w=document.createElement('div');w.className='swW';w.innerHTML='<div class="swBg">Löschen</div>';w.appendChild(row);const bg=w.firstChild;
+  let x0=null,y0=0,dx=0,drag=false,moved=false;
+  row.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;dx=0;drag=false;moved=false;row.style.transition='none'},{passive:true});
+  row.addEventListener('touchmove',e=>{if(x0==null)return;const t=e.touches[0],ddx=t.clientX-x0,ddy=t.clientY-y0;
+    if(!drag){if(Math.abs(ddx)>12&&Math.abs(ddx)>1.5*Math.abs(ddy))drag=true;else if(Math.abs(ddy)>12){x0=null;return}}
+    if(drag){dx=Math.min(0,ddx);moved=true;bg.style.opacity=dx<-2?1:0;row.style.transform=`translateX(${dx}px)`}},{passive:true});
+  const end=()=>{if(x0==null)return;x0=null;row.style.transition='';if(!drag){row.style.transform='';return}
+    if(-dx>row.offsetWidth*0.35){row.style.transform='translateX(-110%)';setTimeout(()=>swipeDelete(it,w),180)}else{row.style.transform='';setTimeout(()=>{bg.style.opacity=0},200)}};
+  row.addEventListener('touchend',end);row.addEventListener('touchcancel',end);
+  row.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+  return w}
+let undoT=null;
+function swipeDelete(it,w){const i=LIB.findIndex(x=>x.id===it.id);if(i<0){renderHome();return}const item=LIB[i];LIB.splice(i,1);saveLib();
+  w.style.transition='height .2s,opacity .2s';w.style.height=w.offsetHeight+'px';requestAnimationFrame(()=>{w.style.height='0px';w.style.opacity='0'});setTimeout(renderHome,220);
+  $$('.undo').forEach(u=>u.remove());clearTimeout(undoT);const u=document.createElement('div');u.className='undo';u.innerHTML='<span></span><button>Rückgängig</button>';
+  u.querySelector('span').textContent='„'+(item.title.length>28?item.title.slice(0,27)+'…':item.title)+'“ gelöscht';
+  u.querySelector('button').onclick=()=>{if(!LIB.some(x=>x.id===item.id)){LIB.splice(Math.min(i,LIB.length),0,item);saveLib()}u.remove();renderHome()};
+  $('#app').appendChild(u);undoT=setTimeout(()=>u.remove(),5000)}
 let filt='all';
 function renderHome(){handVars();
   // greeting
@@ -3024,7 +3048,7 @@ function renderHome(){handVars();
   const q=$('#q').value.trim().toLowerCase();const sl=$('#songList');sl.innerHTML='';
   const fl=allItems().filter(it=>(filt==='all'||songState(it)===(filt==='done'?2:1))&&(!q||it.title.toLowerCase().includes(q)));
   if(!fl.length)sl.innerHTML=filt!=='all'?'<div class="empty">Hier ist noch kein Song.</div>':'<div class="empty">Keine Songs gefunden.<br>Tippe auf + um einen hinzuzufügen.</div>';
-  for(const it of fl)sl.appendChild(songRow(it,{del:true}));
+  for(const it of fl)sl.appendChild(it.type==='demo'?songRow(it,{del:true}):swipeWrap(songRow(it,{del:true}),it));
   if(tab==='stats')renderStats();
 }
 $('#q').oninput=renderHome;
@@ -5655,7 +5679,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.91 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 5.92 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
