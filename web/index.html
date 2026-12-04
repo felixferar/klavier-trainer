@@ -6185,7 +6185,7 @@ const SPLIT_MIN=0.2,SPLIT_OWN=0.3;
 const CHORD_BAR_T=4;
 const SEAM_DEPTH=0.7,SEAM_FLAT=0.85,SPLIT_SEAM=0.1;
 function finishCore(raw,preview){
-  let ev=raw.filter(e=>e.end-e.start>=0.04&&(SCAN.okT==null||e.end>=SCAN.okT+0.05)).map(e=>SCAN.okT!=null&&e.start<SCAN.okT?{...e,start:SCAN.okT-0.07}:{...e}).sort((a,b)=>a.start-b.start); // copies: the raw data stays untouched
+  let ev=raw.filter(e=>e.end-e.start>=(window.MIN_EV||0.035)&&(SCAN.okT==null||e.end>=SCAN.okT+0.05)).map(e=>SCAN.okT!=null&&e.start<SCAN.okT?{...e,start:SCAN.okT-0.07}:{...e}).sort((a,b)=>a.start-b.start); // copies: the raw data stays untouched
   {const rs=SCAN.oddR||[],last=rs[rs.length-1];SCAN.cut=last&&last.to==null?last.from:null;
     for(const r of rs)if(r.to!=null)ev=ev.filter(e=>!(e.start>=r.from&&e.start<=r.to))}  // phases where the keyboard was hidden for a moment: nothing read there
   if(SCAN.cut!=null)ev=ev.filter(e=>e.start<SCAN.cut).map(e=>({...e,end:Math.min(e.end,SCAN.cut)}));
@@ -6433,7 +6433,7 @@ function finishCore(raw,preview){
     const cs0=ev.filter(e=>e.bar&&e.ch>0).map(e=>e.ch).sort((p,q)=>p-q),ref0=cs0.length?cs0[cs0.length>>1]:null; // a real strike lights the key as strongly as the bar-confirmed notes (measured: real 0.98–1.0 of that, glow ≤ 0.86)
     /* v5.77: der Maßstab je Tastensorte – schwarze Tasten leuchten in vielen Videos dunkler als weiße (sBnP: Vorschläge auf C#5/D#5 galten deshalb als zu schwach) */
     const refT=bl=>{const a=ev.filter(e=>e.bar&&e.ch>0&&!isWhitePC(e.m%12)===bl).map(e=>e.ch).sort((p,q)=>p-q);return a.length>=5?a[a.length>>1]:ref0},refB=window.SINGLE_REFT===false?ref0:refT(true),refW=window.SINGLE_REFT===false?ref0:refT(false);
-    for(const c of raw.single){if(SCAN.okT!=null&&c.end<SCAN.okT+0.05)continue;if(c.start<first||c.start>lastE)continue;{const r0=isWhitePC(c.m%12)?refW:refB;if(r0==null||!(c.ch>=0.9*r0))continue} // only between the first and the last real note (intro / outro graphics must not move the song)
+    for(const c of raw.single){if(SCAN.okT!=null&&c.end<SCAN.okT+0.05)continue;if(c.start<first||c.start>lastE)continue;{const r0=isWhitePC(c.m%12)?refW:refB;if(r0==null||!(c.ch>=(window.SINGLE_CH||0.9)*r0))continue} // only between the first and the last real note (intro / outro graphics must not move the song)
       
       const ki=kIdx.get(c.m);if(ki==null)continue;const ln=SCAN.lane[ki],de=SCAN.dK&&SCAN.dK[SCAN.keys[ki].black?1:0],dd=de!=null?de:d;
       let bi=-1,bd=0.09;for(let i=0;i<ln.ons.length;i++){const x=Math.abs(ln.ons[i]+dd-c.start);if(x<bd){bd=x;bi=i}}
@@ -6443,7 +6443,7 @@ function finishCore(raw,preview){
       const smOk=()=>{if(window.SINGLE_SM===false||!SCAN.sm||(SCAN.dbgGlow||0)>5)return false;const t=c.start-dd;
         return seamCover(ki,t-0.03,t+0.04)>0&&seamCover(ki,t-0.25,t-0.08)<0.3&&seamCover(ki,t+0.08,t+0.2)<0.5&&!add.some(e=>e.m===c.m&&Math.abs(e.start-c.start)<0.1)};
       if(bi<0&&!smOk())continue;                                                            // no own bar at that moment: flicker / glow
-      if(ev.some(e=>e.m===c.m&&c.start<e.end+0.06&&c.end>e.start-0.06))continue;            // the key already has a note there
+      if(ev.some(e=>e.m===c.m&&c.start<e.end+(window.SGAP_A==null?0.01:window.SGAP_A)&&c.end>e.start-(window.SGAP_B==null?0.01:window.SGAP_B)))continue;            // the key already has a note there
       /* v5.77: ohne Balkenanfang, oder mit einem „langen Balken“, der gar nicht der eigene ist (in der Bahn einer schwarzen Taste liegen auch die Balken der Nachbartasten):
          dann zählt die Mitschrift (smOk) – der Ton ist kurz */
       if(bi<0){add.push({m:c.m,start:c.start,end:c.start+0.05,hue:c.hue,ch:c.ch,bar:true,early:false,fromSm:true});continue}
