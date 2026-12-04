@@ -651,7 +651,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.89</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.90</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -5654,7 +5654,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.89 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 5.90 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -6411,6 +6411,22 @@ function finishCore(raw,preview){
      diesem Moment alle farblosen Töne und alle, die ≥ 2 s dauern, weg (das Vorschaubild färbt Tasten lange und gleichmäßig). Kurze Töne in Liedfarbe bleiben
      (die linke Hand spielte bei Sing unter der Karte weiter). Gemessen: Sing – G#3 4,95 s, F#3 4,35 s, C#3/D#3/Bb3 1,2 s weg, F3-Anschläge bleiben. */
   if(zones.length){SCAN.dbgZones=zones;ev=ev.filter(e=>!zones.some(z=>e.m>=z.lo&&e.m<=z.hi&&e.start>=z.t-0.15&&(ovCl(e)||e.end-e.start>=2)))}
+  /* v5.90 (Felix 04.12., „Rush E“ – Ende): Unter der Endkarte sieht man die Tasten nicht mehr – die rechte Hand fehlte in den letzten 3 s. Die fallenden Balken ÜBER der Karte
+     sind aber noch frei sichtbar. In einer erkannten Einblendungs-Zone wird deshalb ab ihrem Beginn jeder Balken, dessen Taste dort keinen eigenen Ton hat, zum Ton
+     (Anfang = Balken + Verzug, Länge = Balkenlänge). Nur bis zum Ende der übrigen Töne (kein Abspann), nur Balken ≥ 0,045 s. */
+  if(zones.length&&zones.length<=3&&SCAN.lane&&SCAN.barDelay!=null&&window.ZONE_BARS!==false){const K=SCAN.keys,d=SCAN.barDelay,add=[],endT=ev.length?Math.max(...ev.map(e=>e.end)):0;
+    const dOf=k=>{const de=SCAN.dK&&SCAN.dK[K[k].black?1:0];return de!=null?de:d};
+    /* Balken, die im selben Moment (±0,04 s) in mehr als 6 Bahnen beginnen, sind Schrift/Banner, keine Töne */
+    const allOn=[];for(let k=0;k<K.length;k++){const L=SCAN.lane[k];if(L)for(const o of L.ons)allOn.push(o)}allOn.sort((p,q)=>p-q);
+    const banner=o=>{let lo=0,hi=allOn.length;while(lo<hi){const mid=(lo+hi)>>1;if(allOn[mid]<o-0.04)lo=mid+1;else hi=mid}let c=0;for(let i=lo;i<allOn.length&&allOn[i]<=o+0.04;i++)c++;return c>6};
+    for(const z of zones){const cand=[];let seen=0,tot=0;
+      for(let k=0;k<K.length;k++){const m=K[k].m;if(m<z.lo-3||m>z.hi+3)continue;const L=SCAN.lane[k];if(!L)continue;const dd=dOf(k);
+        for(let i=0;i<L.ons.length;i++){const off=L.offs[i];if(off==null||off-L.ons[i]<0.045)continue;const s=L.ons[i]+dd,e1=off+dd;if(s<z.t+0.1||s>endT+0.3||banner(L.ons[i]))continue;
+          tot++;if(ev.some(x=>x.m===m&&x.start<e1-0.03&&x.end>s-0.1)){seen++;continue}cand.push({m,start:s,end:e1,hue:null,ch:0,bar:true,fromBar:true,zoneBar:true})}}
+      /* nur wenn die Tasten dort wirklich verdeckt sind: von den Balken nach Beginn der Einblendung hat höchstens jeder vierte einen sichtbaren Tastenton (Rush E: 0 von 10).
+         Sonst ist die „Zone“ nur Leuchten/Glitzer über sichtbaren Tasten (4jJT: 15 Zonen, Tasten sichtbar). */
+      if(tot>=3&&seen<=0.25*tot)for(const c of cand)if(!add.some(x=>x.m===c.m&&Math.abs(x.start-c.start)<0.1))add.push(c)}
+    if(add.length){SCAN.dbgZoneAdd=add.map(e=>[e.m,+e.start.toFixed(2)]);ev=ev.concat(add).sort((a,b)=>a.start-b.start)}}
   // v4.64: very short notes (one video frame lit) – real when the key's own bar arrived exactly then (Golden Hour: fast F#4 in the G#/F# figure was lost)
   if(SCAN.lane&&SCAN.barDelay!=null&&raw.single&&raw.single.length){const kIdx=new Map(SCAN.keys.map((k,i)=>[k.m,i])),d=SCAN.barDelay,add=[];
     const first=ev.length?ev[0].start:0,lastE=ev.length?Math.max(...ev.map(e=>e.end)):0;
