@@ -5939,7 +5939,10 @@ function scanCore(px,w,n,f){n=Math.min(n,7); /* v5.90: Zeilen ab Nr. 7 (laneFar)
   }
   SCAN.lastVt=tt;try{scanQuality()}catch(e){}
   // the keyboard must have looked normal for a moment first (a channel intro before it is not the end of the song)
-  if(nPressed<=SCAN.keys.length*0.12&&nLit<=Math.max(10,SCAN.keys.length*0.3)){SCAN.okF=(SCAN.okF||0)+1;if(SCAN.okF===1)SCAN.okS=tt;if(SCAN.okF===8&&SCAN.okT==null)SCAN.okT=SCAN.okS+0.07}else if(SCAN.okT==null)SCAN.okF=0;
+  /* v5.90 (KeyTuts „Carol of the Bells“): ein schwarzes Intro mit Logo-Blöcken galt als „Tastatur sieht normal aus“ (nichts gedrückt, nichts leuchtet) → das Intro
+     wurde als 5 s lange Töne gelesen. Sichtbar ist die Tastatur erst, wenn die weißen Tasten auch hell sind (≥ 60 % mindestens halb so hell wie ihre Ruhefarbe, oder farbig). */
+  let wVis=1;if(SCAN.okT==null&&window.OK_WHITE!==false){let a=0,b=0;for(let k=0;k<SCAN.keys.length;k++){const K0=SCAN.keys[k];if(K0.black||!K0.rest)continue;b++;const rl=lum(K0.rest[0],K0.rest[1],K0.rest[2]);if(kbC[k]||kbL[k]>=0.5*rl)a++}wVis=b?a/b:1}
+  if(nPressed<=SCAN.keys.length*0.12&&nLit<=Math.max(10,SCAN.keys.length*0.3)&&wVis>=0.6){SCAN.okF=(SCAN.okF||0)+1;if(SCAN.okF===1)SCAN.okS=tt;if(SCAN.okF===8&&SCAN.okT==null)SCAN.okT=SCAN.okS+0.07}else if(SCAN.okT==null)SCAN.okF=0;
   if(SCAN.okT==null)return;
   // more than ~40 % of all keys look different at the same time → the keyboard is gone (end screen / outro)
   // the keyboard is no longer visible (end screen / outro): many keys look neither normal nor lit, for ~0.4 s
