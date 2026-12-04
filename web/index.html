@@ -6442,6 +6442,17 @@ function finishCore(raw,preview){
   /* v5.90 (Felix 04.12., „Rush E“ – Ende): Unter der Endkarte sieht man die Tasten nicht mehr – die rechte Hand fehlte in den letzten 3 s. Die fallenden Balken ÜBER der Karte
      sind aber noch frei sichtbar. In einer erkannten Einblendungs-Zone wird deshalb ab ihrem Beginn jeder Balken, dessen Taste dort keinen eigenen Ton hat, zum Ton
      (Anfang = Balken + Verzug, Länge = Balkenlänge). Nur bis zum Ende der übrigen Töne (kein Abspann), nur Balken ≥ 0,045 s. */
+  /* v5.92 (Rush E, zweiter Scan 04.12.): die Endkarte färbte diesmal keine schwarzen Tasten hell → keine Zone erkannt, die rechte Hand fehlte wieder.
+     Zweite Erkennung, unabhängig vom Aussehen der Karte: Balken kommen unten an, aber ihre Tasten reagieren nicht – mindestens 4 solche Balken innerhalb von 2 s
+     in einem Tastenbereich, in dem in dieser Zeit KEIN Balken eine Antwort bekommt (nur in den letzten 25 % des Songs, wo Endkarten liegen). */
+  if(SCAN.lane&&SCAN.barDelay!=null&&window.BAR_ZONE!==false&&ev.length>20){const K=SCAN.keys,d=SCAN.barDelay,t0=ev[0].start,tE=Math.max(...ev.map(e=>e.end)),from=t0+0.75*(tE-t0),bars=[];
+    for(let k=0;k<K.length;k++){const L=SCAN.lane[k];if(!L)continue;const de=SCAN.dK&&SCAN.dK[K[k].black?1:0],dd=de!=null?de:d;
+      for(let i=0;i<L.ons.length;i++){const off=L.offs[i];if(off==null||off-L.ons[i]<0.045)continue;const s0=L.ons[i]+dd;if(s0<from||s0>tE+0.3)continue;
+        bars.push({k,m:K[k].m,t:s0,ok:ev.some(x=>x.m===K[k].m&&Math.abs(x.start-s0)<0.15)})}}
+    bars.sort((a,b)=>a.t-b.t);
+    for(const b of bars){if(b.ok)continue;const win=bars.filter(x=>x.t>=b.t&&x.t<=b.t+2);const un=win.filter(x=>!x.ok);if(un.length<4)continue;
+      const lo=Math.min(...un.map(x=>x.m)),hi=Math.max(...un.map(x=>x.m));if(hi-lo>20||bars.some(x=>x.ok&&x.t>=b.t&&x.m>=lo&&x.m<=hi))continue; /* Karte: ein Stück Tastatur (≤ 20 Halbtöne), bis zum Songende ohne jede Antwort – ausklingendes Leuchten am Schluss betrifft die ganze Tastatur */
+      if(!zones.some(z=>b.t>=z.t-0.5&&lo<=z.hi&&hi>=z.lo)){zones.push({t:b.t-0.1,lo,hi,fromBars:true});(SCAN.dbgBarZones=SCAN.dbgBarZones||[]).push([+b.t.toFixed(2),lo,hi])}}}
   if(zones.length&&zones.length<=3&&SCAN.lane&&SCAN.barDelay!=null&&window.ZONE_BARS!==false){const K=SCAN.keys,d=SCAN.barDelay,add=[],endT=ev.length?Math.max(...ev.map(e=>e.end)):0;
     const dOf=k=>{const de=SCAN.dK&&SCAN.dK[K[k].black?1:0];return de!=null?de:d};
     /* Balken, die im selben Moment (±0,04 s) in mehr als 6 Bahnen beginnen, sind Schrift/Banner, keine Töne */
