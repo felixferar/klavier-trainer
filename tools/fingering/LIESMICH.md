@@ -1,4 +1,24 @@
-# Fingersatz-Kern (v0.9.0: Regel R1 gleicher Ton = gleicher Finger; v0.8.0: beide Hände, Akkorde, Hand-Zuordnung, Stil „einfach“, gleich vor bequem)
+# Fingersatz-Kern (v0.10.0: Sinn-Regeln mit Reparatur; v0.9.0: Regel R1 gleicher Ton = gleicher Finger; v0.8.0: beide Hände, Akkorde, Hand-Zuordnung, Stil „einfach“, gleich vor bequem)
+
+## Sinn-Regeln (neu in 0.10.0, App v5.94)
+Felix 05.12.: „dass der Fingersatz immer richtig ist und keine Fehler mehr kommen“. Feste Regeln, die jeder Fingersatz erfüllen muss (Ziel: 0 Verstöße in allen Songs):
+- **R1** gleicher Ton hintereinander = gleicher Finger · **G1/G2** Griff: jeder Finger einmal, richtige Reihenfolge, nicht weiter als Felix' Hand
+- **K1** Kreuzen nur Daumen mit 2/3/4 (ohne Pause, Schritt ≤ 7) · **Z1** derselbe Finger auf neue Taste nur mit genug Zeit
+- **Z2** derselbe Finger rutscht nicht ohne Pause auf eine Taste ≤ 4 Halbtöne daneben (zügiges Tempo; Gleiten Schwarz → Weiß erlaubt)
+- **L1** ruhige Lage: kommt eine Taste nach ≤ 3 nahen Tönen (±4, ≤ 1,5 s) wieder, behält sie ihren Finger (außer nach ≥ 1 s Abstand)
+- **S1/S2** gleiche Stelle / gleicher Akkord im Song = gleiche Finger („gleich im Song“ geht vor „gleich in allen Songs“, Felix 05.12.)
+
+Umsetzung: `ruleEngine(groups, P)` zählt Verstöße gewichtet (unspielbar 100 ≫ R1 30 ≫ K1 8 > Z2 5 > L1 4). `regelPass` in `computeHand` sucht je Verstoß
+in einem Fenster (±1…3 Griffe, höchstens 7 freie Einheiten; eine Folge desselben Tons = eine Einheit) die Finger mit den wenigsten Verstößen, dann die bequemsten
+(Rückwärts-Regeln → Abbruch aussichtsloser Zweige, Zwischenspeicher für Übergänge). Ablauf: Kern → R1 → Regeln → Angleichen (darf keine Regel brechen) → R1 → Regeln
+→ noch einmal Angleichen → Regeln → Marken. `GL.MEHR` 4 → 8 (gleiche Stellen dürfen etwas unbequemer werden; verdrehte Finger verhindern jetzt K1/L1).
+`{ regeln: false }` schaltet ab. `r.regeln` = { vorher, repariert, rest } (gewichtet).
+`Fingering.checkRules(noten, finger, { hand })` prüft einen fertigen Fingersatz → beteiligte Notenindizes (App: gespeicherter Fingersatz wird nur dort neu gerechnet).
+
+Prüfer (unabhängig vom Rechenweg): `node tools/bench/fingerregeln.js [--detail] [--song TEIL] [--nur handy|midi|echt] [--ziel]`.
+Messung 05.12. (153 Songs: 112 Handy-Scans, Fly Me, Für Elise, 39 Kanal-MIDIs): Verstöße ohne Marke **1 903 → 125**, Songs ganz ohne Verstoß **11 → 120**.
+K1 269 → 0, L1 1 504 → 92, Z2 130 → 33, R1/G1/G2/Z1/S1/S2 → 0. Felix' Songs (Sing, Fly Me, Für Elise, We Wish You, Snowman): 0.
+Preis: gleiche 4-Griff-Folgen 4,72 → 5,02 % verschieden, gleiche 8-Griff-Stellen 3,16 → 3,30 % (hinter Marke „anders“); Rechenzeit ~2× (alle Handy-Scans 12 → 27 s).
 
 ## R1 – gleicher Ton hintereinander = gleicher Finger (neu in 0.9.0, App v5.87)
 Felix 28.11.: „Zweimal derselbe Ton nacheinander, aber auf einmal ein anderer Finger – das darf nicht passieren.“ In `computeHand` (`r1Pass`, vor und nach dem Angleichen):
