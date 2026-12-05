@@ -652,11 +652,12 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li hidden" id="crashRow"><div class="grow"><b>Letzter Absturz</b><small id="crashTxt" style="white-space:pre-wrap;word-break:break-word"></small></div><button class="btn sm" id="crashSave">Speichern</button></div>
       <div class="li"><div class="grow"><b>Diagnose automatisch an Claude</b><small id="ghInfo">Jede YouTube-Umwandlung wird aufgezeichnet und in dein privates GitHub-Archiv „klavier-diagnose“ hochgeladen. Dafür einmal den Zugangsschlüssel einfügen.</small>
         <div style="display:flex;gap:8px;margin-top:8px"><input class="field" id="ghTok" type="password" placeholder="github_pat_…" autocomplete="off" style="flex:1;min-width:0"><button class="btn sm" id="ghTest">Prüfen</button></div></div></div>
+      <div class="li"><div class="grow"><b>Gründlich umwandeln</b><small>Das Video läuft beim Lesen mit halbem Tempo – die App sieht jede Stelle doppelt so oft. Schnelle Tonwiederholungen und kurze Töne werden deutlich sicherer erkannt. Die Umwandlung dauert dafür etwa doppelt so lange.</small></div><input type="checkbox" class="sw" id="slowChk"></div>
       <div class="li"><div class="grow"><b>YouTube-Umwandlung aufzeichnen</b><small>Speichert nach der nächsten Umwandlung eine Diagnose-Datei. Schick sie an Claude, dann lässt sich die Erkennung mit deinem echten Video verbessern.</small></div><input type="checkbox" class="sw" id="diagChk"></div>
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.98</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.99</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -4409,12 +4410,15 @@ function ytPlaylistIds(listId){return new Promise(res=>{let done=false,p,d;const
 function parseLinks(txt){const out=[];for(const raw of txt.split(/[\s,;]+/)){const u=raw.trim();if(!u)continue;const pl=(u.match(/[?&]list=([A-Za-z0-9_-]{10,})/)||[])[1],v=/playlist\?/.test(u)?null:ytId(u);
     if(v)out.push({id:v,start:ytIdStart(u)});else if(pl)out.push({list:pl})}return out}
 function qClearInput(){try{$('#ytMulti').value='';save('kt_lastq','')}catch(e){}}
-/* v5.98 Lesetempo (Versuch): Zeile „#tempo 0,5“ in queue/pending.txt lässt das Video beim Lesen langsamer laufen (0,25 / 0,5 / 0,75). Das Handy nimmt weiter ~43 Bilder/s auf –
-   bei halbem Tempo also doppelt so viele Bilder je Videosekunde: dünne Fugen zwischen zwei Balken, das Ein-Bild-Erlöschen der Taste und schnelle Tonwiederholungen werden
-   sicherer getroffen, Verzögerungen wiegen halb so schwer. Die Umwandlung dauert entsprechend länger. Ohne die Zeile bleibt alles beim normalen Tempo. */
-const rqTempo=txt=>{const m=String(txt||'').match(/^\s*#\s*tempo\s+([\d.,]+)/mi),r=m?parseFloat(m[1].replace(',','.')):NaN;return [0.25,0.5,0.75].includes(r)?r:null};
-const scanRate=()=>Q.on&&Q.rate?Q.rate:1;
-async function qStart(txt,opt){if(Q.on)return;if(navigator.onLine===false){closeSheets();showConvError(OFFLINE_MSG,'Kein Internet');return}Q.force=!!(opt&&opt.force);Q.rate=opt&&[0.25,0.5,0.75].includes(opt.rate)?opt.rate:null;if(!NAT.ok){toast('Für die Umwandlung brauchst du die neue App-Version (Einstellungen → App aktualisieren).',5000);return}
+/* v5.99 Gründlich umwandeln (Standard): Beim Lesen läuft das Video mit HALBEM Tempo. Das Gerät nimmt weiter ~43 Bilder/s auf – also doppelt so viele Bilder je Videosekunde:
+   dünne Fugen zwischen zwei Balken, das Ein-Bild-Erlöschen der Taste und schnelle Tonwiederholungen werden sicher getroffen, Verzögerungen wiegen halb so schwer.
+   Gemessen am Emulator (Kanal-MIDI, dieselbe Erkennung, nur das Tempo geändert): Can’t Wait 238 → 27 Fehler, Skyline 26 → 6, Rogue 83 → 35, Firefly 186 → 28;
+   18 Videos zusammen 948 → 303, mit den Regeln dieser Fassung 258 (nur „You“ schlechter: 34 → 48 – ein 60-Bilder-Video, bei dem der Emulator Bilder verliert).
+   Die Umwandlung dauert etwa doppelt so lange; abschaltbar in den Einstellungen („Gründlich umwandeln“). Für Messungen: Zeile „#tempo 1“ (oder 0,25 / 0,5 / 0,75)
+   in queue/pending.txt setzt das Tempo für diese Warteschlange fest. */
+const rqTempo=txt=>{const m=String(txt||'').match(/^\s*#\s*tempo\s+([\d.,]+)/mi),r=m?parseFloat(m[1].replace(',','.')):NaN;return [0.25,0.5,0.75,1].includes(r)?r:null};
+const scanRate=()=>Q.on&&Q.rate?Q.rate:(S.thorough===false?1:0.5);
+async function qStart(txt,opt){if(Q.on)return;if(navigator.onLine===false){closeSheets();showConvError(OFFLINE_MSG,'Kein Internet');return}Q.force=!!(opt&&opt.force);Q.rate=opt&&[0.25,0.5,0.75,1].includes(opt.rate)?opt.rate:null;if(!NAT.ok){toast('Für die Umwandlung brauchst du die neue App-Version (Einstellungen → App aktualisieren).',5000);return}
   const raw=parseLinks(txt);if(!raw.length){toast('Keine YouTube-Links gefunden');return}
   toast('Warteschlange wird vorbereitet …',2500);const list=[];let plBad=0;
   for(const r of raw){if(r.id)list.push(r);else{const ids=await ytPlaylistIds(r.list);if(!ids.length)plBad++;for(const id of ids.slice(0,50))list.push({id,start:0})}}
@@ -5634,6 +5638,7 @@ function renderSettings(){
 }
 for(const b of $$('#laySet button'))b.onclick=()=>{S.layout=+b.dataset.l;saveS();renderSettings();toast(`Tastatur: ${S.layout} Tasten (${KR()[2]})`)};
 $('#dbgChk').onchange=e=>{S.debug=e.target.checked;saveS()};
+$('#slowChk').checked=S.thorough!==false;$('#slowChk').onchange=e=>{S.thorough=e.target.checked;saveS();toast(S.thorough?'Gründlich: halbes Tempo beim Lesen – dauert doppelt so lange, erkennt deutlich sicherer.':'Schnell: normales Tempo beim Lesen.',4000)};
 $('#rqChk').checked=!!S.remoteQ;$('#rqChk').onchange=e=>{S.remoteQ=e.target.checked;saveS();if(S.remoteQ&&!ghTok())toast('Dafür zuerst oben den Zugangsschlüssel einfügen',4500);if(S.remoteQ)keepAwake(true)};
 $('#diagChk').onchange=e=>{S.diagConv=e.target.checked;saveS();if(S.diagConv)toast('Starte jetzt eine YouTube-Umwandlung – danach fragt die App, wo die Datei hin soll.',5000)};
 $('#goalSel').onchange=e=>{S.goal=+e.target.value;saveS()};
@@ -5687,7 +5692,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.98 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 5.99 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -5955,7 +5960,9 @@ function scanQuality(){if(!SCAN.on||SCAN.fromFile||(SCAN.frames%50)!==0)return;l
 const SEAM_PTS=()=>{const f=window.SEAM_WIDE===false?0:+window.SEAM_WIDE>0?+window.SEAM_WIDE:1.4;return f?[-1,0,1,-f,f]:[-1,0,1]};
 function scanCore(px,w,n,f){const nAll=n;n=Math.min(n,7); /* v5.90: Zeilen ab Nr. 7 (laneFar) – v5.93: werden als „ferne Bahn“ mitgelesen (nur für verdeckte Lesezeilen) */
   if(f<SCAN.start-0.05)return;
-  if(SCAN.lastF!=null&&f-SCAN.lastF>0.5&&SCAN.okT!=null)SCAN.hole=true;if(SCAN.lastF==null||f>SCAN.lastF)SCAN.lastF=f;
+  if(SCAN.lastF!=null&&f-SCAN.lastF>0.5&&SCAN.okT!=null)SCAN.hole=true;
+  if(!SCAN.rest){SCAN.gapN=0;SCAN.gapD=0}else if(SCAN.lastF!=null&&f>SCAN.lastF){SCAN.gapN++;if(f-SCAN.lastF<0.016)SCAN.gapD++} /* v5.99: wie dicht liegen die Bilder in Videozeit? (halbes Lesetempo: ~11,5 ms statt ~23 ms) */
+  if(SCAN.lastF==null||f>SCAN.lastF)SCAN.lastF=f;
   const tt=f-SCAN.start;SCAN.frames++;
   const first=!SCAN.rest;if(first){SCAN.sm=null;SCAN.seams=null;SCAN.z1=null;SCAN.restOk=null;SCAN.dbgRecalNo=null;SCAN.dbgRecalYes=null;SCAN.paleF=0;SCAN.paleT=null;SCAN.rest=[];SCAN.stab=[];SCAN.state=[];SCAN.lane=SCAN.keys.map(()=>({on:false,cnt:0,ons:[],offs:[]}));SCAN.far=null;SCAN.smF=null}
   /* v5.93: ferne Bahn (Zeile 7, weit oben): Balken je Taste mit Anfang/Ende, wie SCAN.lane – nur genutzt, wenn eine Endkarte die normalen Lesezeilen verdeckt */
@@ -6244,10 +6251,15 @@ function seamFind(){const sm=SCAN.sm;if(!sm||sm.n<40)return [];
    geteilt durch den Median der Balken-Bilder davor und danach (bis ± 0,45 s). true = in jeder Zeile ≥ 99 % und die Balkenmitte durchgehend farbig; false = irgendwo ein Einbruch;
    null = keine Zeile kann etwas sagen (zu wenige Balken-Bilder). */
 function seamFlat(sm,k,tc){if(!sm||k==null||k<0||k>=sm.K)return null;const T=sm.t,N=sm.n,R=sm.R,K=sm.K,W=0.07;let lo=0,hi=N;while(lo<hi){const m=(lo+hi)>>1;if(T[m]<tc-0.45)lo=m+1;else hi=m}
-  let rows=0;for(let r=0;r<R;r++){const ref=[];let mn=255,mc=255,nw=0;
-    for(let f=lo;f<N&&T[f]<=tc+0.45;f++){const p=((f&1023)*R+r)*K*4+k*4,ch=sm.ch[f>>10],x=ch[p],c=ch[p+1];if(Math.abs(T[f]-tc)<=W){nw++;if(x<mn)mn=x;if(c<mc)mc=c}else if(c>=140)ref.push(x)}
-    if(ref.length<4||!nw)continue;ref.sort((p,q)=>p-q);const med=ref[ref.length>>1];if(!(med>0)||mn/med<(window.FLICK_Q||0.99)||mc<200)return false;rows++}
+  let rows=0;const FA=window.FLICK_ABS!=null?+window.FLICK_ABS:2,FQ=window.FLICK_Q||0.99,FU=window.FLICK_UP!==false;for(let r=0;r<R;r++){const ref=[];let mn=255,mx=0,mc=255,nw=0;
+    for(let f=lo;f<N&&T[f]<=tc+0.45;f++){const p=((f&1023)*R+r)*K*4+k*4,ch=sm.ch[f>>10],x=ch[p],c=ch[p+1];if(Math.abs(T[f]-tc)<=W){nw++;if(x<mn)mn=x;if(x>mx)mx=x;if(c<mc)mc=c}else if(c>=140)ref.push(x)}
+    if(ref.length<4||!nw)continue;ref.sort((p,q)=>p-q);const med=ref[ref.length>>1];if(!(med>0)||(mn/med<FQ&&med-mn>FA)||(FU&&mx/med>2-FQ&&mx-med>FA)||mc<200)return false;rows++}
   return rows?true:null}
+/* v5.99: „ruhig“ heißt jetzt: weder Einbruch NOCH Anstieg um mehr als 1 % – und beides muss über dem Rauschen liegen (mehr als 2 Helligkeitsstufen).
+   Anstieg: Beginnt über einem Balken ein hellerer Balken einer zweiten Spur, steigt die Helligkeit, statt zu sinken – das ist ein echter Anschlag und kein Flackern.
+   Rauschen: Bei dunklen Balken (Helligkeit ~85) ist schon EINE Stufe mehr als 1 %; ein völlig ruhiger Balken galt deshalb oft als unruhig, der überlagerte Ton wurde zerschnitten.
+   Gemessen: 29 Handy-Aufnahmen 483 → 473 (You 33 → 28, Where We Started 52 → 49; Test Piece 12 → 13), 28 Emulator-Aufnahmen 1005 → 993 (kein Video schlechter),
+   halbes Tempo 8 Videos 186 → 183. Schalter: window.FLICK_UP=false, window.FLICK_ABS=0 (alt). */
 /* …in den nahen Lesezeilen UND in der fernen Bahn (dort kommt dieselbe Stelle des Balkens um den Vorlauf farLead früher vorbei). tl = Bahn-Zeit (wie SCAN.lane). */
 function laneFlat(k,tl){if(seamFlat(SCAN.sm,k,tl-(SCAN.seamOff||0))!==true)return false;
   if(SCAN.smF&&window.FLICK_FAR!==false){const dF=farLead();if(dF!=null&&seamFlat(SCAN.smF,k,tl-dF)===false)return false}return true}
@@ -6268,10 +6280,72 @@ function seamApply(){const S=seamFind(),R0=SCAN.seamRise||[];let add=0;
   /* Zeit der Naht = Balken in der obersten Zeile wieder da. Die Bahn meldet einen Balkenanfang etwas später (sobald er in 3 Zeilen steht): Abstand an den normalen Balkenanfängen messen */
   const ds=[];SCAN.lane.forEach((L,k)=>{const a=R0[k]||[];let j=0;for(const o of L.ons){while(j<a.length&&a[j]<o-0.2)j++;let b=null;for(let i=j;i<a.length&&a[i]<o+0.2;i++)if(b==null||Math.abs(a[i]-o)<Math.abs(b-o))b=a[i];if(b!=null)ds.push(o-b)}});
   ds.sort((p,q)=>p-q);const off=ds.length>=10?ds[ds.length>>1]:(SCAN.seamRd||[0])[2]||0;SCAN.seamOff=off;
-  for(const s of S){const L=SCAN.lane[s.k];if(!L)continue;const t=s.t+off;if(L.ons.some(o=>Math.abs(o-t)<0.07))continue;
+  /* v5.99 Naht ohne Tasten-Blinken (nur bei dichter Aufnahme = halbes Lesetempo). In manchen Videos geht die Taste bei JEDEM neuen Anschlag kurz aus (Can't Wait: 2283 von
+     2288 Nähten liegen an so einer Lücke) – bei dichter Aufnahme entgeht uns dieses eine Videobild nicht mehr. Die wenigen Nähte, über die die Taste ohne jede Lücke
+     hinwegleuchtet, sind dort keine Anschläge: da endet ein Balken, der ÜBER einem längeren lag (zweite Spur, gleiche Taste) – der lange Ton klingt weiter.
+     Regel: ≥ 300 Nähte mit Lücke und höchstens 0,5 % ohne → die ohne Lücke teilen keinen Ton. In Videos, deren Tasten bei Wiederanschlägen NICHT blinken
+     (Melody: 288 Nähte ohne Lücke, 0 mit), greift das nie. Gemessen (Emulator, halbes Tempo): Can't Wait 27 → 23. Schalter: window.SEAM_BLINK=false. */
+  let noBlink=null;SCAN.dbgBlink=null;
+  if(window.SEAM_BLINK!==false&&SCAN.gapN>50&&SCAN.gapD/SCAN.gapN>0.5&&SCAN.barDelay!=null&&SCAN.events){const evK=new Map();for(const e of SCAN.events){let l=evK.get(e.m);if(!l)evK.set(e.m,l=[]);l.push(e)}
+    let G=0,C=0;const cont=new Set();
+    S.forEach((s,i)=>{const key=SCAN.keys[s.k],l=key&&evK.get(key.m);if(!l)return;const de=SCAN.dK&&SCAN.dK[key.black?1:0],dd=de!=null?de:SCAN.barDelay,x=s.t+off+dd;
+      if(l.some(e=>e.start<x-0.08&&e.end>x+0.14)){C++;cont.add(s)}
+      else if(l.some(e=>e.end>=x-0.08&&e.end<=x+0.14)&&l.some(e=>e.start>=x-0.08&&e.start<=x+0.16))G++});
+    SCAN.dbgBlink=[G,C];if(G>=300&&C<=0.005*(G+C))noBlink=cont}
+  for(const s of S){const L=SCAN.lane[s.k];if(!L)continue;if(noBlink&&noBlink.has(s))continue;const t=s.t+off;if(L.ons.some(o=>Math.abs(o-t)<0.07))continue;
     let i=-1;for(let j=0;j<L.ons.length;j++)if(L.ons[j]<t-0.04&&(L.offs[j]==null||L.offs[j]>t+0.04))i=j;
     if(i<0)continue;L.ons.splice(i+1,0,t);L.offs.splice(i+1,0,L.offs[i]);L.offs[i]=t;add++;if(s.n>=(window.SEAM_SN||3)&&s.q<=(window.SEAM_SQ||0.5))(L.strong||(L.strong=new Set())).add(t);(L.sq||(L.sq=new Map())).set(t,s.q)}
-  SCAN.seams=S;SCAN.seamN=add}
+  SCAN.seams=S;SCAN.seamN=add;
+  /* v5.99 schwache Nähte – VERSUCH, abgeschaltet (einschalten: window.SEAM_WEAK=true). Gemessen bei halbem Tempo: Melody 39 → 31, aber Memories 11 → 16, Can't Wait +1,
+     Where We Started +1 – in der Summe kein Gewinn. Bleibt für die nächste Runde stehen (braucht saubere Aufnahmen vom Handy).
+     Idee: beginnt ein Ton, während dieselbe Taste aus einer zweiten Spur noch klingt, liegt sein Balken ÜBER dem längeren. Die Taste leuchtet einfach weiter –
+     aber die Unterkante des neuen Balkens ist als schwacher, glatter Helligkeits-Einbruch zu sehen (typisch 80–90 % statt der üblichen ≤ 75 %). Für die normale Naht-Suche
+     ist das zu wenig. Sicher wird es durch zwei Zeugen: derselbe Einbruch in der fernen Bahn (um den Vorlauf früher) UND in mindestens zwei nahen Lesezeilen, jeweils ≤ 95 %,
+     ohne Schrift (Unruhe quer über den Balken ≤ 25 – Notennamen im Balken sehen sonst genauso aus), mitten im Balken, ohne Naht/Balkenanfang (± 0,08 s) und ohne
+     Tasten-Lücke daneben (die gehört zum ENDE eines überlagerten Tons). Nur in Videos, in denen solche Einbrüche überwiegend an bekannten Stellen liegen
+     (≥ 10 an Nähten oder Tasten-Lücken und höchstens ebenso viele neue) – Balken mit Muster oder Leuchten würden sonst zerschnitten (Test Piece, Cellophane). */
+  SCAN.weakN=0;SCAN.dbgWeak=null;SCAN.dbgWeakL=null;
+  if(window.SEAM_WEAK===true&&SCAN.smF&&SCAN.far&&SCAN.barDelay!=null){const dF=farLead();if(dF!=null){const TH=window.WEAK_Q||0.95,K=SCAN.keys,
+      WN=seamWeak(SCAN.sm,SCAN.seamRd||[],TH),WF=seamWeak(SCAN.smF,[],TH),farBy=new Map(),gapBy=new Map(),evK=new Map();
+    for(const w of WF){if(!farBy.has(w.k))farBy.set(w.k,[]);farBy.get(w.k).push(w.t+dF)}
+    for(const e of SCAN.events){if(!evK.has(e.m))evK.set(e.m,[]);evK.get(e.m).push(e)}
+    K.forEach((key,k)=>{const l=evK.get(key.m);if(!l)return;l.sort((p,q)=>p.start-q.start);const de=SCAN.dK&&SCAN.dK[key.black?1:0],dd=de!=null?de:SCAN.barDelay,g=[];for(let i=1;i<l.length;i++)if(l[i].start-l[i-1].end<=0.12)g.push(l[i].start-dd);gapBy.set(k,g)});
+    let known=0;const neu=[];
+    for(const w of WN){if(w.n<2||w.v>(window.WEAK_V||25))continue;if(window.WEAK_BLACK!==true&&K[w.k].black)continue;if(window.WEAK_STEP===true&&(Math.abs(w.st-1)>(window.WEAK_ST||0.06)||(window.WEAK_C&&(w.ca<window.WEAK_C||w.cb<window.WEAK_C))))continue;const L=SCAN.lane[w.k];if(!L)continue;const t=w.t+off,f=farBy.get(w.k);if(!f||!f.some(x=>Math.abs(x-t)<=0.06))continue;
+      if(L.ons.some(o=>Math.abs(o-t)<0.08)||(gapBy.get(w.k)||[]).some(x=>Math.abs(x-t)<=0.08)){known++;continue}
+      /* …und die Taste leuchtet durchgehend (mitten in einem Tasten-Ereignis, je 0,1 s Abstand zu Anfang und Ende): nur dann ist es ein überlagerter Tonanfang.
+         Erlischt die Taste in der Nähe, ist es die gewöhnliche Fuge eines Neuanschlags, den die Taste schon meldet (Can’t Wait: 48 doppelte Töne). */
+      {const de=SCAN.dK&&SCAN.dK[K[w.k].black?1:0],x=t+(de!=null?de:SCAN.barDelay);if(!(evK.get(K[w.k].m)||[]).some(e=>e.start+0.1<x&&e.end-0.1>x))continue}
+      let i=-1;for(let j=0;j<L.ons.length;j++)if(L.ons[j]<t-0.1&&(L.offs[j]==null||L.offs[j]>t+0.1))i=j;if(i>=0)neu.push([w,t])}
+    SCAN.dbgWeak=[known,neu.length];
+    if(known>=10&&neu.length<=known)for(const [w,t] of neu){const L=SCAN.lane[w.k];if(L.ons.some(o=>Math.abs(o-t)<0.08))continue;let i=-1;for(let j=0;j<L.ons.length;j++)if(L.ons[j]<t-0.1&&(L.offs[j]==null||L.offs[j]>t+0.1))i=j;if(i<0)continue;
+      L.ons.splice(i+1,0,t);L.offs.splice(i+1,0,L.offs[i]);L.offs[i]=t;(L.sq||(L.sq=new Map())).set(t,w.q);(L.weak||(L.weak=new Set())).add(t);SCAN.weakN++;(SCAN.dbgWeakL||(SCAN.dbgWeakL=[])).push([K[w.k].m,t,+w.q.toFixed(3),w.v,+w.st.toFixed(3),w.n,w.ca,w.cb])}}}}
+/* Schwache Einbrüche je Taste in einer Mitschrift (nah oder fern): Helligkeit quer über den Balken ≤ thr × Median der Balken-Bilder 0,1–0,3 s davor und danach, höchstens 0,13 s lang,
+   rundherum (± 0,12 s) durchgehend Balken. Rückgabe je Fund: Taste k, Zeit t (oberste Zeile), n = Zahl der Lesezeilen, q = tiefster Wert, v = Unruhe quer über den Balken (Schrift). */
+function seamWeak(sm,rd,thr){const out=[];if(!sm||sm.n<60)return out;const N=sm.n,K=sm.K,R=sm.R,T=sm.t,dts=[];
+  for(let f=1;f<N;f+=5)dts.push(T[f]-T[f-1]);dts.sort((a,b)=>a-b);const dt=Math.max(0.004,dts[dts.length>>1]||0.023),n1=Math.max(2,Math.round(0.1/dt)),n3=Math.max(n1+3,Math.round(0.3/dt)),n2=Math.max(2,Math.round(0.12/dt));
+  const X=new Uint8Array(N),C=new Uint8Array(N),V=new Uint8Array(N);
+  for(let k=0;k<K;k++){const ev=[];
+    for(let r=0;r<R;r++){let cnt=0;for(let f=0;f<N;f++){const p=((f&1023)*R+r)*K*4+k*4,ch=sm.ch[f>>10];X[f]=ch[p];C[f]=ch[p+1];V[f]=ch[p+3];if(C[f]>=140)cnt++}
+      if(cnt<12)continue;
+      const qOf=f=>{let nb=0,tot=0;for(let g=Math.max(0,f-n2);g<=Math.min(N-1,f+n2);g++){tot++;if(C[g]>=140)nb++}if(nb<0.9*tot)return 9;
+        const ref=[];for(let g=Math.max(0,f-n3);g<=Math.min(N-1,f+n3);g++){if(Math.abs(g-f)<n1)continue;if(C[g]>=140)ref.push(X[g])}
+        if(ref.length<6)return 9;ref.sort((a,b)=>a-b);const med=ref[ref.length>>1];return med>20?X[f]/med:9};
+      for(let f=n1;f<N-n1;f++){if(!(X[f]<=0.97*X[f-n1]&&X[f]<=0.97*X[f+n1]))continue;const q=qOf(f);if(q>thr)continue;
+        let g=f,b=f,qb=q;while(g+1<N-n1){const q2=qOf(g+1);if(q2>thr)break;g++;if(q2<qb){qb=q2;b=g}}
+        if(T[g]-T[f]<=0.13){let vm=0;for(let h=Math.max(0,f-1);h<=Math.min(N-1,g+1);h++)if(V[h]>vm)vm=V[h];
+          const vr=[];for(let h=Math.max(0,f-n3);h<=Math.min(N-1,g+n3);h++){if(h>=f-n1&&h<=g+n1)continue;if(C[h]>=140)vr.push(V[h])}vr.sort((a,b)=>a-b);
+          /* Stufe: Helligkeit und Farbanteil der Balkenmitte 0,1–0,3 s NACH dem Einbruch gegen DAVOR. Endet hier der eigene Balken und läuft nur der einer Nachbartaste weiter,
+             ist es danach dunkler/schmaler – beim überlagerten Tonanfang bleibt beides gleich. */
+          const xb=[],xa=[],cb=[],ca=[];for(let h=Math.max(0,f-n3);h<=f-n1;h++)if(C[h]>=140){xb.push(X[h]);cb.push(C[h])}for(let h=g+n1;h<=Math.min(N-1,g+n3);h++)if(C[h]>=140){xa.push(X[h]);ca.push(C[h])}
+          const md=a=>{a.sort((p,q)=>p-q);return a.length?a[a.length>>1]:0};
+          ev.push({t:T[b]-(rd[r]||0),r,q:qb,v:vm-(vr.length?vr[vr.length>>1]:0),st:xb.length>=3&&xa.length>=3?md(xa)/Math.max(1,md(xb)):9,ca:ca.length>=3?md(ca):0,cb:cb.length>=3?md(cb):0})}
+        f=g}}
+    ev.sort((a,b)=>a.t-b.t);
+    for(let i=0;i<ev.length;){let j=i;while(j+1<ev.length&&ev[j+1].t-ev[i].t<=0.05)j++;const c=ev.slice(i,j+1),ts=c.map(e=>e.t).sort((a,b)=>a-b),vs=c.map(e=>e.v).sort((a,b)=>a-b);
+      const ss=c.map(e=>e.st).sort((a,b)=>a-b);
+      out.push({k,t:ts[ts.length>>1],n:new Set(c.map(e=>e.r)).size,q:Math.min(...c.map(e=>e.q)),v:vs[vs.length>>1],st:ss[ss.length>>1],ca:Math.min(...c.map(e=>e.ca)),cb:Math.min(...c.map(e=>e.cb))});i=j+1}}
+  return out}
 // notes that were struck before the reading started (YouTube: while the app was still looking for the keyboard):
 // in the still images the bars are visible above the keys. bar bottom height ÷ fall speed = how long until / since it reached the keys.
 function earlyFromBars(ev){
@@ -6322,7 +6396,12 @@ const SEAM_DEPTH=0.7,SEAM_FLAT=0.85,SPLIT_SEAM=0.1;
 function finishCore(raw,preview){
   farLead.v=undefined; /* v5.95: Vorlauf der fernen Bahn bei JEDEM Durchgang neu messen. Bisher blieb der Wert der ersten Noten-Vorschau (2 s nach dem Start: noch zu wenige
      Balken → „unbekannt“) für das ganze Video stehen – am Handy griff die ferne Bahn (Töne unter der Endkarte, v5.93) deshalb nie, nur beim Nachspielen der Messung. */
-  let ev=raw.filter(e=>e.end-e.start>=(window.MIN_EV||0.035)&&(SCAN.okT==null||e.end>=SCAN.okT+0.05)).map(e=>SCAN.okT!=null&&e.start<SCAN.okT?{...e,start:SCAN.okT-0.07}:{...e}).sort((a,b)=>a.start-b.start); // copies: the raw data stays untouched
+  /* v5.99 Kürzeste Töne beim gründlichen Lesen: Ein Tasten-Aufleuchten unter 35 ms galt bisher als Störung (bei ~23 ms Bildabstand ist das EIN Bild). Bei halbem Lesetempo
+     liegen die Bilder ~11,5 ms auseinander – ein Ton, der im Video nur EIN Videobild lang leuchtet (Vorschlagsnoten, 34 ms), ist dann 2–3 Bilder lang zu sehen und echt.
+     Dichte Aufnahme (über die Hälfte der Bildabstände < 16 ms) → Grenze 20 ms (= mindestens 2 Bilder). Gemessen (Emulator, halbes Tempo, 12 Videos): 278 → 248 Fehler
+     (Firefly 28 → 2, You Say 2 → 0, Where We Started 19 → 17), kein Video schlechter. Schalter: window.MIN_EV=0.035 (alt). */
+  const minEv=window.MIN_EV||(SCAN.gapN>50&&SCAN.gapD/SCAN.gapN>0.5?0.02:0.035);
+  let ev=raw.filter(e=>e.end-e.start>=minEv&&(SCAN.okT==null||e.end>=SCAN.okT+0.05)).map(e=>SCAN.okT!=null&&e.start<SCAN.okT?{...e,start:SCAN.okT-0.07}:{...e}).sort((a,b)=>a.start-b.start); // copies: the raw data stays untouched
   {const rs=SCAN.oddR||[],last=rs[rs.length-1];SCAN.cut=last&&last.to==null?last.from:null;
     for(const r of rs)if(r.to!=null)ev=ev.filter(e=>!(e.start>=r.from&&e.start<=r.to))}  // phases where the keyboard was hidden for a moment: nothing read there
   /* v5.93 (See You Again): die Endkarte lässt das Bild „anders als am Anfang“ aussehen → Schnitt. Zeigt die ferne Bahn oben aber noch Balken, die erst NACH dem Schnitt
@@ -6362,8 +6441,8 @@ function finishCore(raw,preview){
                zu sehen → ein Ton. Nur in Videos, die überhaupt Nähte zeigen (≥ 10 gefundene; bei nahtlos gezeichneten Balken ist die Taste der einzige Zeuge).
                Gemessen (Kanal-MIDI): 29 Handy-Aufnahmen 551 → 509 Fehler (Where We Started 75 → 52, You 47 → 33, Memories/MK 16 → 12; Memories/CP 24 → 26),
                28 Emulator-Aufnahmen 1072 → 1018 (Where We Started 75 → 45, You 48 → 34), dort kein Video schlechter. */
-            const flick=window.FLICK_FLAT!==false&&!preview&&d!==null&&gap<0.08&&!newBar&&(SCAN.seams||[]).length>=10&&ons.some((o,i)=>o+dk(e)<e.start-0.1&&(offs[i]==null||offs[i]+dk(e)>e.start+0.1))&&laneFlat(kIdx.get(m),e.start-dk(e));
-            if((gap<=(held?0.25:0.1)&&gap<0.035&&!newBar&&!e.clean)||flick){if(flick)SCAN.dbgFlick=(SCAN.dbgFlick||0)+1;cur.end=Math.max(cur.end,e.end);if(cur.cp&&e.cp)cur.cp=cur.cp.concat(e.cp);continue}out.push(cur)}cur={...e}}if(cur)out.push(cur)}
+            const flick=window.FLICK_FLAT!==false&&!preview&&d!==null&&gap<(window.FLICK_GAP||0.08)&&!newBar&&(SCAN.seams||[]).length>=10&&ons.some((o,i)=>o+dk(e)<e.start-0.1&&(offs[i]==null||offs[i]+dk(e)>e.start+0.1))&&laneFlat(kIdx.get(m),e.start-dk(e));
+            if((gap<=(held?0.25:0.1)&&gap<(window.FLK1||0.035)&&!newBar&&!e.clean)||flick){if(flick)SCAN.dbgFlick=(SCAN.dbgFlick||0)+1;cur.end=Math.max(cur.end,e.end);if(cur.cp&&e.cp)cur.cp=cur.cp.concat(e.cp);continue}out.push(cur)}cur={...e}}if(cur)out.push(cur)}
       ev=out.sort((a,b)=>a.start-b.start)}
     /* v5.77 Lichtschein vor und nach dem Ton (Videos mit Leuchteffekt, Lh8A „River Flows In You“: über 20 echte schwarze Töne verworfen). Der herabfallende Balken – oder der Ton
        auf der Nachbartaste – hellt eine Taste schon 0,2–0,4 s vorher schwach auf und lässt sie danach nachleuchten. Die Taste gilt die ganze Zeit als gedrückt: der Ton begann
@@ -6822,7 +6901,7 @@ async function scanRun(live){
     searchStills:(scanFrames||[]).slice(-16).map(f=>({t:f.t,t0:f.t0,img:imgJpeg(f,0.6)}))});
   if(prep){const t0=performance.now(); // until the keyboard looks normal (≥ ~1.2 s, lets the resting colours settle); at most 7 s
     while(ytAuto&&SCAN.on&&performance.now()-t0<7000&&(SCAN.okT==null||SCAN.frames<30))await sleep(100);
-    {const sr=scanRate();try{ytp.setPlaybackRate(sr)}catch(e){}ytRate=sr}SCAN.vtMap=[];if(!ytAuto||!SCAN.on)return;convProgress(null,'Noten werden gelesen …')}
+    {const sr=scanRate();try{ytp.setPlaybackRate(sr)}catch(e){}ytRate=sr}SCAN.vtMap=[];if(!ytAuto||!SCAN.on)return;convProgress(null,ytRate<1?'Noten werden gründlich gelesen (halbes Tempo) …':'Noten werden gelesen …')}
   let dur=0;try{dur=ytp.getDuration()-SCAN.start}catch(e){}const p0=SCAN.p0!=null?SCAN.p0:SCAN.start,full=dur+SCAN.start-p0;
   SCAN.timer=setInterval(()=>{const p=full>0?Math.min(100,Math.round((SCAN.lastVt+SCAN.start-p0)/full*100)):null;if(ytAuto){convProgress(p==null?null:Math.min(99,p),`${fmt(Math.max(0,SCAN.lastVt))}${dur>0?' / '+fmt(dur):''} · ${scanCountTxt()}`);if(full>0)convEta(Math.max(0,full-(SCAN.lastVt+SCAN.start-p0))/(ytRate||1))}$('#scanTxt').textContent=`Erkenne Noten … ${p!=null?p+' % · ':''}${fmt(Math.max(0,SCAN.lastVt))}${dur>0?' / '+fmt(dur):''} · ${scanCountTxt()}`;
     try{if(ytp.getPlayerState()===0)scanStop()}catch(e){}
@@ -7100,6 +7179,10 @@ function cropBars(img){ // black bars above/below the video (phone upright, vide
 const KB_RES_MAX=0.16;
 // best of several candidate images: a real keyboard has at most 88 keys; then the one whose black keys fit the pattern best
 function pickKb(list){let best=null;for(const r of list){if(!r||r.n>87||r.det.res>KB_RES_MAX)continue;const sc=r.det.res-Math.min(r.det.nb,40)*0.002;if(!best||sc<best.sc)best={...r,sc}}return best}
+/* Wie gleichmäßig hell sind die hellen Bildpunkte (weiße Tasten) einer Zeile? 10. Perzentil / Median der Punkte ≥ 55 % der Zeilen-Spitze. Liegt etwas Durchscheinendes
+   über einem Teil der Tasten (YouTube-Feld „Weitere Videos“), ist ein Teil der weißen Tasten grauer → kleiner Wert. */
+function rowUni(img,yf){const W=img.width,y=Math.round(yf*(img.height-1)),d=img.data,a=new Float32Array(W);let mx=0;for(let x=0;x<W;x++){const i=(y*W+x)*4;a[x]=lum(d[i],d[i+1],d[i+2]);if(a[x]>mx)mx=a[x]}
+  const b=[];for(let x=0;x<W;x++)if(a[x]>=0.55*mx)b.push(a[x]);if(b.length<20)return 0;b.sort((p,q)=>p-q);return b[Math.floor(b.length*0.1)]/b[b.length>>1]}
 function tryKeyboard(img){const c=cropBars(img),H=img.height;let rows=findKeyboardRows(c.img);if(!rows)return null;
   const map=f=>(c.y0+f*(c.h-1))/(H-1);rows={yC:map(rows.yC),yA:map(rows.yA),yB:map(rows.yB),yT:map(rows.yT)};
   let det=detectKeys(img,rows.yA);
@@ -7113,7 +7196,13 @@ function tryKeyboard(img){const c=cropBars(img),H=img.height;let rows=findKeyboa
     let bs=-1,bl=0;for(let i=0;i<al.length;){const k=key(al[i]);if(!k){i++;continue}let j=i;while(j+1<al.length&&key(al[j+1])===k)j++;if(j-i+1>bl){bl=j-i+1;bs=i}i=j+1}
     /* v5.95: …oder die gewählte Zeile liest deutlich weniger schwarze Tasten als die einigen Zeilen darüber (etwas liegt darüber: 27 statt 36) – auch dann gelten die
        Zeilen darüber. (Seit die äußerste Taste einer vollen Tastatur ergänzt wird, stimmen die Tasten-Bereiche öfter überein, obwohl das Raster schlechter passt.) */
-    if(bl>=4&&(key({det})!==key(al[bs])||(window.KB_CONS_NB!==false&&det&&al[bs+(bl>>1)].det.nb>=det.nb*1.15))){const mid=al[bs+(bl>>1)],k=key(mid);let yTop=al[bs+bl-1].y;
+    if(bl>=4&&(key({det})!==key(al[bs])||(window.KB_CONS_NB!==false&&det&&al[bs+(bl>>1)].det.nb>=det.nb*1.15))){const mid0=al[bs+(bl>>1)],k=key(mid0);let yTop=al[bs+bl-1].y;
+      /* v5.99: …gelesen wird dann aber nicht mehr in der MITTE der einigen Zeilen, sondern in der untersten, die alle schwarzen Tasten sieht und frei ist (direkt über
+         dem Feld). Die Mitte lag bei „Test Piece“ nur 2,4 % der Bildhöhe unter der Oberkante der Tasten (sonst 6–10 %) – dort leuchten Flammen und Balken-Schein hinein:
+         727 statt 62 Aufleuchten schwarzer Tasten, 416 statt 24 Fehler (Emulator, v5.98). „Frei“: die weißen Tasten sind in der Zeile gleichmäßig hell (rowUni) –
+         unter dem durchscheinenden Feld sind sie zum Teil grau (Sing: 0,70 statt ≥ 0,78; Test Piece: 0,69 statt 0,87). Schalter: window.KB_CONS_LOW=false (alt: Mitte). */
+      let mid=mid0;if(window.KB_CONS_LOW!==false){const U=[];let ub=0;for(let i=bs;i<bs+bl;i++){U[i]=rowUni(img,al[i].y);if(U[i]>ub)ub=U[i]}
+        for(let i=bs;i<bs+bl;i++)if(al[i].det.nb>=mid0.det.nb&&al[i].det.res<=mid0.det.res+0.01&&U[i]>=ub-0.1){mid=al[i];break}}
       for(let y=yTop-0.004;y>0.3;y-=0.004){const d=detectKeys(img,y);if(d&&key({det:d})===k)yTop=y;else break}
       det=mid.det;rows={yC:Math.max(0,yTop-Math.max(4/H,0.035)),yA:mid.y,yB:rows.yB,yT:yTop};tryKeyboard.fixed=(tryKeyboard.fixed||0)+1}}
   if(!det)return null;return {rows,det,img,n:det.hi-det.lo}}

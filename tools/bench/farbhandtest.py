@@ -11,6 +11,7 @@ REFS = ['KyYaCtLsAAk', 'ADiGiK75FMM', 'xOj7uhi3w80', '5OwchavoI0s', 'GBdqm09XWbQ
 IDS = ['4C0UA95-yko'] + REFS; OUT = '/tmp/farbhand'; os.makedirs(OUT, exist_ok=True)
 for i in IDS:
     fs = sorted(glob.glob(os.path.join(DIAG, 'diag', f'*_{i}_done.ktd.gz')))
+    fs = [f for f in fs if os.path.basename(f) < '2026-12-05'] or fs  # die Handy-Aufnahmen, an denen der Test gebaut wurde – nicht die Emulator-Läufe vom 05.12. (halbes Lesetempo: bis 1,2 GB je Aufnahme)
     if fs and not os.path.exists(f'{OUT}/{i}/rec.json'):
         subprocess.run([sys.executable, os.path.join(HERE, 'diag.py'), fs[-1], '--out', f'{OUT}/{i}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 JS = open(os.path.join(HERE, 'replay.js')).read()

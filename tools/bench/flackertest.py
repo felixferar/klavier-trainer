@@ -14,6 +14,12 @@ const tc=100*0.023;
 o.glatt=api.seamFlat(mk(4,()=>[100,255]),0,tc);
 o.einbruch=api.seamFlat(mk(4,(f,r)=>[f===100&&r===2?97:100,255]),0,tc);
 o.loch=api.seamFlat(mk(4,(f,r)=>[100,f===101&&r===0?150:255]),0,tc);
+// v5.99: Anstieg zählt wie Einbruch; und beides nur über dem Rauschen (mehr als 2 Helligkeitsstufen)
+o.anstieg=api.seamFlat(mk(4,(f,r)=>[f>=100&&f<=102&&r===1?110:100,255]),0,tc);   // hellerer Balken einer zweiten Spur beginnt → nicht ungestört
+o.rauschDunkel=api.seamFlat(mk(4,(f,r)=>[f===100&&r===2?85:86,255]),0,tc);       // dunkler Balken, EINE Stufe weniger (1,2 %) → ungestört
+o.zweiStufen=api.seamFlat(mk(4,(f,r)=>[f===100&&r===2?84:86,255]),0,tc);         // zwei Stufen: noch Rauschen
+o.dreiStufen=api.seamFlat(mk(4,(f,r)=>[f===100&&r===2?83:86,255]),0,tc);         // drei Stufen (3,5 %): Spur im Balken
+o.rauschAuf=api.seamFlat(mk(4,(f,r)=>[f===100&&r===0?88:86,255]),0,tc);          // zwei Stufen heller: Rauschen
 o.fernab=api.seamFlat(mk(4,(f,r)=>[f===120?60:100,255]),0,tc);                    // Einbruch 0,46 s entfernt: gehört nicht zu diesem Moment
 o.wenig=api.seamFlat(mk(4,(f,r)=>[100,f>=98&&f<=104?255:0]),0,tc);              // kein Balken davor/danach → keine Aussage
 o.keine=api.seamFlat(null,0,tc);
@@ -44,6 +50,9 @@ def main():
         chk('glatter Balken → ungestört', j['glatt'] is True)
         chk('3 % Einbruch in einer Lesezeile → nicht ungestört', j['einbruch'] is False)
         chk('Loch in der Balkenmitte (Farbanteil sinkt) → nicht ungestört', j['loch'] is False)
+        chk('v5.99: Anstieg (hellerer Balken beginnt) → nicht ungestört', j['anstieg'] is False)
+        chk('v5.99: dunkler Balken, 1–2 Stufen Rauschen (nach unten wie nach oben) → ungestört', j['rauschDunkel'] is True and j['zweiStufen'] is True and j['rauschAuf'] is True, str([j['rauschDunkel'], j['zweiStufen'], j['rauschAuf']]))
+        chk('v5.99: drei Stufen Einbruch im dunklen Balken → nicht ungestört', j['dreiStufen'] is False)
         chk('Einbruch 0,46 s entfernt zählt nicht', j['fernab'] is True)
         chk('zu wenige Balken-Bilder davor/danach → keine Aussage', j['wenig'] is None and j['keine'] is None)
         chk('Vorlauf der fernen Bahn gemessen (1,2 s)', j['dF'] is not None and abs(j['dF'] - 1.2) < 0.05, str(j['dF']))
