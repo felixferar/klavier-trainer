@@ -656,7 +656,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.92</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.93</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -5679,7 +5679,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.92 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 5.93 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -5891,11 +5891,14 @@ function scanQuality(){if(!SCAN.on||SCAN.fromFile||(SCAN.frames%50)!==0)return;l
    Jetzt zwei weitere Punkte bei ± 0,17 Tastenbreite (1,4 × Abstand): eine echte Naht geht über die ganze Balkenbreite, ein Buchstabe nicht.
    Gemessen an 29 Videos mit Kanal-MIDI: 662 → 661 Fehler (± 0,2 Tastenbreite: 662, ± 0,24: 669). Schalter: window.SEAM_WIDE=false (alt) oder Faktor. */
 const SEAM_PTS=()=>{const f=window.SEAM_WIDE===false?0:+window.SEAM_WIDE>0?+window.SEAM_WIDE:1.4;return f?[-1,0,1,-f,f]:[-1,0,1]};
-function scanCore(px,w,n,f){n=Math.min(n,7); /* v5.90: Zeilen ab Nr. 7 (laneFar) werden nur aufgezeichnet */
+function scanCore(px,w,n,f){const nAll=n;n=Math.min(n,7); /* v5.90: Zeilen ab Nr. 7 (laneFar) – v5.93: werden als „ferne Bahn“ mitgelesen (nur für verdeckte Lesezeilen) */
   if(f<SCAN.start-0.05)return;
   if(SCAN.lastF!=null&&f-SCAN.lastF>0.5&&SCAN.okT!=null)SCAN.hole=true;if(SCAN.lastF==null||f>SCAN.lastF)SCAN.lastF=f;
   const tt=f-SCAN.start;SCAN.frames++;
-  const first=!SCAN.rest;if(first){SCAN.sm=null;SCAN.seams=null;SCAN.z1=null;SCAN.restOk=null;SCAN.dbgRecalNo=null;SCAN.dbgRecalYes=null;SCAN.paleF=0;SCAN.paleT=null;SCAN.rest=[];SCAN.stab=[];SCAN.state=[];SCAN.lane=SCAN.keys.map(()=>({on:false,cnt:0,ons:[],offs:[]}))}
+  const first=!SCAN.rest;if(first){SCAN.sm=null;SCAN.seams=null;SCAN.z1=null;SCAN.restOk=null;SCAN.dbgRecalNo=null;SCAN.dbgRecalYes=null;SCAN.paleF=0;SCAN.paleT=null;SCAN.rest=[];SCAN.stab=[];SCAN.state=[];SCAN.lane=SCAN.keys.map(()=>({on:false,cnt:0,ons:[],offs:[]}));SCAN.far=null}
+  /* v5.93: ferne Bahn (Zeile 7, weit oben): Balken je Taste mit Anfang/Ende, wie SCAN.lane – nur genutzt, wenn eine Endkarte die normalen Lesezeilen verdeckt */
+  if(nAll>=8&&window.FAR_LANE!==false&&SCAN.okT!=null){const o=laneBars(px,w,7,10),K=SCAN.keys.length;SCAN.far=SCAN.far||SCAN.keys.map(()=>({on:false,cnt:0,ons:[],offs:[]}));
+    for(let k=0;k<K;k++){const L=SCAN.far[k];if(o[k]){if(!L.on){L.on=true;L.ons.push(tt);L.offs.push(null)}L.cnt=0}else if(L.on){if(++L.cnt>=1){L.on=false;L.offs[L.offs.length-1]=tt}}}}
   let laneOcc=null;if(n>=3){if(n>=4){ // several rows a few pixels apart: a tiny gap between two bars of a repeated note is always inside one of them
       const K=SCAN.keys.length,cnt=new Uint8Array(K),gap=new Uint8Array(K),bgc=new Uint8Array(K);SCAN.lrow=SCAN.lrow||[];SCAN.fi=(SCAN.fi||0)+1;
       const trs=[];
@@ -6021,6 +6024,12 @@ function laneBgInit(px,row,w,ww){const B=new Float32Array(w*3),m=new Uint8Array(
 // (sampling at a fixed spot fails for black keys: the bars of the two white neighbours reach almost up to it, especially in blurry videos)
 /* v5.77: wie sehen die Tasten einer Sorte JETZT aus (Median je Farbkanal über das, was jede Taste gerade ruhig zeigt)? Ändert sich das ganze Bild (heller, Einblendung), ändert sich das mit. */
 function restTyp(black){const R=[[],[],[]];SCAN.keys.forEach((k,i)=>{if(!!k.black!==!!black)return;const sb=SCAN.stab&&SCAN.stab[i],c=sb&&sb.n>=10?sb.c:SCAN.rest[i];if(c)for(let j=0;j<3;j++)R[j].push(c[j])});return R.map(a=>{a.sort((x,y)=>x-y);return a.length?a[a.length>>1]:0})}
+/* v5.93: Vorlauf der fernen Bahn gegenüber den normalen Lesezeilen (s): häufigster Abstand zwischen einem fernen und dem nächsten nahen Balkenanfang derselben Taste */
+function farLead(){if(farLead.v!==undefined&&farLead.f===SCAN.far)return farLead.v;farLead.f=SCAN.far;farLead.v=null;if(!SCAN.far||!SCAN.lane)return null;const h=new Map();let n=0;
+  for(let k=0;k<SCAN.keys.length;k++){const F=SCAN.far[k],L=SCAN.lane[k];if(!F||!L)continue;let j=0;
+    for(const o of F.ons){while(j<L.ons.length&&L.ons[j]<o+0.3)j++;if(j<L.ons.length&&L.ons[j]-o<=4){const b=Math.round((L.ons[j]-o)/0.04);h.set(b,(h.get(b)||0)+1);n++}}}
+  if(n<20)return null;let best=null,bc=0;for(const [b,c] of h){const c3=c+(h.get(b-1)||0)+(h.get(b+1)||0);if(c3>bc){bc=c3;best=b}}
+  if(bc<0.3*n)return null;farLead.v=best*0.04;return farLead.v}
 function laneBars(px,w,row,li,noBg){
   const ww=Math.max(2,(SCAN.kw||0.02)*(w-1)),keys=SCAN.keys,occ=new Array(keys.length).fill(false);
   if(noBg){const B=new Float32Array(w*3);SCAN._zbg=B}else{SCAN.laneBg=SCAN.laneBg||[];}if(!noBg&&(!SCAN.laneBg[li]||SCAN.laneBg[li].length!==w*3)){SCAN.laneBg[li]=laneBgInit(px,row,w,ww);(SCAN.laneBgN||(SCAN.laneBgN=[]))[li]=new Uint8Array(w)}
@@ -6464,7 +6473,17 @@ function finishCore(raw,preview){
           tot++;if(ev.some(x=>x.m===m&&x.start<e1-0.03&&x.end>s-0.1)){seen++;continue}cand.push({m,start:s,end:e1,hue:null,ch:0,bar:true,fromBar:true,zoneBar:true})}}
       /* nur wenn die Tasten dort wirklich verdeckt sind: von den Balken nach Beginn der Einblendung hat höchstens jeder vierte einen sichtbaren Tastenton (Rush E: 0 von 10).
          Sonst ist die „Zone“ nur Leuchten/Glitzer über sichtbaren Tasten (4jJT: 15 Zonen, Tasten sichtbar). */
-      if(tot>=3&&seen<=0.25*tot)for(const c of cand)if(!add.some(x=>x.m===c.m&&Math.abs(x.start-c.start)<0.1))add.push(c)}
+      if(tot>=3&&seen<=0.25*tot)for(const c of cand)if(!add.some(x=>x.m===c.m&&Math.abs(x.start-c.start)<0.1))add.push(c)
+      /* v5.93 (See You Again, Emulator-Scan 05.12.): die Karte deckt auch die normalen Lesezeilen ab (keine Balken mehr) → die ferne Bahn weit oben lesen.
+         Ihr Vorlauf zu den normalen Lesezeilen wird aus dem ganzen Song gemessen (häufigster Abstand ferne → nahe Bahn). */
+      if(SCAN.far&&window.FAR_LANE!==false){const dF=farLead();if(dF!=null){let fc=0;
+        for(let k=0;k<K.length;k++){const m=K[k].m;if(m<z.lo||m>z.hi)continue;const F=SCAN.far[k],L=SCAN.lane[k];if(!F||!L)continue;const dd=dOf(k)+dF;
+          if(L.ons.some(o=>o+dOf(k)>z.t+0.5))continue; /* diese Taste hat noch nahe Balken → Lesezeilen frei, dort gilt die normale Regel */
+          if(ev.some(x=>x.m===m&&x.start>z.t+0.3))continue;
+          for(let i=0;i<F.ons.length;i++){const off=F.offs[i];if(off==null||off-F.ons[i]<0.045)continue;const s0=F.ons[i]+dd,e1=off+dd;if(s0<z.t-0.2||s0>endT+0.3)continue;
+            if(ev.some(x=>x.m===m&&x.start<e1-0.03&&x.end>s0-0.1)||add.some(x=>x.m===m&&Math.abs(x.start-s0)<0.1))continue;
+            add.push({m,start:s0,end:e1,hue:null,ch:0,bar:true,fromBar:true,zoneBar:true,far:true});fc++}}
+        (SCAN.dbgFar=SCAN.dbgFar||[]).push([+z.t.toFixed(2),+dF.toFixed(2),fc])}}}
     if(add.length){SCAN.dbgZoneAdd=add.map(e=>[e.m,+e.start.toFixed(2)]);ev=ev.concat(add).sort((a,b)=>a.start-b.start)}}
   // v4.64: very short notes (one video frame lit) – real when the key's own bar arrived exactly then (Golden Hour: fast F#4 in the G#/F# figure was lost)
   if(SCAN.lane&&SCAN.barDelay!=null&&raw.single&&raw.single.length){const kIdx=new Map(SCAN.keys.map((k,i)=>[k.m,i])),d=SCAN.barDelay,add=[];
