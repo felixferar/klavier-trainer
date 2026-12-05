@@ -6225,6 +6225,11 @@ function finishCore(raw,preview){
   let ev=raw.filter(e=>e.end-e.start>=(window.MIN_EV||0.035)&&(SCAN.okT==null||e.end>=SCAN.okT+0.05)).map(e=>SCAN.okT!=null&&e.start<SCAN.okT?{...e,start:SCAN.okT-0.07}:{...e}).sort((a,b)=>a.start-b.start); // copies: the raw data stays untouched
   {const rs=SCAN.oddR||[],last=rs[rs.length-1];SCAN.cut=last&&last.to==null?last.from:null;
     for(const r of rs)if(r.to!=null)ev=ev.filter(e=>!(e.start>=r.from&&e.start<=r.to))}  // phases where the keyboard was hidden for a moment: nothing read there
+  /* v5.93 (See You Again): die Endkarte lässt das Bild „anders als am Anfang“ aussehen → Schnitt. Zeigt die ferne Bahn oben aber noch Balken, die erst NACH dem Schnitt
+     unten ankommen, ist der Song noch nicht zu Ende: Schnitt bis hinter den letzten dieser Balken schieben (höchstens 4 s; nur mit ferner Bahn, also neuen Scans). */
+  if(SCAN.cut!=null&&SCAN.far&&window.FAR_CUT!==false){const dF=farLead();if(dF!=null){let last=null;const d0=SCAN.barDelay||0;
+    for(let k=0;k<SCAN.keys.length;k++){const F=SCAN.far[k];if(!F)continue;for(let i=0;i<F.ons.length;i++){const a=F.ons[i]+dF+d0;if(a>SCAN.cut&&a<SCAN.cut+4&&F.offs[i]!=null&&F.offs[i]-F.ons[i]>=0.045)last=Math.max(last||0,a)}}
+    if(last!=null){SCAN.cutFar=[SCAN.cut,last+0.15];SCAN.cut=last+0.15}}}
   if(SCAN.cut!=null)ev=ev.filter(e=>e.start<SCAN.cut).map(e=>({...e,end:Math.min(e.end,SCAN.cut)}));
   /* v5.58: Einblendungen über der Tastatur erkennen, solange alle Rohtöne noch da sind (Anwendung weiter unten, vor den Ein-Bild-Tönen) */
   const ovCl=e=>e.hue==null&&!(e.ch>0.05),zones=[];{const bk=ev.filter(e=>ovCl(e)&&!isWhitePC(e.m%12));
