@@ -6771,9 +6771,14 @@ let rqBusy=false,rqTouch=Date.now();
 function b64Utf8(b){try{return decodeURIComponent(escape(atob((b||'').replace(/\s/g,''))))}catch(e){return ''}}
 async function rqPut(path,text,msg){try{const repo=await ghRepo(),u=`/repos/${repo}/contents/${path}`;await ghSerial(()=>ghPutRetry(async()=>{const g=await ghApi(u);const body={message:msg,content:btoa(unescape(encodeURIComponent(text)))};if(g.ok&&g.j&&g.j.sha)body.sha=g.j.sha;return ghApi(u,{method:'PUT',body:JSON.stringify(body)})}))}catch(e){}}
 let RQ=null;
+/* v5.93: Zeile „#geraet <Text>“ in queue/pending.txt bzw. queue/cmd.txt: nur Geräte, deren Kennung (User-Agent) diesen Text enthält, führen die Datei aus
+   (z. B. „#geraet sdk_gphone“ = nur der Emulator am PC, „#geraet SM-S901B“ = nur das Handy). Ohne die Zeile: wie bisher jedes Gerät, das „Links automatisch abholen“ an hat.
+   So starten Test-Warteschlangen für den Emulator nicht auch auf dem Handy. */
+const rqForMe=txt=>{const m=String(txt||'').match(/^\s*#\s*(?:geraet|gerät|device)\s+(\S.*?)\s*$/mi);return !m||navigator.userAgent.toLowerCase().includes(m[1].toLowerCase())};
+const devName=()=>{const m=navigator.userAgent.match(/Android [^;]*; ([^;)]+?)(?: Build|[;)])/);return m?m[1].trim():'?'};
 function rqSong(id,r){if(!RQ)return;RQ.res.push((r.ok?'OK ':'FEHLER ')+id+' – '+String(r.info||'').replace(/\s+/g,' ').slice(0,160));rqStatus('läuft')}
 async function rqStatus(ph){if(!RQ)return;const done=RQ.res.filter(x=>x.startsWith('OK')).length,bad=RQ.res.length-done;
-  await rqPut('queue/status.txt',`${new Date().toISOString()} · ${RQ.ver} · ${ph} · Start ${RQ.t0}${RQ.force?' · neu umwandeln':''}\nSongs: ${RQ.res.length} von ${RQ.n} verarbeitet (${done} ok, ${bad} Fehler) · ${LIB.length} Songs in der Bibliothek\n`+RQ.res.join('\n')+(RQ.diagErr?'\nDIAGNOSE-UPLOAD FEHLER: '+RQ.diagErr:''),'Status: '+ph)}
+  await rqPut('queue/status.txt',`${new Date().toISOString()} · ${RQ.ver} · ${ph} · Start ${RQ.t0}${RQ.force?' · neu umwandeln':''} · Gerät ${devName()}\nSongs: ${RQ.res.length} von ${RQ.n} verarbeitet (${done} ok, ${bad} Fehler) · ${LIB.length} Songs in der Bibliothek\n`+RQ.res.join('\n')+(RQ.diagErr?'\nDIAGNOSE-UPLOAD FEHLER: '+RQ.diagErr:''),'Status: '+ph)}
 async function rqPoll(){
   if(rqBusy||!S.remoteQ||!ghTok()||!NAT.ok||convBusy()||document.visibilityState!=='visible'||Date.now()-rqTouch<120000)return;
   rqBusy=true;
@@ -6781,7 +6786,7 @@ async function rqPoll(){
     if(!r.ok||!r.j||!r.j.sha||r.j.sha===load('kt_rq_sha'))return;
     const txt=b64Utf8(r.j.content).split(/\n/).slice(0,40).join('\n'),n=parseLinks(txt).length;
     save('kt_rq_sha',r.j.sha); // vor dem Start gemerkt: bei Absturz wird nicht endlos neu gestartet (neue Links = Datei ändern)
-    if(!n)return;
+    if(!n||!rqForMe(txt))return;
     const ver=($('#verTxt').textContent||'').split('·')[0].trim();
     const force=/^\s*#(neu|force)\b/mi.test(txt);RQ={ver,n,force,res:[],t0:new Date().toISOString()};
     await rqStatus('gestartet');
@@ -6796,7 +6801,7 @@ function lvTop(){const l=[...$$('.modal.on,.sheet.on')].filter(lvOn);return l[l.
 function lvBtns(root){return [...root.querySelectorAll('button,.btn,a[data-tab],[data-add]')].filter(lvOn)}
 const lvTxt=e=>(e.innerText||e.textContent||'').replace(/\s+/g,' ').trim();
 function lvSnap(){const o=[];const ver=($('#verTxt')&&$('#verTxt').textContent||'').split('·')[0].trim();
-  o.push('Version: '+ver+' · Tab: '+(typeof tab!=='undefined'?tab:'?')+' · Umwandlung: '+(convBusy()?'ja':'nein')+' · Warteschlange: '+(Q.on?'ja ('+(Q.i+1)+'/'+Q.n+')':'nein'));
+  o.push('Version: '+ver+' · Gerät: '+devName()+' · Tab: '+(typeof tab!=='undefined'?tab:'?')+' · Umwandlung: '+(convBusy()?'ja':'nein')+' · Warteschlange: '+(Q.on?'ja ('+(Q.i+1)+'/'+Q.n+')':'nein'));
   const cp=$('#convPanel');if(cp&&lvOn(cp))o.push('Fortschritt: '+lvTxt(cp).slice(0,200));
   for(const m of $$('.modal.on,.sheet.on'))if(lvOn(m)){o.push('OFFEN '+m.id+': '+lvTxt(m).slice(0,300));o.push('  Knöpfe: '+lvBtns(m).map(lvTxt).filter(Boolean).join(' | ').slice(0,300))}
   const t=$$('.toast');if(t.length)o.push('Hinweis: '+lvTxt(t[t.length-1]));
@@ -6804,18 +6809,27 @@ function lvSnap(){const o=[];const ver=($('#verTxt')&&$('#verTxt').textContent||
   o.push('Knöpfe sichtbar: '+lvBtns(lvTop()).map(lvTxt).filter(Boolean).slice(0,25).join(' | '));
   return o.join('\n')}
 async function lvReport(force){if(!S.remoteQ||!ghTok())return;const t=lvSnap();if(!force&&t===LV.last)return;LV.last=t;await rqPut('queue/screen.txt',new Date().toISOString()+'\n'+t,'Bildschirm')}
-async function lvExec(line){const m=line.match(/^\s*(tab|klick|menue)\s+(.+?)\s*$/i);if(!m)return 'unbekannt: '+line.slice(0,40);
+async function lvExec(line){
+  /* v5.93: „neuladen“ lädt die App neu (holt eine neue Version), nie während einer Umwandlung; ausgeführt wird es erst, nachdem das Ergebnis gemeldet ist */
+  if(/^\s*neuladen\s*$/i.test(line)){if(convBusy())return 'nicht jetzt: Umwandlung läuft';LV.reload=true;return 'ok neuladen'}
+  const m=line.match(/^\s*(tab|klick|menue)\s+(.+?)\s*$/i);if(!m)return 'unbekannt: '+line.slice(0,40);
   const k=m[1].toLowerCase(),arg=m[2].toLowerCase();
   if(k==='tab'){const b=[...$$('.tabbar button')].find(b=>b.dataset.tab===arg||lvTxt(b).toLowerCase()===arg);if(!b)return 'kein Tab '+arg;b.click();return 'ok tab '+arg}
   if(k==='menue'){const r=[...$$('.song')].filter(lvOn).find(d=>lvTxt(d.querySelector('.ttl')||d).toLowerCase().includes(arg));const b=r&&r.querySelector('.menu');if(!b)return 'kein Song/Menü '+arg;b.click();return 'ok menue '+arg}
-  const b=lvBtns(lvTop()).find(b=>lvTxt(b).toLowerCase()===arg)||lvBtns(lvTop()).find(b=>lvTxt(b).toLowerCase().includes(arg));if(!b)return 'kein Knopf '+arg;b.click();return 'ok klick '+arg}
+  let b=lvBtns(lvTop()).find(b=>lvTxt(b).toLowerCase()===arg)||lvBtns(lvTop()).find(b=>lvTxt(b).toLowerCase().includes(arg));
+  if(!b){ /* v5.93: Knopf liegt außerhalb des sichtbaren Bereichs → erst hinscrollen */
+    const all=[...lvTop().querySelectorAll('button,.btn,a[data-tab],[data-add]')],c=all.find(x=>lvTxt(x).toLowerCase()===arg)||all.find(x=>lvTxt(x).toLowerCase().includes(arg));
+    if(c){try{c.scrollIntoView({block:'center'})}catch(e){}await new Promise(z=>setTimeout(z,350));if(lvOn(c))b=c}}
+  if(!b)return 'kein Knopf '+arg;b.click();return 'ok klick '+arg}
 async function lvTick(){if(LV.busy||!S.remoteQ||!ghTok()||!NAT.ok||document.visibilityState!=='visible')return;
   if(Date.now()>LV.until&&Date.now()-LV.chk<60000)return;LV.chk=Date.now();LV.busy=true;
   try{const repo=await ghRepo();const r=await ghApi(`/repos/${repo}/contents/queue/cmd.txt`);
-    if(r.ok&&r.j&&r.j.sha&&r.j.sha!==LV.sha){LV.sha=r.j.sha;save('kt_lv_sha',r.j.sha);LV.until=Date.now()+20*60000;
-      const lines=b64Utf8(r.j.content).split(/\n/).map(x=>x.trim()).filter(x=>x&&!x.startsWith('#')).slice(0,20);const res=[];
+    if(r.ok&&r.j&&r.j.sha&&r.j.sha!==LV.sha){LV.sha=r.j.sha;save('kt_lv_sha',r.j.sha);const raw=b64Utf8(r.j.content);if(!rqForMe(raw))return; /* v5.93: Befehle für ein anderes Gerät */
+      LV.until=Date.now()+20*60000;
+      const lines=raw.split(/\n/).map(x=>x.trim()).filter(x=>x&&!x.startsWith('#')).slice(0,20);const res=[];
       for(const l of lines){try{res.push(l+' → '+await lvExec(l))}catch(e){res.push(l+' → Fehler')}await new Promise(z=>setTimeout(z,900))}
-      await lvReport(true);if(res.length)await rqPut('queue/cmd-result.txt',new Date().toISOString()+'\n'+res.join('\n'),'Befehle');}
+      await lvReport(true);if(res.length)await rqPut('queue/cmd-result.txt',new Date().toISOString()+'\n'+res.join('\n'),'Befehle');
+      if(LV.reload){LV.reload=false;if(!convBusy())setTimeout(()=>location.reload(),600)}}
     else if(Date.now()<LV.until)await lvReport(false)
   }catch(e){}finally{LV.busy=false}}
 setInterval(lvTick,8000);
