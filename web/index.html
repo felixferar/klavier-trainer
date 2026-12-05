@@ -656,7 +656,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.93</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.94</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -3165,8 +3165,11 @@ const awDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+
 function memKbChip(){try{kbChips()}catch(e){}}
 
 /* --- Anschläge: Töne eines Akkords kommen aus dem Video oft 1–2 Bilder versetzt (40–80 ms) – sie bleiben ein Anschlag (v4.66) --- */
-function memGroups(notes){const ns=notes.slice().sort((a,b)=>a.start-b.start||a.midi-b.midi),gs=[];
-  for(const n of ns){const g=gs[gs.length-1];const mel=(n.hand||(n.midi>=60?'R':'L'))!=='L'&&n.midi>=55;if(g&&n.start-g.last<0.09&&n.start-g.start<0.13&&!g.mids.has(n.midi)){g.last=n.start;g.mids.add(n.midi);g.hands.set(n.midi,n.hand||(n.midi>=60?'R':'L'));g.end=Math.max(g.end,n.start+n.dur);if(mel)g.md=Math.max(g.md||0,n.dur)}else gs.push({start:n.start,last:n.start,end:n.start+n.dur,mids:new Set([n.midi]),hands:new Map([[n.midi,n.hand||(n.midi>=60?'R':'L')]]),md:mel?n.dur:0})}
+/* v5.94: Lauf statt Akkord – ein Ton derselben Hand gehört nur zum Griff, wenn er mit dessen Tönen mindestens zur Hälfte gleichzeitig klingt (Rush E: E2–F#2–G#2 je 0,07 s nacheinander war „Akkord“ E2+F#2) */
+/* …und ein kurzer Ton (≤ 0,12 s) mit dem Nachbarton (≤ 2 Halbtöne) derselben Hand, der ein Bild später kommt, ist ein Lauf: die Erkennung legt echte Akkordtöne auf denselben Anfang */
+function memChordFit(g,n,hn){for(const [h,s,d,m] of g.ns){if(h!==hn)continue;if(Math.min(s+d,n.start+n.dur)-n.start<0.5*Math.min(d,n.dur))return false;if(Math.abs(m-n.midi)<=2&&n.start-s>=0.015&&d<=0.12)return false}return true}
+function memGroups(notes,legacy){const ns=notes.slice().sort((a,b)=>a.start-b.start||a.midi-b.midi),gs=[];
+  for(const n of ns){const g=gs[gs.length-1];const mel=(n.hand||(n.midi>=60?'R':'L'))!=='L'&&n.midi>=55;const hn=n.hand||(n.midi>=60?'R':'L');if(g&&n.start-g.last<0.09&&n.start-g.start<0.13&&!g.mids.has(n.midi)&&(legacy||memChordFit(g,n,hn))){g.last=n.start;g.ns.push([hn,n.start,n.dur,n.midi]);g.mids.add(n.midi);g.hands.set(n.midi,n.hand||(n.midi>=60?'R':'L'));g.end=Math.max(g.end,n.start+n.dur);if(mel)g.md=Math.max(g.md||0,n.dur)}else gs.push({ns:[[hn,n.start,n.dur,n.midi]],start:n.start,last:n.start,end:n.start+n.dur,mids:new Set([n.midi]),hands:new Map([[n.midi,n.hand||(n.midi>=60?'R':'L')]]),md:mel?n.dur:0})}
   return gs}
 /* --- Abschnitte nach Menge (v4.96): Last je Anschlag 1 = neu, 0,3 = schon bekannte Folge; Ziel ≈ 7, mindestens 3, höchstens 8 s / 16 Anschläge; Schnitt an Phrasenpausen --- */
 const AWC={target:7,min:3,maxDur:8,maxSparse:10,maxG:16,known:0.3};
@@ -3490,6 +3493,9 @@ const zlBK=b=>b[0]+'-'+b[1],zlBP=k=>k.split('-').map(Number);
 function zlBlocks40(n){if(n<6)return [];const B=[];for(let s=0;s<n;s+=4)B.push([s,Math.min(n,s+4)-1]);const l=B[B.length-1];if(B.length>1&&l[1]-l[0]<1){B.pop();B[B.length-1][1]=l[1]}return B}
 function zlLineOf(z,j){let k=0;while(k+1<z.cuts.length&&z.cuts[k+1]<=j)k++;return k}
 function zlState(){awUseL(false); /* v5.38: Zeilen immer mit beiden Händen – nie einen Stand zu den Griffen der linken Hand anlegen */const rec=MEM.rec,N=MEM.gs.length;let z=rec[zlKey()];
+  /* v5.94: Griffe neu gezählt (Lauf statt Akkord) → Zeilen-Schnitte über die Zeit übernehmen, der Lernstand bleibt */
+  if(z&&z.n!==N&&Array.isArray(z.cuts)){try{const og=memGroups(MEM.notes,true);if(og.length===z.n){const nc=z.cuts.map(c=>{const t=og[c].start;let j=MEM.gs.findIndex(g=>g.start>=t-0.001);return j<0?N-1:j});
+    if(nc[0]===0&&nc.every((c,i)=>!i||c>nc[i-1])){z.cuts=nc;z.n=N;memSaveAll()}}}catch(e){}}
   if(!z||z.n!==N||!Array.isArray(z.cuts)||z.cuts[0]!==0||z.cuts.some((c,i)=>i&&(c<=z.cuts[i-1]||c>=N))){
     const cuts=MEM.C.map(P=>P.a);let st=cuts.map(()=>0);
     try{const v=awState();if(v&&v.ch&&v.ch.length===cuts.length)st=v.ch.map(c=>c&&c.st>=3?4:0)}catch(e){} /* Übernahme: was saß, sitzt weiter */
@@ -5679,7 +5685,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.93 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 5.94 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -6222,7 +6228,7 @@ const SPLIT_MIN=0.2,SPLIT_OWN=0.3;
 const CHORD_BAR_T=4;
 const SEAM_DEPTH=0.7,SEAM_FLAT=0.85,SPLIT_SEAM=0.1;
 function finishCore(raw,preview){
-  let ev=raw.filter(e=>e.end-e.start>=(window.MIN_EV||0.035)&&(SCAN.okT==null||e.end>=SCAN.okT+0.05)).map(e=>SCAN.okT!=null&&e.start<SCAN.okT?{...e,start:SCAN.okT-0.07}:{...e}).sort((a,b)=>a.start-b.start); // copies: the raw data stays untouched
+  let ev=raw.filter(e=>e.end-e.start>=(window.MIN_EV||0.035)&&(SCAN.okT==null||e.end>=SCAN.okT+0.05)).map(e=>SCAN.okT!=null&&e.start<SCAN.okT?{...e,start:SCAN.okT-0.07,re:e.end}:{...e,re:e.end}).sort((a,b)=>a.start-b.start); // copies: the raw data stays untouched
   {const rs=SCAN.oddR||[],last=rs[rs.length-1];SCAN.cut=last&&last.to==null?last.from:null;
     for(const r of rs)if(r.to!=null)ev=ev.filter(e=>!(e.start>=r.from&&e.start<=r.to))}  // phases where the keyboard was hidden for a moment: nothing read there
   /* v5.93 (See You Again): die Endkarte lässt das Bild „anders als am Anfang“ aussehen → Schnitt. Zeigt die ferne Bahn oben aber noch Balken, die erst NACH dem Schnitt
@@ -6512,7 +6518,7 @@ function finishCore(raw,preview){
       if(bi<0){add.push({m:c.m,start:c.start,end:c.start+0.05,hue:c.hue,ch:c.ch,bar:true,early:false,fromSm:true});continue}
       if(ln.offs[bi]==null)continue;const len=ln.offs[bi]-ln.ons[bi];
       if(!(len<=0.14)){if(smOk())add.push({m:c.m,start:c.start,end:c.start+0.05,hue:c.hue,ch:c.ch,bar:true,early:false,fromSm:true});continue}   // a key lit for one frame means a note of that length – a long bar with a one-frame light is something else (lost light), not adopted
-      add.push({m:c.m,start:c.start,end:c.start+Math.min(0.5,Math.max(0.05,len)),hue:c.hue,ch:c.ch,bar:true,early:false})}
+      add.push({m:c.m,start:c.start,end:c.start+Math.min(0.5,Math.max(0.05,len)),hue:c.hue,ch:c.ch,bar:true,early:false,re:c.end})}
     {const cs=ev.filter(e=>e.bar&&e.ch>0).map(e=>e.ch).sort((p,q)=>p-q);SCAN.adopted=add.map(c=>({m:c.m,s:+c.start.toFixed(2),ch:+c.ch.toFixed(2),ref:cs.length?+cs[cs.length>>1].toFixed(2):null}))}
     if(add.length)ev=ev.concat(add).sort((a,b)=>a.start-b.start)}
   // length from the bar: the bar is exactly as long as the note; the key itself can look lit a bit longer (glow of a neighbour)
@@ -6522,7 +6528,8 @@ function finishCore(raw,preview){
   if(!preview)ev=earlyFromBars(ev);
   // notes struck together (chord): their onsets differ only by a frame or two (glow fading in) → same start
   /* v5.17: 0.085 → 0.06 s – a melody note 60–100 ms before a chord pulled the whole chord onto itself (≈ 80 ms too early). YouTube-Test F1@50 0.910 → 0.957, F1@100 0.976 → 0.987; Prüfstand unchanged or better. Chords split by 2 phone frames are re-joined on loading (chordAlign ≤ 0.15 s). */
-  {let g0=null;for(const e of ev){if(g0!==null&&e.start-g0<=0.06)e.start=g0;else g0=e.start}}
+  /* v5.94 (Rush E, Lauf F#2–G#2 je 1 Bild): war ein Ton der Gruppe schon wieder aus, als dieser aufleuchtete (re = Ende des Leuchtens), ist es ein Lauf, kein Akkord */
+  {let g0=null,grp=[];for(const e of ev){if(g0!==null&&e.start-g0<=0.06&&!(window.RUN_SNAP!==false&&grp.some(x=>x.re!=null&&x.re<=e.start+0.003))){e.start=g0;grp.push(e)}else{g0=e.start;grp=[e]}}}
   /* v5.85 Hände nach Farbe (Felix 28.11.: „sobald zwei Farben sind, sind es unterschiedliche Hände – aber eine Hand kann auch pink UND lila haben, die andere rot UND dunkelrot“).
      Vorher: zwei Farbtöne per 2-Mittel auf dem Farbkreis, zwei Hände erst ab 35° Abstand. Gemessen an 26 Videos mit Kanal-MIDI: 0iqb (Orange-Rot links, Orange rechts, 12° auseinander)
      galt als einfarbig → 215 von 470 Tönen falsch; Videos mit hellem und dunklem Farbton je Hand (helle Farbe auf weißen, dunkle auf schwarzen Tasten) wurden nur über den Farbabstand sortiert.
