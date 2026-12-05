@@ -657,7 +657,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.99</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.00</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -5692,7 +5692,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.99 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.00 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -6377,7 +6377,10 @@ function earlyFromBars(ev){
     else if(n.end>n.start+0.12)out.push({m:n.m,start:n.start,end:Math.min(n.end,readFrom-SCAN.start),hue:n.hue,early:true})}
   return out.sort((a,b)=>a.start-b.start)}
 // delay "bar in the reading row" → "key lights up", measured for one kind of key (white/black): in some videos black keys light up 0.17 s earlier than white ones relative to the bar
-function estBD(list,kIdx){const hist=new Map();for(const e of list){for(const o of SCAN.lane[kIdx.get(e.m)].ons){const x=e.start-o;if(x>=-0.05&&x<=6){const b=Math.round(x/0.04);hist.set(b,(hist.get(b)||0)+1)}}}
+/* v6.00: …aber nie weit weg vom Verzug ALLER Tasten (± 0,25 s): Balken fallen für schwarze und weiße Tasten gleich schnell. In Videos mit Flammen/Leuchten steigt beim
+   Anschlag ein Schein in die Lesezeile der schwarzen Taste – der sieht aus wie ein Balken, der 0,03 s vor dem Ton kommt. Bei dichter Aufnahme (halbes Tempo) waren diese
+   Schein-„Balken“ in der Mehrheit: Test Piece schwarz 0,035 s statt 0,40 s → alle Nähte der schwarzen Tasten lagen 0,37 s falsch, 21 zerschnittene Töne. Schalter: window.DK_WIN=false. */
+function estBD(list,kIdx,ar){const hist=new Map(),W=window.DK_WIN===false||ar==null?null:(+window.DK_WIN>0?+window.DK_WIN:0.25);for(const e of list){for(const o of SCAN.lane[kIdx.get(e.m)].ons){const x=e.start-o;if(x>=-0.05&&x<=6&&(W==null||Math.abs(x-ar)<=W)){const b=Math.round(x/0.04);hist.set(b,(hist.get(b)||0)+1)}}}
   let bb=null,bc=0;for(const [b,c] of hist){const c3=c+(hist.get(b-1)||0)*0.5+(hist.get(b+1)||0)*0.5;if(c3>bc){bc=c3;bb=b}}
   if(bb===null)return null;const ds=[];for(const e of list)for(const o of SCAN.lane[kIdx.get(e.m)].ons){const x=e.start-o;if(Math.abs(x-bb*0.04)<=0.06)ds.push(x)}
   ds.sort((a,b)=>a-b);return ds.length>=8?ds[ds.length>>1]:null}
@@ -6422,7 +6425,7 @@ function finishCore(raw,preview){
     let bb=null,bc=0;for(const [b,c] of hist){const c3=c+(hist.get(b-1)||0)*0.5+(hist.get(b+1)||0)*0.5;if(c3>bc){bc=c3;bb=b}}
     if(bb!==null)for(const e of ev){const ons=SCAN.lane[kIdx.get(e.m)].ons;for(const o of ons){const x=e.start-o;if(Math.abs(x-bb*0.04)<=0.06)ds.push(x)}}
     ds.sort((a,b)=>a-b);const d=ds.length>=3?ds[ds.length>>1]:null;SCAN.barDelay=d;
-    SCAN.dK=d===null?null:[estBD(ev.filter(e=>!SCAN.keys[kIdx.get(e.m)].black),kIdx),estBD(ev.filter(e=>SCAN.keys[kIdx.get(e.m)].black),kIdx)];const dk=e=>{const v=SCAN.dK&&SCAN.dK[SCAN.keys[kIdx.get(e.m)].black?1:0];return v!=null?v:d};
+    SCAN.dK=d===null?null:[estBD(ev.filter(e=>!SCAN.keys[kIdx.get(e.m)].black),kIdx,d),estBD(ev.filter(e=>SCAN.keys[kIdx.get(e.m)].black),kIdx,d)];const dk=e=>{const v=SCAN.dK&&SCAN.dK[SCAN.keys[kIdx.get(e.m)].black?1:0];return v!=null?v:d};
     if(!preview&&window.SEAM2!==false){try{seamApply()}catch(e){SCAN.seamErr=String(e)}} /* v5.68: Nähte erst NACH der Messung des Balken-Verzugs eintragen (sie sollen ihn nicht verschieben) */
     // a held note that only flickered (sparkles, labels, fading glow): same key, short gap and no new bar arrived → one long note
     {const byKey=new Map();for(const e of ev){if(!byKey.has(e.m))byKey.set(e.m,[]);byKey.get(e.m).push(e)}const out=[];if(!preview)SCAN.dbgFlick=0;
@@ -6594,12 +6597,17 @@ function finishCore(raw,preview){
      Nur weiße Tasten, und nur wenn der neue Balken die MITTE der Bahn füllt (≥ 80 % der Bilder): der Balken der Nachbartaste streift die Bahn auch und sieht in der
      Bahn-Belegung genauso aus (ohne diese Grenze: 1000 falsche Nachbartöne in 29 Videos). Und nicht in Videos mit Lichtschein (dort wurden Leucht-Geister entfernt:
      gemessen 64–215 je Video, in allen anderen 0–3) – Flammen und Schein über der Tastatur sehen in der Bahn aus wie Balken. */
+  /* v6.00: …und der neue Balken muss auch in der FERNEN Bahn vorbeigekommen sein (≥ 30 % seiner Länge, um den Vorlauf früher), wenn es die ferne Bahn gibt.
+     Der Schein NACH einem Ton („Test Piece“: 0,4 s Glut in Balkenfarbe direkt über der Taste) füllt die nahen Lesezeilen wie ein Balken – oben in der fernen Bahn
+     ist davon nichts zu sehen. Die Zählung der entfernten Leucht-Geister (dbgGlow) erkennt solche Videos nicht sicher (halbes Tempo: 0 statt 12 → 35 erfundene
+     Wiederholungen). Die Glut zeigt oben 0 %; mit 60 % ging in Rogue eine echte Wiederholung verloren, mit 30 % keine. Schalter: window.BAR_REP_FAR=false. */
   if(SCAN.lane&&SCAN.barDelay!=null&&window.BAR_REP!==false&&(SCAN.dbgGlow||0)<=5){const K=SCAN.keys,d=SCAN.barDelay,add=[];
+    const dFr=SCAN.far&&window.BAR_REP_FAR!==false?farLead():null,farCov=(k,a,b)=>{if(dFr==null||!SCAN.far[k])return 1;const F=SCAN.far[k];let c=0;for(let j=0;j<F.ons.length;j++){const x=F.ons[j]+dFr,y=(F.offs[j]==null?1e9:F.offs[j])+dFr;c+=Math.max(0,Math.min(y,b)-Math.max(x,a))}return b>a?c/(b-a):1};
     for(let k=0;k<K.length;k++){const L=SCAN.lane[k];if(!L||L.ons.length<2||(K[k].black&&window.BAR_REP_BLACK!==true))continue;const nbr=K[k].black?ev.filter(e=>Math.abs(e.m-K[k].m)===1):null;const de=SCAN.dK&&SCAN.dK[K[k].black?1:0],dd=de!=null?de:d,own=ev.filter(e=>e.m===K[k].m);if(!own.length)continue;let prev=null;
       for(let i=0;i<L.ons.length;i++){const s0=L.ons[i]+dd,s1=L.offs[i]==null?null:L.offs[i]+dd,seam=i>0&&L.offs[i-1]!=null&&Math.abs(L.offs[i-1]-L.ons[i])<0.001;
         let mine=own.find(e=>Math.abs(e.start-s0)<=0.12)||null;
         if(!mine&&seam&&prev&&s1!=null&&s1-s0>=0.06&&(SCAN.cut==null||s1<=SCAN.cut)){const mid=(s0+s1)/2;
-          if(!own.some(e=>(e.start<mid&&e.end>mid)||(e.start>=s0-0.08&&e.start<s1-0.02))&&seamCover(k,L.ons[i]+0.015,L.offs[i]-0.015)>=(window.BAR_REP_COV||0.8)&&!(nbr&&nbr.some(o=>Math.abs(o.start-s0)<=0.06||(o.start<s0+0.03&&o.end>s0+0.05)))){mine={m:K[k].m,start:s0,end:s1,hue:prev.hue,ch:prev.ch,sa:prev.sa,fromBar:true,bar:true};add.push(mine)}}
+          if(!own.some(e=>(e.start<mid&&e.end>mid)||(e.start>=s0-0.08&&e.start<s1-0.02))&&seamCover(k,L.ons[i]+0.015,L.offs[i]-0.015)>=(window.BAR_REP_COV||0.8)&&farCov(k,L.ons[i],L.offs[i])>=(window.BAR_REP_FARC||0.3)&&!(nbr&&nbr.some(o=>Math.abs(o.start-s0)<=0.06||(o.start<s0+0.03&&o.end>s0+0.05)))){mine={m:K[k].m,start:s0,end:s1,hue:prev.hue,ch:prev.ch,sa:prev.sa,fromBar:true,bar:true};add.push(mine)}}
         prev=mine}}
     if(add.length){SCAN.dbgBarRep=add.length;ev=ev.concat(add).sort((a,b)=>a.start-b.start)}}
       // a long lit key without any falling bar (> 8 s) is an overlay / end screen / lit-up logo, not a note (measured: no bar-less note > 4.2 s in 20 recordings)
@@ -7018,18 +7026,21 @@ const devName=()=>{const m=navigator.userAgent.match(/Android [^;]*; ([^;)]+?)(?
 function rqSong(id,r){if(!RQ)return;RQ.res.push((r.ok?'OK ':'FEHLER ')+id+' – '+String(r.info||'').replace(/\s+/g,' ').slice(0,160));rqStatus('läuft')}
 async function rqStatus(ph){if(!RQ)return;const done=RQ.res.filter(x=>x.startsWith('OK')).length,bad=RQ.res.length-done;
   await rqPut('queue/status.txt',`${new Date().toISOString()} · ${RQ.ver} · ${ph} · Start ${RQ.t0}${RQ.force?' · neu umwandeln':''}${RQ.rate?' · Lesetempo '+String(RQ.rate).replace('.',',')+'×':''} · Gerät ${devName()}\nSongs: ${RQ.res.length} von ${RQ.n} verarbeitet (${done} ok, ${bad} Fehler) · ${LIB.length} Songs in der Bibliothek\n`+RQ.res.join('\n')+(RQ.diagErr?'\nDIAGNOSE-UPLOAD FEHLER: '+RQ.diagErr:''),'Status: '+ph)}
+const rqBody=txt=>String(txt||'').split(/\n/).filter(l=>!/^\s*#/.test(l)).join('\n');
 async function rqPoll(){
   if(rqBusy||!S.remoteQ||!ghTok()||!NAT.ok||convBusy()||document.visibilityState!=='visible'||Date.now()-rqTouch<120000)return;
   rqBusy=true;
   try{const repo=await ghRepo();const r=await ghApi(`/repos/${repo}/contents/queue/pending.txt`);
     if(!r.ok||!r.j||!r.j.sha||r.j.sha===load('kt_rq_sha'))return;
-    const txt=b64Utf8(r.j.content).split(/\n/).slice(0,40).join('\n'),n=parseLinks(txt).length;
+    /* v6.00: Zeilen, die mit # beginnen (Anmerkungen und Schalter wie #neu, #geraet, #tempo), enthalten keine Links – ein Wort mit genau 11 Zeichen
+       („Tastenzeile“) wurde sonst als YouTube-Kennung gelesen und als Video versucht. */
+    const txt=b64Utf8(r.j.content).split(/\n/).slice(0,40).join('\n'),body=rqBody(txt),n=parseLinks(body).length;
     save('kt_rq_sha',r.j.sha); // vor dem Start gemerkt: bei Absturz wird nicht endlos neu gestartet (neue Links = Datei ändern)
     if(!n||!rqForMe(txt))return;
     const ver=($('#verTxt').textContent||'').split('·')[0].trim();
     const force=/^\s*#(neu|force)\b/mi.test(txt),rate=rqTempo(txt);RQ={ver,n,force,rate,res:[],t0:new Date().toISOString()};
     await rqStatus('gestartet');
-    await qStart(txt,{force,rate});
+    await qStart(body,{force,rate});
     await rqStatus('beendet')
   }catch(e){}finally{rqBusy=false}}
 setInterval(()=>{if(S.remoteQ&&document.visibilityState==='visible')keepAwake(true);rqPoll()},60000);

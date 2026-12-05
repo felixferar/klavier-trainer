@@ -62,7 +62,7 @@ async def main():
          'danach wieder fest gespeichert (gelesen statt gerechnet)': t(lambda: r['re2'] == 'gelesen'),
          'alle 7 echten Songs: beide Hände zusammen → zwei Hände': t(lambda: all(not v[0] for v in r['all'].values())),
          'echte Songs: rechte Hand allein → eine Hand (außer Stücken, deren rechte Hand selbst springt)': t(lambda: sum(1 for v in r['all'].values() if v[1]) >= 5),
-         'Version 5.99': t(lambda: r['ver'].startswith('Version 5.99')),
+         'Version 6.00': t(lambda: r['ver'].startswith('Version 6.00')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
     print('errs', errs); sys.exit(0 if all(c.values()) else 1)
