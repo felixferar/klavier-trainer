@@ -13,7 +13,7 @@ function loadApp(appPath, flags, env) {
   const win = Object.assign({}, flags || {});
   if (typeof globalThis.ImageData === 'undefined') globalThis.ImageData = class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
   const fn = new Function('window', 'scanRows', 'scanDet', 'scanFrames', 'ytp', 'toast', 'performance',
-    code + '\n;return {SCAN,scanCore,finishScan,finishCore,rgb2hsv,lum,laneBars,detectKeys,findKeyboardRows,keyLayout,hueDist' + (has2 ? ',tryKeyboard,restColors,cropBars,KB_RES_MAX' : '') + ',handColors:(typeof handColors==="function"?handColors:null),tb:(typeof tbPush==="function"?{tbInit,tbPush,tbReset,TB,scanFrame,scanFlush}:null)};');
+    code + '\n;return {SCAN,scanCore,finishScan,finishCore,rgb2hsv,lum,laneBars,detectKeys,findKeyboardRows,keyLayout,hueDist' + (has2 ? ',tryKeyboard,restColors,cropBars,KB_RES_MAX' : '') + ',handColors:(typeof handColors==="function"?handColors:null),tb:(typeof tbPush==="function"?{tbInit,tbPush,tbReset,TB,scanFrame,scanFlush}:null),farLead:(typeof farLead==="function"?farLead:null)};');
   const api = fn(win, {yA: 0.8, yB: 0.92}, null, null, (env && env.ytp) || null, () => {}, (env && env.performance) || {now: () => Date.now()});
   api.window = win; return api;
 }
@@ -84,11 +84,13 @@ function replay(api, rec, opt) {
     stab: null, recal: 0, recalK: null, octV: null, dbg: null, laneBgc: null, sceneT: null, okS: null, adopted: null, preGhost: null, dbgZones: null, dbgChordAdd: null, dbgChordFix: null, dbgPreAdd: null, dK: null, handFix: null, firstNote: null, _zbg: null});
   if (opt.reset) opt.reset(SCAN);
   if (opt.live) { // wie am Handy: jedes Bild geht als base64 durch scanFrame (Schlange der Zeitbasis, Abspieltempo, Stillstand), am Ende scanFlush – opt.live = {ytp, rates, setRate}
-    const L = w * M.n * 3, lv = opt.live; let ri = 0; api.tb.tbInit(lv.rates[0][1]); lv.setRate(lv.rates[0][1]);
+    const L = w * M.n * 3, lv = opt.live; let ri = 0; lv.n = 0; api.tb.tbInit(lv.rates[0][1]); lv.setRate(lv.rates[0][1]);
     for (const fr of rec.frames) { if (!SCAN.on) break;
       while (ri + 1 < lv.rates.length && fr.t >= lv.rates[ri + 1][0]) { ri++; lv.setRate(lv.rates[ri][1]); }
       lv.ytp.st = fr.st; lv.ytp.vt = fr.vt;
-      api.tb.scanFrame({t: fr.t, d: raw.slice(fr.o, fr.o + L).toString('base64'), w, n: M.n}); }
+      api.tb.scanFrame({t: fr.t, d: raw.slice(fr.o, fr.o + L).toString('base64'), w, n: M.n});
+      // wie die App alle ~2 s: Noten-Vorschau (finishScan(true)) mitten im Lesen – sie darf am Endergebnis nichts ändern
+      if (lv.preview && ++lv.n % lv.preview === 0 && SCAN.okT != null) { const sv = {bd: SCAN.barDelay, oc: SCAN.oneColor, fn: SCAN.firstNote, dbg: SCAN.dbg}; try { finishScan(true); } catch (e) { lv.err = String(e); } SCAN.barDelay = sv.bd; SCAN.oneColor = sv.oc; SCAN.firstNote = sv.fn; SCAN.dbg = sv.dbg; } }
     api.tb.scanFlush();
   } else for (const fr of rec.frames) {
     if (Number.isNaN(fr.f)) continue; if (!SCAN.on) break;

@@ -656,7 +656,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.94</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.95</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -5682,7 +5682,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.94 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 5.95 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -5757,12 +5757,13 @@ function rgb2hsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.mi
 function findKeyboardRows(img){
   const {width:W,height:H,data}=img,L=y=>{const a=new Float32Array(W);for(let x=0;x<W;x++){const i=(y*W+x)*4;a[x]=lum(data[i],data[i+1],data[i+2])}return a};
   const segsOf=(a,thr)=>{const out=[];let inD=false,st=0;for(let x=0;x<=W;x++){const d=x<W&&a[x]<thr;if(d&&!inD){inD=true;st=x}else if(!d&&inD){inD=false;const w=x-st;if(w>=2&&w<W/12)out.push([st,x])}}return out};
+  const rowsTry=spanMode=>{
   const cands=[];
   for(let y=Math.floor(H*0.3);y<H-2;y++){const a=L(y);let mx=0;for(const v of a)mx=Math.max(mx,v);if(mx<120)continue;const thr=mx*0.55;
     let sg=segsOf(a,thr);if(sg.length<8)continue;const ws=sg.map(q=>q[1]-q[0]).sort((p,q)=>p-q),wide=ws[Math.floor(ws.length*0.9)];sg=sg.filter(q=>q[1]-q[0]>=Math.max(2,wide*0.45));
-    let bright=0;for(const v of a)if(v>=thr)bright++;
     const span=sg.length?sg[sg.length-1][1]-sg[0][0]:0; // a real keyboard fills most of the width (not a small thumbnail)
-    if(sg.length>=8&&bright/W>0.4&&span>=W*0.55){
+    let bright=0,bw=W;if(spanMode&&sg.length){const b0=sg[0][0],b1=sg[sg.length-1][1];for(let x=b0;x<b1;x++)if(a[x]>=thr)bright++;bw=Math.max(1,b1-b0)}else for(const v of a)if(v>=thr)bright++;
+    if(sg.length>=8&&bright/bw>0.4&&span>=W*0.55){
       // black keys: groups of 2 and 3 (irregular gaps) and fairly wide – not the thin, evenly spaced gaps between white keys
       const c=sg.map(q=>(q[0]+q[1])/2),gp=[];for(let i=1;i<c.length;i++)gp.push(c[i]-c[i-1]);const gs=gp.slice().sort((p,q)=>p-q),u=gs[Math.floor(gs.length*0.25)];
       const wMed=sg.map(q=>q[1]-q[0]).sort((p,q)=>p-q)[sg.length>>1],bigF=gp.filter(g=>g>u*1.28).length/gp.length; // between groups ≥ ~1.35× inside a group on real (off-centre) keyboards
@@ -5786,15 +5787,33 @@ function findKeyboardRows(img){
   let yT=yA0;{const a=L(yA0);let mx=0;for(const v of a)mx=Math.max(mx,v);for(let y=yA0-1;y>0;y--){const b=L(y);let br=0;for(const v of b)if(v>mx*0.6)br++;if(br/W>0.5)yT=y;else break}}
   const yC=Math.max(0,yT-Math.max(4,Math.round(H*0.035)));        // just above the keyboard, above the "hit" glow
   return {yC:yC/(H-1),yA:yA/(H-1),yB:yB/(H-1),yT:yT/(H-1)};
+  };
+  /* v5.95 (Tropic Love am Emulator, 05.12.: alle Töne einen Halbton zu tief): „die Zeile ist überwiegend hell“ wurde an der ganzen Bildbreite gemessen (> 40 %).
+     Hat das Video links und rechts schwarze Ränder (Tastatur = 72 % der Breite), sind es 38–39 % – die saubere Tastatur wurde 5 s lang NICHT gefunden; erst ein Bild
+     mit gedrückten Tasten rutschte knapp darüber, und dort passte das Raster schlecht. Findet die bisherige Suche nichts, zählt in einem zweiten Durchgang der helle
+     Anteil innerhalb der Tastatur (zwischen der ersten und letzten schwarzen Taste der Zeile; echte Tastaturen: 50–60 %). Wo die bisherige Suche etwas findet,
+     bleibt alles genau wie es war (geprüft an 189 Fundbildern). */
+  return rowsTry(false)||(window.KB_BRIGHT_SPAN!==false?rowsTry(true):null);
 }
 const WHITE_PC=[0,2,4,5,7,9,11],isWhitePC=pc=>WHITE_PC.includes(pc);
 const whiteIndex=m=>{const o=Math.floor(m/12),pc=m%12;let w=o*7;for(const p of WHITE_PC)if(p<pc)w++;return w}; // number of white keys below m
 // --- from the black-key row: positions of all keys (fraction 0..1 of the width)
+const kbColor=(r,g,b)=>{const mxc=Math.max(r,g,b);return mxc>=120&&mxc-Math.min(r,g,b)>=0.4*mxc};
 function detectKeys(img,yAf){
   const {width:W,height:H,data}=img,y=Math.round(yAf*(H-1));const a=new Float32Array(W);let mx=0;
   for(let x=0;x<W;x++){const i=(y*W+x)*4;a[x]=lum(data[i],data[i+1],data[i+2]);mx=Math.max(mx,a[x])}
-  const thr=mx*0.55,segs=[];let inD=false,st=0;
-  for(let x=0;x<=W;x++){const d=x<W&&a[x]<thr;if(d&&!inD){inD=true;st=x}else if(!d&&inD){inD=false;const w=x-st;if(w>=2&&w<W/12&&st>0&&x<W)segs.push([(st+x-1)/2,w])}}
+  const thr=mx*0.55,raw=[];let inD=false,st=0;
+  for(let x=0;x<=W;x++){const d=x<W&&a[x]<thr;if(d&&!inD){inD=true;st=x}else if(!d&&inD){inD=false;const w=x-st;if(w>=2&&w<W/12&&st>0&&x<W)raw.push([st,x])}}
+  /* v5.95: eine GEDRÜCKTE (leuchtend farbige) weiße Taste ist keine schwarze Taste. Blau gedrückt liegt ihre Helligkeit knapp unter der Schwelle (123 von 125) –
+     zusammen mit den schwarzen Nachbarn ergab das ein 33 px breites „schwarzes“ Stück, und das Raster rutschte (Tropic Love: nur 26 von 36 Tasten passten, am Rand
+     0,3 Tasten daneben). Nur solche überbreiten Stücke (> 1,5 × übliche Breite) mit farbigen Pixeln darin (≥ 3; hellster Farbkanal ≥ 120, Sättigung ≥ 0,4) werden an den
+     farbigen Pixeln geteilt; alles andere bleibt, wie es war (geprüft: 189 Fundbilder). */
+  let segs=raw.map(q=>[(q[0]+q[1]-1)/2,q[1]-q[0]]);
+  if(window.KB_COLOR!==false&&raw.length>=5){const wm=raw.map(q=>q[1]-q[0]).sort((p,q)=>p-q)[raw.length>>1],out=[];
+    for(const [s0,e0] of raw){let nc=0;if(e0-s0>1.5*wm)for(let x=s0;x<e0;x++){const i=(y*W+x)*4;if(kbColor(data[i],data[i+1],data[i+2]))nc++}
+      if(nc<3){out.push([(s0+e0-1)/2,e0-s0]);continue}
+      let on=false,b=0;for(let x=s0;x<=e0;x++){const i=(y*W+x)*4,d=x<e0&&!kbColor(data[i],data[i+1],data[i+2]);if(d&&!on){on=true;b=x}else if(!d&&on){on=false;if(x-b>=2)out.push([(b+x-1)/2,x-b])}}}
+    segs=out}
   if(segs.length<5)return null;const ws=segs.map(q=>q[1]).sort((p,q)=>p-q),wide=ws[Math.floor(ws.length*0.9)];
   const blacks=segs.filter(q=>q[1]>=Math.max(2,wide*0.45)).map(q=>q[0]); // thin lines between white keys are not black keys
   if(blacks.length<5)return null;
@@ -5828,7 +5847,14 @@ function detectKeys(img,yAf){
   let xL=0,xR=W-1;while(xL<W-1&&a[xL]<thr)xL++;while(xR>0&&a[xR]<thr)xR--;
   let lo=null,hi=null;for(let m=0;m<=127;m++){const x=xOf(m);if(x>=xL+w*0.2&&x<=xR-w*0.2){if(lo===null)lo=m;hi=m}}
   const whitesVisible=(xR-xL)/w;let shift=0;
-  if(whitesVisible>48)shift=21-lo;else{const mid=(lo+hi)/2;shift=Math.round((62-mid)/12)*12}
+  /* v5.95: Die Tonhöhe jeder Taste steht durch das Muster der schwarzen Tasten fest (Zweier- und Dreiergruppen) – verschoben werden darf nur um ganze Oktaven.
+     Bisher: „volle Tastatur → die tiefste sichtbare Taste ist A0“. Lag das Raster am Rand um 0,3 Tasten daneben (Bild mit gedrückten Tasten: 26 statt 36 schwarze
+     Tasten lesbar), fiel das A0 aus dem Bild, die tiefste Taste war das A#0 – und ALLE Töne wurden einen Halbton zu tief benannt (auch 10.11. am Handy: −11 und −13).
+     Jetzt: nächste ganze Oktave; fehlt am Rand einer vollen Tastatur genau die äußerste Taste (unten kein A, oben kein C), wird sie ergänzt. */
+  if(whitesVisible>48){if(window.KB_SHIFT12===false)shift=21-lo;else{
+      if(lo%12===10&&xOf(lo-1)>=xL-w*0.3)lo--;if(hi%12===11&&xOf(hi+1)<=xR+w*0.3)hi++;
+      shift=Math.round((21-lo)/12)*12}}
+  else{const mid=(lo+hi)/2;shift=Math.round((62-mid)/12)*12}
   let rs=0;for(const [X,Y] of pts)rs+=(x0+w*X-Y)**2;const res=Math.sqrt(rs/pts.length)/w; // how well the black keys fit the pattern (fraction of a key width)
   return {x0,w,shift,W,lo,hi,xOf,octEst:whitesVisible<=48,res,nb:pts.length};
 }
@@ -6266,6 +6292,8 @@ const SPLIT_MIN=0.2,SPLIT_OWN=0.3;
 const CHORD_BAR_T=4;
 const SEAM_DEPTH=0.7,SEAM_FLAT=0.85,SPLIT_SEAM=0.1;
 function finishCore(raw,preview){
+  farLead.v=undefined; /* v5.95: Vorlauf der fernen Bahn bei JEDEM Durchgang neu messen. Bisher blieb der Wert der ersten Noten-Vorschau (2 s nach dem Start: noch zu wenige
+     Balken → „unbekannt“) für das ganze Video stehen – am Handy griff die ferne Bahn (Töne unter der Endkarte, v5.93) deshalb nie, nur beim Nachspielen der Messung. */
   let ev=raw.filter(e=>e.end-e.start>=(window.MIN_EV||0.035)&&(SCAN.okT==null||e.end>=SCAN.okT+0.05)).map(e=>SCAN.okT!=null&&e.start<SCAN.okT?{...e,start:SCAN.okT-0.07}:{...e}).sort((a,b)=>a.start-b.start); // copies: the raw data stays untouched
   {const rs=SCAN.oddR||[],last=rs[rs.length-1];SCAN.cut=last&&last.to==null?last.from:null;
     for(const r of rs)if(r.to!=null)ev=ev.filter(e=>!(e.start>=r.from&&e.start<=r.to))}  // phases where the keyboard was hidden for a moment: nothing read there
@@ -7012,7 +7040,9 @@ function tryKeyboard(img){const c=cropBars(img),H=img.height;let rows=findKeyboa
   if(window.KB_CONSENSUS!==false){const st=0.012,key=d=>d&&d.det&&d.det.res<=KB_RES_MAX&&d.det.hi-d.det.lo<=87?d.det.lo+'_'+d.det.hi:null,al=[];
     for(let i=1;i<=12;i++){const y=rows.yA-i*st;if(y<0.3)break;const d=detectKeys(img,y);al.push({y,det:d})}
     let bs=-1,bl=0;for(let i=0;i<al.length;){const k=key(al[i]);if(!k){i++;continue}let j=i;while(j+1<al.length&&key(al[j+1])===k)j++;if(j-i+1>bl){bl=j-i+1;bs=i}i=j+1}
-    if(bl>=4&&key({det})!==key(al[bs])){const mid=al[bs+(bl>>1)],k=key(mid);let yTop=al[bs+bl-1].y;
+    /* v5.95: …oder die gewählte Zeile liest deutlich weniger schwarze Tasten als die einigen Zeilen darüber (etwas liegt darüber: 27 statt 36) – auch dann gelten die
+       Zeilen darüber. (Seit die äußerste Taste einer vollen Tastatur ergänzt wird, stimmen die Tasten-Bereiche öfter überein, obwohl das Raster schlechter passt.) */
+    if(bl>=4&&(key({det})!==key(al[bs])||(window.KB_CONS_NB!==false&&det&&al[bs+(bl>>1)].det.nb>=det.nb*1.15))){const mid=al[bs+(bl>>1)],k=key(mid);let yTop=al[bs+bl-1].y;
       for(let y=yTop-0.004;y>0.3;y-=0.004){const d=detectKeys(img,y);if(d&&key({det:d})===k)yTop=y;else break}
       det=mid.det;rows={yC:Math.max(0,yTop-Math.max(4/H,0.035)),yA:mid.y,yB:rows.yB,yT:yTop};tryKeyboard.fixed=(tryKeyboard.fixed||0)+1}}
   if(!det)return null;return {rows,det,img,n:det.hi-det.lo}}
