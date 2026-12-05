@@ -26,6 +26,11 @@ def load(path):
             t, vt, f, st = struct.unpack_from('<dddd', raw, p)
             frames.append((t, vt, f, st, raw[p + 32:p + fs]))
             p += fs
+        if meta.get('delta') and frames:  # seit v5.94: jedes Bild als Differenz zum vorigen gespeichert (das erste roh) → zurückrechnen
+            import numpy as np
+            a = np.frombuffer(b''.join(x[4] for x in frames), np.uint8).reshape(len(frames), fs - 32)
+            a = np.cumsum(a, axis=0, dtype=np.uint8)
+            frames = [(x[0], x[1], x[2], x[3], a[i].tobytes()) for i, x in enumerate(frames)]
     return meta, frames
 
 def summary(meta, frames):

@@ -28,6 +28,10 @@ function loadKtd(path) {
     const f = raw.readDoubleLE(p + 16);
     frames.push({t: raw.readDoubleLE(p), vt: raw.readDoubleLE(p + 8), f, st: raw.readDoubleLE(p + 24), o: p + 32});
   }
+  if (meta.delta) { // seit v5.94: jedes Bild als Differenz zum vorigen gespeichert (das erste roh) → an Ort und Stelle zurückrechnen
+    const L = fsz - 32;
+    for (let i = 1; i < frames.length; i++) { const a = frames[i].o, b = frames[i - 1].o; for (let j = 0; j < L; j++) raw[a + j] = (raw[a + j] + raw[b + j]) & 255; }
+  }
   return {meta, frames, raw};
 }
 // Tastatur mit der Erkennung der App-Datei neu aus dem Fundbild bestimmen (wie am Handy: tryKeyboard → keyLayout → restColors mit Fundbild + letzten 5 Suchbildern).
