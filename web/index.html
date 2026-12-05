@@ -656,7 +656,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.95</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.96</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -5682,7 +5682,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.95 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 5.96 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -5952,10 +5952,13 @@ function scanCore(px,w,n,f){const nAll=n;n=Math.min(n,7); /* v5.90: Zeilen ab Nr
   if(f<SCAN.start-0.05)return;
   if(SCAN.lastF!=null&&f-SCAN.lastF>0.5&&SCAN.okT!=null)SCAN.hole=true;if(SCAN.lastF==null||f>SCAN.lastF)SCAN.lastF=f;
   const tt=f-SCAN.start;SCAN.frames++;
-  const first=!SCAN.rest;if(first){SCAN.sm=null;SCAN.seams=null;SCAN.z1=null;SCAN.restOk=null;SCAN.dbgRecalNo=null;SCAN.dbgRecalYes=null;SCAN.paleF=0;SCAN.paleT=null;SCAN.rest=[];SCAN.stab=[];SCAN.state=[];SCAN.lane=SCAN.keys.map(()=>({on:false,cnt:0,ons:[],offs:[]}));SCAN.far=null}
+  const first=!SCAN.rest;if(first){SCAN.sm=null;SCAN.seams=null;SCAN.z1=null;SCAN.restOk=null;SCAN.dbgRecalNo=null;SCAN.dbgRecalYes=null;SCAN.paleF=0;SCAN.paleT=null;SCAN.rest=[];SCAN.stab=[];SCAN.state=[];SCAN.lane=SCAN.keys.map(()=>({on:false,cnt:0,ons:[],offs:[]}));SCAN.far=null;SCAN.smF=null}
   /* v5.93: ferne Bahn (Zeile 7, weit oben): Balken je Taste mit Anfang/Ende, wie SCAN.lane – nur genutzt, wenn eine Endkarte die normalen Lesezeilen verdeckt */
-  if(nAll>=8&&window.FAR_LANE!==false&&SCAN.okT!=null){const o=laneBars(px,w,7,10),K=SCAN.keys.length;SCAN.far=SCAN.far||SCAN.keys.map(()=>({on:false,cnt:0,ons:[],offs:[]}));
-    for(let k=0;k<K;k++){const L=SCAN.far[k];if(o[k]){if(!L.on){L.on=true;L.ons.push(tt);L.offs.push(null)}L.cnt=0}else if(L.on){if(++L.cnt>=1){L.on=false;L.offs[L.offs.length-1]=tt}}}}
+  /* v5.96: …und beide fernen Zeilen (7 und 8, wenige Pixel auseinander) müssen den Balken zeigen – eine allein flackert an Balkenrändern (See You Again, nur aus der
+     fernen Bahn gelesen: 110 erfundene und 47 verschmolzene Töne weniger). */
+  if(nAll>=8&&window.FAR_LANE!==false&&SCAN.okT!=null){const o=laneBars(px,w,7,10),o2=nAll>=9&&window.FAR_BOTH!==false?laneBars(px,w,8,11):null,K=SCAN.keys.length;SCAN.far=SCAN.far||SCAN.keys.map(()=>({on:false,cnt:0,ons:[],offs:[]}));
+    for(let k=0;k<K;k++){const L=SCAN.far[k];if(o[k]&&(!o2||o2[k])){if(!L.on){L.on=true;L.ons.push(tt);L.offs.push(null)}L.cnt=0}else if(L.on){if(++L.cnt>=1){L.on=false;L.offs[L.offs.length-1]=tt}}}
+    if(o2&&window.FAR_SEAM!==false){const s0=SCAN.sm;SCAN.sm=SCAN.smF||null;try{seamRec(0,o,w,2,tt);seamRec(1,o2,w,2,tt)}finally{SCAN.smF=SCAN.sm;SCAN.sm=s0}}}
   let laneOcc=null;if(n>=3){if(n>=4){ // several rows a few pixels apart: a tiny gap between two bars of a repeated note is always inside one of them
       const K=SCAN.keys.length,cnt=new Uint8Array(K),gap=new Uint8Array(K),bgc=new Uint8Array(K);SCAN.lrow=SCAN.lrow||[];SCAN.fi=(SCAN.fi||0)+1;
       const trs=[];
@@ -6142,7 +6145,12 @@ function laneBars(px,w,row,li,noBg){
       for(let k=0;k<keys.length;k++){if(kx[k]<a-ww||kx[k]>b+ww)continue;const h=keys[k].black?bw/2:ww/2,ov=Math.min(b+0.5,kx[k]+h)-Math.max(a-0.5,kx[k]-h);if(ov<=0)continue;const iou=ov/((b-a+1)+2*h-ov);if(iou>bi){bi=iou;bk=k}}
       if(bk>=0&&keys[bk].black)occ[bk]=true}}
   // white key: also occupied if most of its middle has bar colour (letters can split the bar into pieces)
-  for(let k=0;k<keys.length;k++){if(keys[k].black||occ[k])continue;const a0=Math.max(0,Math.round(kx[k]-ww*0.3)),a1=Math.min(w-1,Math.round(kx[k]+ww*0.3));let c=0;for(let x=a0;x<=a1;x++)if(mask[x])c++;if(c>=(a1-a0+1)*0.5)occ[k]=true}
+  /* v5.96: In der FERNEN Bahn (Zeilen ab Nr. 7, li ≥ 10 – dort werden Balken unter einer Endkarte zu Tönen) muss die Farbe auf BEIDEN Seiten der Tastenmitte liegen.
+     Der Balken einer schwarzen Nachbartaste (A# sitzt nach rechts versetzt) reicht bis genau zur Mitte der weißen Taste daneben und füllte deren Mittelstück zu 50 % –
+     das H bekam so jeden A#-Balken mit (See You Again: 274 falsche Balken auf H2/H3/H5). Ein eigener Balken liegt links UND rechts der Mitte (je ≥ 30 % der Hälfte).
+     In den normalen Lesezeilen bleibt die Regel, wie sie gemessen wurde (dort entscheidet die Taste, nicht der Balken; strenger: 551 → 555 Fehler). */
+  for(let k=0;k<keys.length;k++){if(keys[k].black||occ[k])continue;const a0=Math.max(0,Math.round(kx[k]-ww*0.3)),a1=Math.min(w-1,Math.round(kx[k]+ww*0.3)),cx=Math.round(kx[k]);let c=0,cl=0,cr=0;for(let x=a0;x<=a1;x++)if(mask[x]){c++;if(x<cx)cl++;else if(x>cx)cr++}
+    if(c>=(a1-a0+1)*0.5&&(li<10||window.WHITE_BOTH===false||(cl>=(cx-a0)*0.3&&cr>=(a1-cx)*0.3)))occ[k]=true}
   // background across the whole key (needed for a real gap between two bars)
   const bgK=new Uint8Array(keys.length);for(let k=0;k<keys.length;k++){const hw=ww*(keys[k].black?0.18:0.3),a0=Math.max(0,Math.round(kx[k]-hw)),a1=Math.min(w-1,Math.round(kx[k]+hw));let c=0;for(let x=a0;x<=a1;x++)if(!mask[x])c++;bgK[k]=c>=(a1-a0+1)*0.75?1:0}
   // v5.43: a white note-name box across the key (most of its middle bright and grey, KISHAKEYS draws one at the bottom of every bar)
@@ -6227,6 +6235,21 @@ function seamFind(){const sm=SCAN.sm;if(!sm||sm.n<40)return [];
     // dieselbe Naht in mehreren Zeilen (nach Abzug des Zeilenversatzes höchstens 45 ms auseinander) → eine
     for(const c of clus(ev)){let mq=9;for(const e of c)if(e.q<mq)mq=e.q;out.push({k,t:med(c.map(e=>e.t)),n:c.length,q:mq,v:med(c.map(e=>e.v))})}}
   return out}
+/* v5.96: Ist der Balken der Taste k um den Zeitpunkt tc (Zeit der Mitschrift sm) herum völlig ungestört? Je Lesezeile: Helligkeit quer über den Balken in den Bildern ± 0,07 s,
+   geteilt durch den Median der Balken-Bilder davor und danach (bis ± 0,45 s). true = in jeder Zeile ≥ 99 % und die Balkenmitte durchgehend farbig; false = irgendwo ein Einbruch;
+   null = keine Zeile kann etwas sagen (zu wenige Balken-Bilder). */
+function seamFlat(sm,k,tc){if(!sm||k==null||k<0||k>=sm.K)return null;const T=sm.t,N=sm.n,R=sm.R,K=sm.K,W=0.07;let lo=0,hi=N;while(lo<hi){const m=(lo+hi)>>1;if(T[m]<tc-0.45)lo=m+1;else hi=m}
+  let rows=0;for(let r=0;r<R;r++){const ref=[];let mn=255,mc=255,nw=0;
+    for(let f=lo;f<N&&T[f]<=tc+0.45;f++){const p=((f&1023)*R+r)*K*4+k*4,ch=sm.ch[f>>10],x=ch[p],c=ch[p+1];if(Math.abs(T[f]-tc)<=W){nw++;if(x<mn)mn=x;if(c<mc)mc=c}else if(c>=140)ref.push(x)}
+    if(ref.length<4||!nw)continue;ref.sort((p,q)=>p-q);const med=ref[ref.length>>1];if(!(med>0)||mn/med<(window.FLICK_Q||0.99)||mc<200)return false;rows++}
+  return rows?true:null}
+/* …in den nahen Lesezeilen UND in der fernen Bahn (dort kommt dieselbe Stelle des Balkens um den Vorlauf farLead früher vorbei). tl = Bahn-Zeit (wie SCAN.lane). */
+function laneFlat(k,tl){if(seamFlat(SCAN.sm,k,tl-(SCAN.seamOff||0))!==true)return false;
+  if(SCAN.smF&&window.FLICK_FAR!==false){const dF=farLead();if(dF!=null&&seamFlat(SCAN.smF,k,tl-dF)===false)return false}return true}
+/* v5.96: dieselbe Naht-Suche in der fernen Bahn (zwei Zeilen weit oben; Mitschrift SCAN.smF). Dort ist der Balken noch ungestört – kein Tastenleuchten, keine Funken.
+   Noch nicht Teil der Erkennung: dient der Messung, wie gut ferne Nähte die nahen bestätigen (tools/bench). */
+function seamFindFar(){const sm=SCAN.smF;if(!sm)return [];const keep=[SCAN.sm,SCAN.seamRd,SCAN.seamRise,SCAN.seamLab];SCAN.sm=sm;let S=[];
+  try{S=seamFind()}finally{SCAN.farRd=SCAN.seamRd;SCAN.farRise=SCAN.seamRise;SCAN.farLab=SCAN.seamLab;SCAN.sm=keep[0];SCAN.seamRd=keep[1];SCAN.seamRise=keep[2];SCAN.seamLab=keep[3]}return S}
 /* stärkster Weiß-Anteil (Schrift) in der Bahn einer Taste zwischen zwei Zeitpunkten, über alle Lesezeilen (0…255); ohne Mitschrift 255 = „unbekannt, lieber nicht“ */
 function seamWhite(k,t0,t1){const sm=SCAN.sm;if(!sm||k==null||k>=sm.K)return 255;const T=sm.t;let lo=0,hi=sm.n;while(lo<hi){const m=(lo+hi)>>1;if(T[m]<t0-0.05)lo=m+1;else hi=m}
   let g=0;for(let f=lo;f<sm.n&&T[f]<=t1+0.05;f++){const ch=sm.ch[f>>10],b=(f&1023)*sm.R*sm.K*4;for(let r=0;r<sm.R;r++){const v=ch[b+(r*sm.K+k)*4+2];if(v>g)g=v}}return g}
@@ -6318,7 +6341,7 @@ function finishCore(raw,preview){
     SCAN.dK=d===null?null:[estBD(ev.filter(e=>!SCAN.keys[kIdx.get(e.m)].black),kIdx),estBD(ev.filter(e=>SCAN.keys[kIdx.get(e.m)].black),kIdx)];const dk=e=>{const v=SCAN.dK&&SCAN.dK[SCAN.keys[kIdx.get(e.m)].black?1:0];return v!=null?v:d};
     if(!preview&&window.SEAM2!==false){try{seamApply()}catch(e){SCAN.seamErr=String(e)}} /* v5.68: Nähte erst NACH der Messung des Balken-Verzugs eintragen (sie sollen ihn nicht verschieben) */
     // a held note that only flickered (sparkles, labels, fading glow): same key, short gap and no new bar arrived → one long note
-    {const byKey=new Map();for(const e of ev){if(!byKey.has(e.m))byKey.set(e.m,[]);byKey.get(e.m).push(e)}const out=[];
+    {const byKey=new Map();for(const e of ev){if(!byKey.has(e.m))byKey.set(e.m,[]);byKey.get(e.m).push(e)}const out=[];if(!preview)SCAN.dbgFlick=0;
       for(const [m,list] of byKey){list.sort((a,b)=>a.start-b.start);const ons=SCAN.lane[kIdx.get(m)].ons,offs=SCAN.lane[kIdx.get(m)].offs;let cur=null;
         for(const e of list){if(cur){const gap=e.start-cur.end,newBar=d!==null&&ons.some((o,i)=>Math.abs(o+dk(e)-e.start)<0.12&&!(offs[i]!=null&&offs[i]-o<0.045)); /* v5.43: a one-frame bar piece (the rim at the top of a pill) is no new bar */
             /* v5.58 (Felix 26.11., „Sing“: das Bb wird oft als langer Ton erkannt): bis 0,25 s Lücke nur verbinden, wenn der Balken dieses Tons die Lücke wirklich überdeckt
@@ -6327,7 +6350,15 @@ function finishCore(raw,preview){
             const held=d!==null&&ons.some((o,i)=>Math.abs(o+dk(cur)-cur.start)<0.15&&(offs[i]==null||offs[i]+dk(cur)>=e.start-0.05)&&!(offs[i]!=null&&offs[i]-o<0.045));
             /* v5.58b: und nur Lücken unter 0,035 s (≈ 1 Bild) – auch unter einem durchgehenden Balken ist eine Taste, die 2+ Bilder lang aus war, losgelassen
                (Videos mit lückenlos aneinanderstoßenden Balken bei Tonwiederholungen). Kanal-MIDI-Test 21 Videos: F1@100 Mittel 0,9423 → 0,9472 (V7dy +6,4, L_uwuf +2,3, 8MmO +1,0; Kg8z −0,08). */
-            if(gap<=(held?0.25:0.1)&&gap<0.035&&!newBar&&!e.clean){cur.end=Math.max(cur.end,e.end);if(cur.cp&&e.cp)cur.cp=cur.cp.concat(e.cp);continue}out.push(cur)}cur={...e}}if(cur)out.push(cur)}
+            /* v5.96 Doppelspur-Flackern (Where We Started: 44 Töne zerschnitten, You: 20): spielen zwei Spuren der MIDI-Datei dieselbe Taste gleichzeitig, liegen ihre Balken
+               übereinander. Endet der kürzere, geht die Taste für EIN Videobild aus und sofort wieder an – der längere Ton klingt weiter. Am Balken ändert sich dabei gar nichts.
+               Ein echter Neuanschlag hinterlässt dagegen eine Spur im Balken (Fuge, runde Ecken: die Helligkeit quer über den Balken sinkt in mindestens einer Lesezeile).
+               Also: Lücke < 0,08 s, der Balken läuft durch (kein Balkenanfang, keine Naht), und in KEINER Lesezeile – nah wie fern – ist um diesen Moment auch nur 1 % Einbruch
+               zu sehen → ein Ton. Nur in Videos, die überhaupt Nähte zeigen (≥ 10 gefundene; bei nahtlos gezeichneten Balken ist die Taste der einzige Zeuge).
+               Gemessen (Kanal-MIDI): 29 Handy-Aufnahmen 551 → 509 Fehler (Where We Started 75 → 52, You 47 → 33, Memories/MK 16 → 12; Memories/CP 24 → 26),
+               28 Emulator-Aufnahmen 1072 → 1018 (Where We Started 75 → 45, You 48 → 34), dort kein Video schlechter. */
+            const flick=window.FLICK_FLAT!==false&&!preview&&d!==null&&gap<0.08&&!newBar&&(SCAN.seams||[]).length>=10&&ons.some((o,i)=>o+dk(e)<e.start-0.1&&(offs[i]==null||offs[i]+dk(e)>e.start+0.1))&&laneFlat(kIdx.get(m),e.start-dk(e));
+            if((gap<=(held?0.25:0.1)&&gap<0.035&&!newBar&&!e.clean)||flick){if(flick)SCAN.dbgFlick=(SCAN.dbgFlick||0)+1;cur.end=Math.max(cur.end,e.end);if(cur.cp&&e.cp)cur.cp=cur.cp.concat(e.cp);continue}out.push(cur)}cur={...e}}if(cur)out.push(cur)}
       ev=out.sort((a,b)=>a.start-b.start)}
     /* v5.77 Lichtschein vor und nach dem Ton (Videos mit Leuchteffekt, Lh8A „River Flows In You“: über 20 echte schwarze Töne verworfen). Der herabfallende Balken – oder der Ton
        auf der Nachbartaste – hellt eine Taste schon 0,2–0,4 s vorher schwach auf und lässt sie danach nachleuchten. Die Taste gilt die ganze Zeit als gedrückt: der Ton begann
