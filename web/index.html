@@ -6744,12 +6744,20 @@ async function diagBuild(extra){
   diagReset();DIAG.on=false;DIAG.meta=null;return {buf,meta}}
 async function diagSave(extra){if(!(S.diagConv||ghTok())||!NAT.ok||!DIAG.meta)return;
   const {buf,meta}=await diagBuild(extra);
-  const b64=b64FromBuf(buf);
-  if(ghTok()){const up=await ghUpload(`diag/${new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)}_${meta.videoId||'video'}_${meta.reason||'x'}.ktd.gz`,b64,`Diagnose ${meta.videoId||''} (${meta.reason||''}, ${meta.notes?meta.notes.length:'?'} Noten)`);
+  let b64v=null;const B64=()=>b64v||(b64v=b64FromBuf(buf)); // erst bei Bedarf (spart bei großen Dateien Speicher)
+  /* v5.93: GitHub nimmt über die Inhalts-Schnittstelle nur Dateien bis ~50 MB an (Fehler 422 bei 88 MB: lange Songs mit 9 Lesezeilen). Große Diagnosen gehen deshalb
+     in Teilen hoch (…ktd.gz.part1of3 usw., je ≤ 18 MB; zusammengesetzt = dieselbe Datei). */
+  const dName=`diag/${new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)}_${meta.videoId||'video'}_${meta.reason||'x'}.ktd.gz`,dMsg=`Diagnose ${meta.videoId||''} (${meta.reason||''}, ${meta.notes?meta.notes.length:'?'} Noten)`;
+  if(ghTok()&&buf.byteLength>30e6&&window.DIAG_PARTS!==false){const P=18e6,N=Math.ceil(buf.byteLength/P);let ok=true,err='';
+    for(let i=0;i<N;i++){const r=await ghUpload(`${dName}.part${i+1}of${N}`,b64FromBuf(buf.slice(i*P,Math.min(buf.byteLength,(i+1)*P))),`${dMsg} – Teil ${i+1}/${N}`);if(!r.ok){ok=false;err=r.err;break}}
+    if(ok){if(S.diagConv){S.diagConv=false;saveS()}toast('Diagnose an Claude gesendet',3000);return}
+    try{if(RQ){RQ.diagErr=err+' ('+Math.round(buf.byteLength/1e6)+' MB, in Teilen)';rqStatus('läuft')}}catch(e){}
+    if(!S.diagConv){toast('Diagnose konnte nicht hochgeladen werden: '+err,5000);return}}
+  else if(ghTok()){const up=await ghUpload(dName,B64(),dMsg);
     if(up.ok){if(S.diagConv){S.diagConv=false;saveS()}toast('Diagnose an Claude gesendet',3000);return}
-    try{if(RQ){RQ.diagErr=up.err+' ('+Math.round(b64.length/1e6)+' MB)';rqStatus('läuft')}}catch(e){} // Fehler auch ins Status-Archiv, damit er nicht nur kurz auf dem Handy steht
+    try{if(RQ){RQ.diagErr=up.err+' ('+Math.round(B64().length/1e6)+' MB)';rqStatus('läuft')}}catch(e){} // Fehler auch ins Status-Archiv, damit er nicht nur kurz auf dem Handy steht
     if(!S.diagConv){toast('Diagnose konnte nicht hochgeladen werden: '+up.err,5000);return}}
-  const r=await nat('save',{name:`klavier-diagnose-${dayKey()}.txt`,data:'KTDIAG1\n'+b64},'saved');
+  const r=await nat('save',{name:`klavier-diagnose-${dayKey()}.txt`,data:'KTDIAG1\n'+B64()},'saved');
   if(r&&r.ok){S.diagConv=false;saveS()} // only once – the recording costs memory
   toast(r&&r.ok?'Diagnose gespeichert – schick die Datei an Claude':'Diagnose nicht gespeichert',5000)}
 /* --- Links automatisch abholen: nur wenn in den Einstellungen eingeschaltet; Quelle ist ausschließlich queue/pending.txt im eigenen privaten Archiv (nur YouTube-Links werden gelesen) --- */
