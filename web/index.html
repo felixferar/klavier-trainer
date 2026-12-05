@@ -656,7 +656,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.96</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.97</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -5682,7 +5682,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.96 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 5.97 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -6672,6 +6672,41 @@ function finishCore(raw,preview){
           if(seamCover(k,ln.ons[j]+0.015,Math.min(ln.offs[j]==null?1e9:ln.offs[j],ln.ons[j]+0.25)-0.015)<(window.SNAP_COV||0.8))continue;best=x}
         if(best==null)continue;if(best<L0[i-1].start+0.05)continue;if(L0[i-1].end>best)L0[i-1].end=best;e.start=best;nS++}}
     SCAN.dbgSnap=nS;ev.sort((a,b)=>a.start-b.start)}
+  /* v5.97 Ton ohne Balken. Seit es die ferne Bahn gibt, wird jeder Balken zweimal gesehen: weit oben (ferne Bahn) und kurz vor den Tasten. Leuchtet eine Taste ≥ 0,4 s lang,
+     ohne dass ihr Balken an einer der beiden Stellen vorbeikam, ist das kein Ton, sondern ein Bild über der Tastatur (Vorschaubild einer Endkarte mit eigener kleiner Tastatur:
+     We’ll Meet Again – ein 7-Sekunden-Ton am Schluss; See You Again – 3,7 s). Kurze Töne bleiben (ihre Balken werden in der Bahn öfter verpasst: Rogue 29 echte Töne),
+     ebenso alles vor dem ersten möglichen Fund der fernen Bahn. Gemessen an 28 Emulator-Aufnahmen: kein echter Ton ≥ 0,4 s ohne Balken. */
+  if(!preview&&SCAN.lane&&SCAN.far&&SCAN.barDelay!=null&&window.NO_BAR!==false){const dF=farLead();
+    if(dF!=null){const kI=new Map(SCAN.keys.map((k,i)=>[k.m,i])),t0=(SCAN.okT||0)+dF+0.5;let nD=0;
+      const sup=(L,dd,s,e,tol)=>{if(!L)return false;for(let i=0;i<L.ons.length;i++){if(L.offs[i]!=null&&L.offs[i]-L.ons[i]<0.045)continue;const a=L.ons[i]+dd,b=(L.offs[i]==null?1e9:L.offs[i])+dd;if(Math.abs(a-s)<=tol||Math.min(b,e)-Math.max(a,s)>=0.5*Math.min(b-a,e-s))return true}return false};
+      ev=ev.filter(e=>{if(e.end-e.start<(window.NO_BAR_MIN||0.4)||e.start<t0||e.far||e.fromBar)return true;const k=kI.get(e.m);if(k==null)return true;const de=SCAN.dK&&SCAN.dK[SCAN.keys[k].black?1:0],dd=de!=null?de:SCAN.barDelay;
+        if(sup(SCAN.lane[k],dd,e.start,e.end,0.15)||sup(SCAN.far[k],dd+dF,e.start,e.end,0.2))return true;nD++;return false});SCAN.dbgNoBar=nD}}
+  /* v5.97 Endkarte über den Tasten (letzte 21 s – länger darf ein YouTube-Abspann nicht sein). Das Vorschaubild färbt Tasten für Sekunden „gedrückt“ und liegt oft auch über
+     den normalen Lesezeilen; echte Töne darunter verschwinden in einem einzigen langen Ton (See You Again: A#1 3,7 s statt drei Anschläge). Die ferne Bahn weit oben sieht
+     die Balken noch. Regel: ein Ton ≥ 0,6 s im Endbereich, unter dem die ferne Bahn zu mehr als der Hälfte (und ≥ 0,4 s) KEINEN Balken zeigt, wird durch die fernen Balken
+     ersetzt, die in seine Zeit fallen (keine → nur was die nahe Bahn als Balken zeigt, ≥ 0,15 s; deckt die nahe Bahn ≥ 80 %, bleibt der Ton). Nur für Tasten, bei denen ferne
+     Bahn und Töne im restlichen Song zusammenpassen (≥ 90 % in beide Richtungen; bei Tasten mit < 4 Tönen muss die Hälfte aller Tasten ≥ 97 % erreichen).
+     Töne aus fernen Balken ERGÄNZEN wäre falsch: Vorschaubilder zeigen oft selbst Balken (Melody: 40 erfundene Töne in der Nachrechnung).
+     Nachgerechnet an 28 Emulator-Aufnahmen: 10 Töne ersetzt, Fehler im Endbereich 104 → 92, kein Video schlechter. */
+  if(!preview&&SCAN.lane&&SCAN.far&&SCAN.barDelay!=null&&window.END_FAR!==false&&ev.length>20){const dF=farLead();
+    if(dF!=null){const K=SCAN.keys,kI=new Map(K.map((k,i)=>[k.m,i])),dOf=k=>{const de=SCAN.dK&&SCAN.dK[K[k].black?1:0];return de!=null?de:SCAN.barDelay},
+        tEnd=Math.max(SCAN.lastF!=null?SCAN.lastF-SCAN.start:0,...ev.map(e=>e.end)),t0=tEnd-21,byM=new Map();
+      for(const e of ev){if(!byM.has(e.m))byM.set(e.m,[]);byM.get(e.m).push(e)}
+      const bars=(L,dd,min)=>{const o=[];if(L)for(let i=0;i<L.ons.length;i++){const a=L.ons[i]+dd,b=(L.offs[i]==null?1e9:L.offs[i])+dd;if(b-a>=min)o.push([a,b])}return o},
+        cov=(iv,s,e)=>{let c=0,last=s;for(const [a,b] of iv){const x=Math.max(a,last),y=Math.min(b,e);if(y>x){c+=y-x;last=y}}return c},
+        far=new Map(),tr=new Map();
+      for(const [m,l] of byM){const k=kI.get(m);if(k==null)continue;const f=bars(SCAN.far[k],dOf(k)+dF,0.09);far.set(m,f);
+        const ns=l.filter(e=>e.end<t0),fs=f.filter(x=>x[1]<t0);if(ns.length<4)continue;
+        tr.set(m,Math.min(ns.filter(e=>fs.some(x=>Math.abs(x[0]-e.start)<=0.2)).length/ns.length,fs.filter(x=>ns.some(e=>Math.abs(x[0]-e.start)<=0.2||(e.start<x[0]&&e.end>x[0]))).length/Math.max(1,fs.length)))}
+      const tv=[...tr.values()].sort((a,b)=>a-b),glob=tv.length?tv[tv.length>>1]:0,out=[];let nR=0;
+      for(const e of ev){const k=kI.get(e.m),d=e.end-e.start,t=tr.get(e.m);
+        if(k==null||e.end<t0||d<0.6||e.far||!(t!=null?t>=0.9:glob>=0.97)){out.push(e);continue}
+        const f=far.get(e.m)||[],cf=cov(f,e.start,e.end);if(!(d-cf>=0.4&&cf<0.5*d)){out.push(e);continue}
+        let segs=f.filter(x=>Math.min(x[1],e.end)-Math.max(x[0],e.start)>=0.09).map(x=>[Math.max(x[0],e.start-0.05),Math.min(x[1],e.end+0.3)]);
+        if(!segs.length){const nb=bars(SCAN.lane[k],dOf(k),0);if(cov(nb,e.start,e.end)>=0.8*d){out.push(e);continue}
+          segs=nb.map(x=>[Math.max(x[0],e.start),Math.min(x[1],e.end)]).filter(x=>x[1]-x[0]>=0.15)}
+        nR++;for(const x of segs)out.push({...e,start:x[0],end:x[1],fromBar:true})}
+      if(nR){SCAN.dbgEndFar=nR;ev=out.sort((a,b)=>a.start-b.start)}}}
   // intro: the first note starts after 1 s
   const off=ev.length?Math.max(0,Math.min(...ev.map(e=>e.start))-1):0;SCAN.firstNote=SCAN.start+off+1;
   if(!preview)SCAN.dbgH=ev.map(e=>[e.m,+(e.start-off).toFixed(3),e.hue==null?null:Math.round(e.hue),+(e.ch||0).toFixed(3),+(e.sa||0).toFixed(3),handOf(e)]);
