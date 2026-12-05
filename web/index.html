@@ -656,7 +656,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.97</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 5.98</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -4409,7 +4409,12 @@ function ytPlaylistIds(listId){return new Promise(res=>{let done=false,p,d;const
 function parseLinks(txt){const out=[];for(const raw of txt.split(/[\s,;]+/)){const u=raw.trim();if(!u)continue;const pl=(u.match(/[?&]list=([A-Za-z0-9_-]{10,})/)||[])[1],v=/playlist\?/.test(u)?null:ytId(u);
     if(v)out.push({id:v,start:ytIdStart(u)});else if(pl)out.push({list:pl})}return out}
 function qClearInput(){try{$('#ytMulti').value='';save('kt_lastq','')}catch(e){}}
-async function qStart(txt,opt){if(Q.on)return;if(navigator.onLine===false){closeSheets();showConvError(OFFLINE_MSG,'Kein Internet');return}Q.force=!!(opt&&opt.force);if(!NAT.ok){toast('Für die Umwandlung brauchst du die neue App-Version (Einstellungen → App aktualisieren).',5000);return}
+/* v5.98 Lesetempo (Versuch): Zeile „#tempo 0,5“ in queue/pending.txt lässt das Video beim Lesen langsamer laufen (0,25 / 0,5 / 0,75). Das Handy nimmt weiter ~43 Bilder/s auf –
+   bei halbem Tempo also doppelt so viele Bilder je Videosekunde: dünne Fugen zwischen zwei Balken, das Ein-Bild-Erlöschen der Taste und schnelle Tonwiederholungen werden
+   sicherer getroffen, Verzögerungen wiegen halb so schwer. Die Umwandlung dauert entsprechend länger. Ohne die Zeile bleibt alles beim normalen Tempo. */
+const rqTempo=txt=>{const m=String(txt||'').match(/^\s*#\s*tempo\s+([\d.,]+)/mi),r=m?parseFloat(m[1].replace(',','.')):NaN;return [0.25,0.5,0.75].includes(r)?r:null};
+const scanRate=()=>Q.on&&Q.rate?Q.rate:1;
+async function qStart(txt,opt){if(Q.on)return;if(navigator.onLine===false){closeSheets();showConvError(OFFLINE_MSG,'Kein Internet');return}Q.force=!!(opt&&opt.force);Q.rate=opt&&[0.25,0.5,0.75].includes(opt.rate)?opt.rate:null;if(!NAT.ok){toast('Für die Umwandlung brauchst du die neue App-Version (Einstellungen → App aktualisieren).',5000);return}
   const raw=parseLinks(txt);if(!raw.length){toast('Keine YouTube-Links gefunden');return}
   toast('Warteschlange wird vorbereitet …',2500);const list=[];let plBad=0;
   for(const r of raw){if(r.id)list.push(r);else{const ids=await ytPlaylistIds(r.list);if(!ids.length)plBad++;for(const id of ids.slice(0,50))list.push({id,start:0})}}
@@ -5682,7 +5687,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 5.97 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 5.98 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -6817,7 +6822,7 @@ async function scanRun(live){
     searchStills:(scanFrames||[]).slice(-16).map(f=>({t:f.t,t0:f.t0,img:imgJpeg(f,0.6)}))});
   if(prep){const t0=performance.now(); // until the keyboard looks normal (≥ ~1.2 s, lets the resting colours settle); at most 7 s
     while(ytAuto&&SCAN.on&&performance.now()-t0<7000&&(SCAN.okT==null||SCAN.frames<30))await sleep(100);
-    try{ytp.setPlaybackRate(1)}catch(e){}ytRate=1;SCAN.vtMap=[];if(!ytAuto||!SCAN.on)return;convProgress(null,'Noten werden gelesen …')}
+    {const sr=scanRate();try{ytp.setPlaybackRate(sr)}catch(e){}ytRate=sr}SCAN.vtMap=[];if(!ytAuto||!SCAN.on)return;convProgress(null,'Noten werden gelesen …')}
   let dur=0;try{dur=ytp.getDuration()-SCAN.start}catch(e){}const p0=SCAN.p0!=null?SCAN.p0:SCAN.start,full=dur+SCAN.start-p0;
   SCAN.timer=setInterval(()=>{const p=full>0?Math.min(100,Math.round((SCAN.lastVt+SCAN.start-p0)/full*100)):null;if(ytAuto){convProgress(p==null?null:Math.min(99,p),`${fmt(Math.max(0,SCAN.lastVt))}${dur>0?' / '+fmt(dur):''} · ${scanCountTxt()}`);if(full>0)convEta(Math.max(0,full-(SCAN.lastVt+SCAN.start-p0))/(ytRate||1))}$('#scanTxt').textContent=`Erkenne Noten … ${p!=null?p+' % · ':''}${fmt(Math.max(0,SCAN.lastVt))}${dur>0?' / '+fmt(dur):''} · ${scanCountTxt()}`;
     try{if(ytp.getPlayerState()===0)scanStop()}catch(e){}
@@ -6933,7 +6938,7 @@ const rqForMe=txt=>{const m=String(txt||'').match(/^\s*#\s*(?:geraet|gerät|devi
 const devName=()=>{const m=navigator.userAgent.match(/Android [^;]*; ([^;)]+?)(?: Build|[;)])/);return m?m[1].trim():'?'};
 function rqSong(id,r){if(!RQ)return;RQ.res.push((r.ok?'OK ':'FEHLER ')+id+' – '+String(r.info||'').replace(/\s+/g,' ').slice(0,160));rqStatus('läuft')}
 async function rqStatus(ph){if(!RQ)return;const done=RQ.res.filter(x=>x.startsWith('OK')).length,bad=RQ.res.length-done;
-  await rqPut('queue/status.txt',`${new Date().toISOString()} · ${RQ.ver} · ${ph} · Start ${RQ.t0}${RQ.force?' · neu umwandeln':''} · Gerät ${devName()}\nSongs: ${RQ.res.length} von ${RQ.n} verarbeitet (${done} ok, ${bad} Fehler) · ${LIB.length} Songs in der Bibliothek\n`+RQ.res.join('\n')+(RQ.diagErr?'\nDIAGNOSE-UPLOAD FEHLER: '+RQ.diagErr:''),'Status: '+ph)}
+  await rqPut('queue/status.txt',`${new Date().toISOString()} · ${RQ.ver} · ${ph} · Start ${RQ.t0}${RQ.force?' · neu umwandeln':''}${RQ.rate?' · Lesetempo '+String(RQ.rate).replace('.',',')+'×':''} · Gerät ${devName()}\nSongs: ${RQ.res.length} von ${RQ.n} verarbeitet (${done} ok, ${bad} Fehler) · ${LIB.length} Songs in der Bibliothek\n`+RQ.res.join('\n')+(RQ.diagErr?'\nDIAGNOSE-UPLOAD FEHLER: '+RQ.diagErr:''),'Status: '+ph)}
 async function rqPoll(){
   if(rqBusy||!S.remoteQ||!ghTok()||!NAT.ok||convBusy()||document.visibilityState!=='visible'||Date.now()-rqTouch<120000)return;
   rqBusy=true;
@@ -6943,9 +6948,9 @@ async function rqPoll(){
     save('kt_rq_sha',r.j.sha); // vor dem Start gemerkt: bei Absturz wird nicht endlos neu gestartet (neue Links = Datei ändern)
     if(!n||!rqForMe(txt))return;
     const ver=($('#verTxt').textContent||'').split('·')[0].trim();
-    const force=/^\s*#(neu|force)\b/mi.test(txt);RQ={ver,n,force,res:[],t0:new Date().toISOString()};
+    const force=/^\s*#(neu|force)\b/mi.test(txt),rate=rqTempo(txt);RQ={ver,n,force,rate,res:[],t0:new Date().toISOString()};
     await rqStatus('gestartet');
-    await qStart(txt,{force});
+    await qStart(txt,{force,rate});
     await rqStatus('beendet')
   }catch(e){}finally{rqBusy=false}}
 setInterval(()=>{if(S.remoteQ&&document.visibilityState==='visible')keepAwake(true);rqPoll()},60000);
