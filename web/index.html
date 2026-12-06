@@ -657,7 +657,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.00</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.01</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -5692,7 +5692,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 6.00 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.01 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -6589,7 +6589,21 @@ function finishCore(raw,preview){
         /* …aber nur an Tasten, deren Bahn sonst nachweislich gefüllt ist (mindestens 3 Töne dieser Taste mit gefüllter Bahn-Mitte) – sonst misst die Bahn dort nichts */
         const covOk=new Map();for(const e of ev)if(e.cov!=null&&e.cov>=0.5)covOk.set(e.m,(covOk.get(e.m)||0)+1);
         const gl4=e=>window.GLOW4!==false&&(e.veto===true||(window.GLOW4_EMPTY!==false&&!e.bar&&e.cov!=null&&e.cov<0.15&&(covOk.get(e.m)||0)>=3))&&ev.some(f=>f!==e&&Math.abs(f.m-e.m)===1&&isWhitePC(f.m%12)&&f.bar&&Math.abs(e.start-f.start)<=0.06&&Math.abs(e.end-f.end)<=0.08);
-        const gone=new Set(ev.filter(e=>gl(e)||(window.GLOW2!==false&&gl2(e))||gl3(e)||gl4(e)));SCAN.dbgGlow=gone.size;if(gone.size)ev=ev.filter(e=>!gone.has(e))}
+        /* v6.01 drei Lücken dieser Regeln (Symphony bei halbem Tempo: 27 Leucht-Geister blieben):
+           (a) Bahn nachweislich leer (unter 15 % gefüllt, Taste sonst mit gefüllter Bahn bekannt), der Ton liegt ganz in einem Ton mit Balken 1–2 Halbtöne daneben
+               (gleiche Farbe) und leuchtet schwächer als 0,85 des Üblichen – der Schein kommt von ZWEI Tasten weiter, deshalb passen Anfang und Ende nicht genau.
+           (b) Bahn praktisch leer (unter 7 %) an einer Taste, die sonst kaum gespielt wird (keine 3 Töne mit gefüllter Bahn) – wenn die Messung im Video insgesamt
+               trägt (≥ 30 schwarze Töne mit gefüllter Bahn), genügt das zusammen mit „genau so lang wie die weiße Nachbartaste“.
+           (c) sehr schwach (unter 0,45 des Üblichen) und ganz in einem kräftigen Ton gleicher Farbe im Umkreis von 3 Halbtönen – auch wenn die Bahn gefüllt aussieht
+               (der Balken der Nachbartaste streift sie). Schalter: window.GLOW5=false. */
+        let covAll=0;for(const v of covOk.values())covAll+=v;
+        const encl=(e,f,r)=>f!==e&&Math.abs(f.m-e.m)<=r&&f.bar&&f.ch>0&&f.hue!=null&&hueDist(e.hue,f.hue)<30&&f.start<=e.start+0.06&&f.end>=e.end-0.08;
+        const gl5=e=>{if(window.GLOW5===false||isWhitePC(e.m%12)||!(e.ch>0)||e.hue==null)return false;const rb=ref(1,e.hue);if(!rb)return false;const q=e.ch/rb;
+          if(window.GLOW5A!==false&&!e.bar&&e.cov!=null&&e.cov<0.15&&(covOk.get(e.m)||0)>=3&&q<0.85&&ev.some(f=>encl(e,f,2)))return true;
+          if(window.GLOW5B!==false&&!e.bar&&e.cov!=null&&e.cov<0.07&&(covOk.get(e.m)||0)<3&&covAll>=30&&ev.some(f=>f!==e&&Math.abs(f.m-e.m)===1&&isWhitePC(f.m%12)&&f.bar&&Math.abs(e.start-f.start)<=0.06&&Math.abs(e.end-f.end)<=0.08))return true;
+          if(window.GLOW5C!==false&&q<0.45&&ev.some(f=>{if(!encl(e,f,3))return false;const rf=ref(!isWhitePC(f.m%12),f.hue);return !!rf&&f.ch/rf>=0.8}))return true;
+          return false};
+        const gone=new Set(ev.filter(e=>gl(e)||(window.GLOW2!==false&&gl2(e))||gl3(e)||gl4(e)||gl5(e)));SCAN.dbgGlow=gone.size;if(gone.size)ev=ev.filter(e=>!gone.has(e))}
   /* v5.76: Tonwiederholung, deren zweiter Anschlag an der Taste nicht zu sehen war. Bei schnellen Wiederholungen (Sechzehntel, 0,12 s) ist die Taste zwischen zwei Anschlägen
      ein Bild lang aus und dann nur ein Bild lang an – ein Ein-Bild-Ton zählt nicht. Der Balken zeigt es aber: der Balken dieses Tons endet an einer Naht, direkt dahinter
      kommt ein neuer Balken derselben Taste (≥ 0,06 s), und die Taste zeigt in dessen Mitte nichts. Der erste Ton ist erkannt → der zweite kommt aus dem Balken (gleiche Hand).

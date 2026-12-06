@@ -50,7 +50,7 @@ async def main():
          'neuer Tag, erster Lauf unsauber → Kalt-Test nicht sauber, kein lila Stern': t(lambda: r['r5']['cold']['clean'] == 0 and r['r5']['master'] == 0 and 'Kalt-Test heute: noch nicht sauber' in r['r5']['sub']),
          'danach sauber am selben Tag → +10 %, aber kein lila Stern': t(lambda: r['r6']['ts'] == 9 and r['r6']['master'] == 0),
          'Übersicht: Kalt-Test „noch nicht sauber“, mit Stern „Sitzt wirklich“ + lila Punkt im Pfad': t(lambda: 'noch nicht sauber' in r['sum'] and 'Sitzt wirklich' in r['sum2'] and r['node']),
-         'Version 6.00': t(lambda: r['ver'].startswith('Version 6.00')),
+         'Version 6.01': t(lambda: r['ver'].startswith('Version 6.01')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
     print('errs', errs); sys.exit(0 if all(c.values()) else 1)
