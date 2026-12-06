@@ -657,7 +657,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.04</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.05</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -5828,7 +5828,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 6.04 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.05 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -6074,8 +6074,11 @@ function scanFrame(msg){
   if(!SCAN.on||!SCAN.keys)return;
   const raw=atob(msg.d),w=msg.w,n=msg.n;const px=(r,x)=>{const i=(r*w+x)*3;return [raw.charCodeAt(i),raw.charCodeAt(i+1),raw.charCodeAt(i+2)]};
   let vt=0,st=-2;try{st=ytp.getPlayerState?ytp.getPlayerState():-2;vt=ytp.getCurrentTime()}catch(e){}
-  if(SCAN.natArgs&&!SCAN.slow){const d=performance.now()-msg.t;if(SCAN.lagMin==null||d<SCAN.lagMin)SCAN.lagMin=d; /* clocks differ by a constant: d−min = how late this frame is processed */
-    if(d-SCAN.lagMin>250){if(++SCAN.lagN>=10){SCAN.slow=true;try{Promise.resolve(nat('scanStart',{...SCAN.natArgs,interval:40},'scanStarted')).catch(()=>{})}catch(e){}}}else SCAN.lagN=0}
+  if(SCAN.natArgs&&!SCAN.slow){const now=performance.now(),d=now-msg.t;if(SCAN.lagMin==null||d<SCAN.lagMin)SCAN.lagMin=d; /* clocks differ by a constant: d−min = how late this frame is processed */
+    /* v6.03 (Handy-Messung 06.12., halbes Tempo): Bei Liedern mit vielen Tönen schaltete das Handy im letzten Viertel auf die langsame Abtastung (40 statt 22 ms) – und blieb dort.
+       Auslöser war kein zu langsames Gerät, sondern EINE Rechenpause von einer halben Sekunde (die Vorschau der Notenzahl): danach kommen zehn Bilder verspätet an, die
+       Schlange ist aber sofort wieder leer. Zurückgeschaltet wird deshalb nur noch, wenn der Rückstand 3 s lang anhält (≥ 10 Bilder in Folge UND ≥ 3 s). Schalter: window.LAG_MS. */
+    if(d-SCAN.lagMin>250){if(SCAN.lagT==null)SCAN.lagT=now;if(++SCAN.lagN>=10&&now-SCAN.lagT>=(window.LAG_MS!=null?+window.LAG_MS:3000)){SCAN.slow=true;try{Promise.resolve(nat('scanStart',{...SCAN.natArgs,interval:40},'scanStarted')).catch(()=>{})}catch(e){}}}else{SCAN.lagN=0;SCAN.lagT=null}}
   if(window.TB_OLD===true){ // bisheriger Weg (zum Vergleichen)
     if(st!==1&&st!==-2&&!SCAN.test){SCAN.vtMap.length=0;diagFrame(raw,msg.t,vt,st,NaN);return}
     SCAN.vtMap.push([msg.t,vt]);if(SCAN.vtMap.length>40)SCAN.vtMap.shift();
@@ -6096,11 +6099,16 @@ function scanQuality(){if(!SCAN.on||SCAN.fromFile||(SCAN.frames%50)!==0)return;l
 const SEAM_PTS=()=>{const f=window.SEAM_WIDE===false?0:+window.SEAM_WIDE>0?+window.SEAM_WIDE:1.4;return f?[-1,0,1,-f,f]:[-1,0,1]};
 function scanCore(px,w,n,f){const nAll=n;n=Math.min(n,7); /* v5.90: Zeilen ab Nr. 7 (laneFar) – v5.93: werden als „ferne Bahn“ mitgelesen (nur für verdeckte Lesezeilen) */
   if(f<SCAN.start-0.05)return;
+  /* v6.03: ein einzelnes ganz schwarzes Bild mitten im Lied (am Handy gemessen, „Can't Wait“ halbes Tempo: 1 von 16 881 Bildern, das nächste kam 6 ms später wieder normal) ist ein
+     Aussetzer der Bildaufnahme, kein Videobild – alle gehaltenen Tasten galten für diesen Moment als losgelassen, drei lange Töne wurden zerschnitten. Bis zu drei schwarze Bilder
+     in Folge werden deshalb übersprungen; bleibt es schwarz (Videoende, Abblende), wird ab dem vierten wieder normal gelesen. Schalter: window.BLACK_SKIP=false (alt) oder Anzahl. */
+  if(window.BLACK_SKIP!==false&&SCAN.rest&&n>=2){let blk=true;for(let r=0;r<2&&blk;r++)for(let i=1;i<24;i++){const c=px(r,Math.round(i*w/24));if(c[0]>6||c[1]>6||c[2]>6){blk=false;break}}
+    if(blk){SCAN.blkN=(SCAN.blkN||0)+1;if(SCAN.blkN<=(+window.BLACK_SKIP>0?+window.BLACK_SKIP:3)){SCAN.dbgBlack=(SCAN.dbgBlack||0)+1;return}}else SCAN.blkN=0}
   if(SCAN.lastF!=null&&f-SCAN.lastF>0.5&&SCAN.okT!=null)SCAN.hole=true;
   if(!SCAN.rest){SCAN.gapN=0;SCAN.gapD=0}else if(SCAN.lastF!=null&&f>SCAN.lastF){SCAN.gapN++;if(f-SCAN.lastF<0.016)SCAN.gapD++} /* v5.99: wie dicht liegen die Bilder in Videozeit? (halbes Lesetempo: ~11,5 ms statt ~23 ms) */
   if(SCAN.lastF==null||f>SCAN.lastF)SCAN.lastF=f;
   const tt=f-SCAN.start;SCAN.frames++;
-  const first=!SCAN.rest;if(first){SCAN.sm=null;SCAN.seams=null;SCAN.z1=null;SCAN.restOk=null;SCAN.dbgRecalNo=null;SCAN.dbgRecalYes=null;SCAN.paleF=0;SCAN.paleT=null;SCAN.rest=[];SCAN.stab=[];SCAN.state=[];SCAN.lane=SCAN.keys.map(()=>({on:false,cnt:0,ons:[],offs:[]}));SCAN.far=null;SCAN.smF=null}
+  const first=!SCAN.rest;if(first){SCAN.blkN=0;SCAN.dbgBlack=0;SCAN.sm=null;SCAN.seams=null;SCAN.z1=null;SCAN.restOk=null;SCAN.dbgRecalNo=null;SCAN.dbgRecalYes=null;SCAN.paleF=0;SCAN.paleT=null;SCAN.rest=[];SCAN.stab=[];SCAN.state=[];SCAN.lane=SCAN.keys.map(()=>({on:false,cnt:0,ons:[],offs:[]}));SCAN.far=null;SCAN.smF=null}
   /* v5.93: ferne Bahn (Zeile 7, weit oben): Balken je Taste mit Anfang/Ende, wie SCAN.lane – nur genutzt, wenn eine Endkarte die normalen Lesezeilen verdeckt */
   /* v5.96: …und beide fernen Zeilen (7 und 8, wenige Pixel auseinander) müssen den Balken zeigen – eine allein flackert an Balkenrändern (See You Again, nur aus der
      fernen Bahn gelesen: 110 erfundene und 47 verschmolzene Töne weniger). */
@@ -6386,10 +6394,36 @@ function seamFind(){const sm=SCAN.sm;if(!sm||sm.n<40)return [];
 /* v5.96: Ist der Balken der Taste k um den Zeitpunkt tc (Zeit der Mitschrift sm) herum völlig ungestört? Je Lesezeile: Helligkeit quer über den Balken in den Bildern ± 0,07 s,
    geteilt durch den Median der Balken-Bilder davor und danach (bis ± 0,45 s). true = in jeder Zeile ≥ 99 % und die Balkenmitte durchgehend farbig; false = irgendwo ein Einbruch;
    null = keine Zeile kann etwas sagen (zu wenige Balken-Bilder). */
-function seamFlat(sm,k,tc){if(!sm||k==null||k<0||k>=sm.K)return null;const T=sm.t,N=sm.n,R=sm.R,K=sm.K,W=0.07;let lo=0,hi=N;while(lo<hi){const m=(lo+hi)>>1;if(T[m]<tc-0.45)lo=m+1;else hi=m}
-  let rows=0;const FA=window.FLICK_ABS!=null?+window.FLICK_ABS:2,FQ=window.FLICK_Q||0.99,FU=window.FLICK_UP!==false;for(let r=0;r<R;r++){const ref=[];let mn=255,mx=0,mc=255,nw=0;
-    for(let f=lo;f<N&&T[f]<=tc+0.45;f++){const p=((f&1023)*R+r)*K*4+k*4,ch=sm.ch[f>>10],x=ch[p],c=ch[p+1];if(Math.abs(T[f]-tc)<=W){nw++;if(x<mn)mn=x;if(x>mx)mx=x;if(c<mc)mc=c}else if(c>=140)ref.push(x)}
-    if(ref.length<4||!nw)continue;ref.sort((p,q)=>p-q);const med=ref[ref.length>>1];if(!(med>0)||(mn/med<FQ&&med-mn>FA)||(FU&&mx/med>2-FQ&&mx-med>FA)||mc<200)return false;rows++}
+/* dicht gelesen (halbes Lesetempo): ein Bild alle ~11,5 ms Videozeit statt ~23 ms */
+const scanDense=()=>SCAN.gapN>50&&SCAN.gapD/SCAN.gapN>0.5;
+function seamFlat(sm,k,tc,tPre,W0){if(!sm||k==null||k<0||k>=sm.K)return null;const T=sm.t,N=sm.n,R=sm.R,K=sm.K,W=W0>0?W0:0.07;let lo=0,hi=N;while(lo<hi){const m=(lo+hi)>>1;if(T[m]<tc-0.45)lo=m+1;else hi=m}
+  let pl=-1;if(tPre!=null&&window.FLICK_STUCK!==false){let a=0,b=N;while(a<b){const m=(a+b)>>1;if(T[m]<tPre-0.2)a=m+1;else b=m}pl=a}
+  let rows=0,up=0;const FA=window.FLICK_ABS!=null?+window.FLICK_ABS:2,FQ=window.FLICK_Q||0.99,FU=window.FLICK_UP!==false,DN=scanDense(),TAIL=window.FLICK_TAIL===true||(window.FLICK_TAIL!==false&&DN),TR=+window.FLICK_TAILR>0?+window.FLICK_TAILR:0.04,TC=+window.FLICK_TAILC>0?+window.FLICK_TAILC:64,FR=window.FLICK_REF!=null?+window.FLICK_REF:(DN?1:0);
+  for(let r=0;r<R;r++){const ref=[],wx=[],wc=[],wt=[];
+    /* v6.03: Eine Lesezeile, die schon VOR dem Beginn dieses Balkens durchgehend „Balkenfarbe“ zeigte (0,2–0,1 s davor), hängt an etwas Festem – dem Vorschaubild einer
+       Endkarte, einem Logo – und sieht den Balken gar nicht: sie sagt nichts (Rogue, letzte 10 s: zwei von vier Zeilen zeigten unbewegt Farbe, echte Tonwiederholungen galten als Flackern).
+       „Vor dem Beginn“ = vor der ganzen Balken-Kette; und die Helligkeit muss dieselbe sein wie später im Balken (der Rand eines Nachbar-Balkens färbt die Bahn auch, aber anders hell). */
+    let pm=null;if(pl>=0){let n=0,c=0;const px=[];for(let f=pl;f<N&&T[f]<=tPre-0.1;f++){const q=((f&1023)*R+r)*K*4+k*4,ch=sm.ch[f>>10];n++;if(ch[q+1]>=200)c++;px.push(ch[q])}if(n>=2&&c===n){px.sort((p,q)=>p-q);pm=px[n>>1]}}
+    for(let f=lo;f<N&&T[f]<=tc+0.45;f++){const p=((f&1023)*R+r)*K*4+k*4,ch=sm.ch[f>>10],x=ch[p],c=ch[p+1];if(Math.abs(T[f]-tc)<=W){wx.push(x);wc.push(c);wt.push(T[f])}else if(c>=140)ref.push(x)}
+    let nw=wx.length;if(ref.length<4||!nw)continue;
+    if(pm!=null){const w=wx.slice().sort((p,q)=>p-q),mw=w[nw>>1];if(Math.abs(pm-mw)<=Math.max(3,0.03*mw))continue} /* gleiche Farbe UND gleiche Helligkeit wie ohne Balken → die Zeile sieht den Balken nicht */
+    /* v6.03: Endet der Balken kurz NACH dem fraglichen Moment (und kommt im Fenster nicht wieder), ist das kein Einbruch, sondern das Tonende: das Stück ab 40 ms vor dem Balkenende
+       (heller Rand, dann leer) zählt nicht mit. Reicht der Balken in dieser Zeile keine 40 ms über den Moment hinaus, sagt die Zeile nichts.
+       Gemessen am Handy („Can't Wait“, halbes Tempo): das Ende des unteren von zwei überlagerten Tönen lässt die Taste kurz blinken, 70 ms später endet der obere – der Rest galt
+       als neuer Ton, weil das Fenster (± 70 ms) über das Balkenende hinausreichte. */
+    if(TAIL){let last=nw-1;while(last>=0&&wc[last]<200)last--;let gone=last<nw-1;for(let i=last+2;gone&&i<nw;i++)if(wc[i]>=TC)gone=false; /* wirklich leer (nicht nur blasser: Schrift im Balken) – das erste Bild nach dem Ende darf noch halb farbig sein */
+      if(gone){if(last<0||wt[last]-TR<tc)continue;const te=wt[last]-TR;let m=0;while(m<nw&&wt[m]<=te)m++;nw=m;if(!nw)continue}}
+    let mn=255,mx=0,mc=255;for(let i=0;i<nw;i++){if(wx[i]<mn)mn=wx[i];if(wx[i]>mx)mx=wx[i];if(wc[i]<mc)mc=wc[i]}
+    ref.sort((p,q)=>p-q);let med=ref[ref.length>>1];
+    /* v6.03: Bezugswert ist (dicht gelesen) der Median im Fenster selbst, nicht mehr der Balken ± 0,45 s drumherum. Liegt dort ein zweiter, anders heller Balken
+       (zwei Spuren auf einer Taste: der hellere endete 0,15 s vorher), war der Bezug falsch, und ein völlig ruhiger Balken galt als „eingebrochen“. Eine Naht oder ein
+       neuer Balken liegt immer IM Fenster und fällt gegen dessen Median genauso auf. Schalter: window.FLICK_REF=0 (alt). */
+    if(FR===1||FR===2){const w=wx.slice(0,nw).sort((p,q)=>p-q),mw=w[w.length>>1];if(FR===1)med=mw;else if(Math.abs(mw-med)>0.08*med)med=mw}
+    if(!(med>0)||(mn/med<FQ&&med-mn>FA)||mc<200)return false;
+    /* v6.03: Ein ANSTIEG (hellerer Balken einer zweiten Spur beginnt) bleibt bestehen und ist deshalb in jeder Lesezeile zu sehen. Steigt nur EINE Zeile kurz an, ist das
+       ein Aufleuchten an der Tastenkante beim Anschlag (Where We Started: unterste Zeile + 3 % für ein Videobild) – kein neuer Balken. Schalter: window.FLICK_UP2=false (alt: jede Zeile zählt). */
+    if(FU&&mx/med>2-FQ&&mx-med>FA){if(window.FLICK_UP2===false||!DN)return false;up++}rows++}
+  if(up>=Math.min(2,rows)&&up>0)return false;
   return rows?true:null}
 /* v5.99: „ruhig“ heißt jetzt: weder Einbruch NOCH Anstieg um mehr als 1 % – und beides muss über dem Rauschen liegen (mehr als 2 Helligkeitsstufen).
    Anstieg: Beginnt über einem Balken ein hellerer Balken einer zweiten Spur, steigt die Helligkeit, statt zu sinken – das ist ein echter Anschlag und kein Flackern.
@@ -6397,8 +6431,10 @@ function seamFlat(sm,k,tc){if(!sm||k==null||k<0||k>=sm.K)return null;const T=sm.
    Gemessen: 29 Handy-Aufnahmen 483 → 473 (You 33 → 28, Where We Started 52 → 49; Test Piece 12 → 13), 28 Emulator-Aufnahmen 1005 → 993 (kein Video schlechter),
    halbes Tempo 8 Videos 186 → 183. Schalter: window.FLICK_UP=false, window.FLICK_ABS=0 (alt). */
 /* …in den nahen Lesezeilen UND in der fernen Bahn (dort kommt dieselbe Stelle des Balkens um den Vorlauf farLead früher vorbei). tl = Bahn-Zeit (wie SCAN.lane). */
-function laneFlat(k,tl){if(seamFlat(SCAN.sm,k,tl-(SCAN.seamOff||0))!==true)return false;
-  if(SCAN.smF&&window.FLICK_FAR!==false){const dF=farLead();if(dF!=null&&seamFlat(SCAN.smF,k,tl-dF)===false)return false}return true}
+function laneFlat(k,tl,tPre){if(seamFlat(SCAN.sm,k,tl-(SCAN.seamOff||0),tPre!=null?tPre-(SCAN.seamOff||0):null)!==true)return false;
+  /* v6.03 VERSUCH, abgeschaltet: Fenster in der fernen Bahn schmaler (window.FLICK_FARW=0.045 statt 0,07 s). Gemessen am Handy (halbes Tempo): Where We Started 13 → 11
+     (ein Einbruch 70 ms NACH der Stelle fiel gerade noch ins Fenster), aber Can't Wait 10 → 12 (dort liegt die echte Naht in der fernen Bahn bis 60 ms neben der Erwartung). */
+  if(SCAN.smF&&window.FLICK_FAR!==false){const dF=farLead();if(dF!=null&&seamFlat(SCAN.smF,k,tl-dF,tPre!=null?tPre-dF:null,+window.FLICK_FARW>0?+window.FLICK_FARW:0.07)===false)return false}return true}
 /* v5.96: dieselbe Naht-Suche in der fernen Bahn (zwei Zeilen weit oben; Mitschrift SCAN.smF). Dort ist der Balken noch ungestört – kein Tastenleuchten, keine Funken.
    Noch nicht Teil der Erkennung: dient der Messung, wie gut ferne Nähte die nahen bestätigen (tools/bench). */
 function seamFindFar(){const sm=SCAN.smF;if(!sm)return [];const keep=[SCAN.sm,SCAN.seamRd,SCAN.seamRise,SCAN.seamLab];SCAN.sm=sm;let S=[];
@@ -6539,7 +6575,8 @@ function finishCore(raw,preview){
      liegen die Bilder ~11,5 ms auseinander – ein Ton, der im Video nur EIN Videobild lang leuchtet (Vorschlagsnoten, 34 ms), ist dann 2–3 Bilder lang zu sehen und echt.
      Dichte Aufnahme (über die Hälfte der Bildabstände < 16 ms) → Grenze 20 ms (= mindestens 2 Bilder). Gemessen (Emulator, halbes Tempo, 12 Videos): 278 → 248 Fehler
      (Firefly 28 → 2, You Say 2 → 0, Where We Started 19 → 17), kein Video schlechter. Schalter: window.MIN_EV=0.035 (alt). */
-  const minEv=window.MIN_EV||(SCAN.gapN>50&&SCAN.gapD/SCAN.gapN>0.5?0.02:0.035);
+  const dense=scanDense();
+  const minEv=window.MIN_EV||(dense?0.02:0.035);
   let ev=raw.filter(e=>e.end-e.start>=minEv&&(SCAN.okT==null||e.end>=SCAN.okT+0.05)).map(e=>SCAN.okT!=null&&e.start<SCAN.okT?{...e,start:SCAN.okT-0.07,re:e.end}:{...e,re:e.end}).sort((a,b)=>a.start-b.start); // copies: the raw data stays untouched
   {const rs=SCAN.oddR||[],last=rs[rs.length-1];SCAN.cut=last&&last.to==null?last.from:null;
     for(const r of rs)if(r.to!=null)ev=ev.filter(e=>!(e.start>=r.from&&e.start<=r.to))}  // phases where the keyboard was hidden for a moment: nothing read there
@@ -6580,7 +6617,9 @@ function finishCore(raw,preview){
                zu sehen → ein Ton. Nur in Videos, die überhaupt Nähte zeigen (≥ 10 gefundene; bei nahtlos gezeichneten Balken ist die Taste der einzige Zeuge).
                Gemessen (Kanal-MIDI): 29 Handy-Aufnahmen 551 → 509 Fehler (Where We Started 75 → 52, You 47 → 33, Memories/MK 16 → 12; Memories/CP 24 → 26),
                28 Emulator-Aufnahmen 1072 → 1018 (Where We Started 75 → 45, You 48 → 34), dort kein Video schlechter. */
-            const flick=window.FLICK_FLAT!==false&&!preview&&d!==null&&gap<(window.FLICK_GAP||0.08)&&!newBar&&(SCAN.seams||[]).length>=10&&ons.some((o,i)=>o+dk(e)<e.start-0.1&&(offs[i]==null||offs[i]+dk(e)>e.start+0.1))&&laneFlat(kIdx.get(m),e.start-dk(e));
+            const flick=window.FLICK_FLAT!==false&&!preview&&d!==null&&gap<(window.FLICK_GAP||0.08)&&!newBar&&(SCAN.seams||[]).length>=10&&(()=>{const cova=window.FLICK_COVA||(window.FLICK_TAIL===true||(window.FLICK_TAIL!==false&&dense)?0.045:0.1),bi=ons.findIndex((o,i)=>o+dk(e)<e.start-0.1&&(offs[i]==null||offs[i]+dk(e)>e.start+cova));if(bi<0)return false;
+              /* Beginn der Balken-KETTE (Balken, die mit weniger als 0,3 s Abstand aufeinander folgen): davor war die Bahn sicher leer */
+              let j=bi;while(j>0&&offs[j-1]!=null&&ons[j]-offs[j-1]<0.3)j--;return laneFlat(kIdx.get(m),e.start-dk(e),ons[j])})();
             if((gap<=(held?0.25:0.1)&&gap<(window.FLK1||0.035)&&!newBar&&!e.clean)||flick){if(flick)SCAN.dbgFlick=(SCAN.dbgFlick||0)+1;cur.end=Math.max(cur.end,e.end);if(cur.cp&&e.cp)cur.cp=cur.cp.concat(e.cp);continue}out.push(cur)}cur={...e}}if(cur)out.push(cur)}
       ev=out.sort((a,b)=>a.start-b.start)}
     /* v5.77 Lichtschein vor und nach dem Ton (Videos mit Leuchteffekt, Lh8A „River Flows In You“: über 20 echte schwarze Töne verworfen). Der herabfallende Balken – oder der Ton
@@ -6596,7 +6635,8 @@ function finishCore(raw,preview){
           if(B[2]-B[0]>0.12*lb+0.02||A[2]-A[0]>0.12*la+0.02||Math.abs(la-lb)<0.12||Math.max(la,lb)<R*Math.max(Math.min(la,lb),0.02))continue;if(i-last<3)continue;cut.push(i);last=i}
         if(!cut.length)continue;
         const seg=[];{let a=0;for(const i of cut.concat([n])){let sum=0;for(let j=a;j<i;j++)sum+=c(j);seg.push({a,b:i,lvl:sum/(i-a),s:a===0?e.start:t(a),e:i===n?e.end:t(i)});a=i}}
-        for(const g of seg){const a=g.s+0.02-dd,b=Math.min(g.e,g.s+0.4)-0.02-dd,cov=b-a>=0.03?seamCover(k,a,b):0;
+        const pmg=window.PRE_MG!=null?+window.PRE_MG:(dense&&window.PRE_MG_DENSE!==false?0.01:0.02);
+        for(const g of seg){const a=g.s+pmg-dd,b=Math.min(g.e,g.s+0.4)-pmg-dd,cov=b-a>=0.03?seamCover(k,a,b):0;
           g.bar=cov>=0.8||(cov>=0.5&&L.ons.some((o,i)=>!(L.offs[i]!=null&&L.offs[i]-o<0.045)&&o+dd>=g.s-0.15&&o+dd<=g.s+0.08))}
         let S=null;for(const g of seg)if(g.bar&&(!S||g.lvl>S.lvl))S=g;if(!S)continue;
         /* …außer die schwache Stufe hat selbst einen Balkenanfang, und dieser Balken läuft bis in die kräftige Stufe weiter: dann ist es EIN Ton, der nur am Anfang
@@ -6670,8 +6710,8 @@ function finishCore(raw,preview){
     if(add.length||fix.length){SCAN.dbgChordAdd=add.map(e=>e.m);SCAN.dbgChordFix=fix.map(f=>f[0].m);ev=ev.concat(add).sort((a,b)=>a.start-b.start)}}
   // ghost notes: a key next to a real note only lights up from its glow / a slightly misplaced sample point. A real note always has its own bar
   // falling onto exactly this key – so a note without its own bar is dropped if a neighbouring key has a real note at the same moment.
-  if(SCAN.lane&&SCAN.barDelay!=null){const kIdx=new Map(SCAN.keys.map((k,i)=>[k.m,i])),d=SCAN.barDelay;
-    for(const e of ev){const ln=SCAN.lane[kIdx.get(e.m)];{const de=SCAN.dK&&SCAN.dK[SCAN.keys[kIdx.get(e.m)].black?1:0],dd=de!=null?de:d;e.bar=ln.ons.some(o=>o+dd>=e.start-0.15&&o+dd<=e.start+0.08)||!!(ln.pre&&(ln.pre.off==null||e.start-dd<=ln.pre.off+0.1))||!!e.early;
+  if(SCAN.lane&&SCAN.barDelay!=null){const kIdx=new Map(SCAN.keys.map((k,i)=>[k.m,i])),d=SCAN.barDelay,barLate=+window.BAR_LATE>0?+window.BAR_LATE:(dense?0.1:0.08); /* v6.03: dicht gelesen darf der Balkenanfang bis 0,10 s nach dem Aufleuchten der Taste liegen (sonst 0,08): winzige Balken (Vorschlagsnoten) und die dunkleren Balken einer zweiten Spur meldet die Bahn 80–95 ms später als gewohnt (Can't Wait: 40 solche Töne, alle echt; Firefly: Vorschlag D#5). Schalter: window.BAR_LATE. */
+    for(const e of ev){const ln=SCAN.lane[kIdx.get(e.m)];{const de=SCAN.dK&&SCAN.dK[SCAN.keys[kIdx.get(e.m)].black?1:0],dd=de!=null?de:d;e.bar=ln.ons.some(o=>o+dd>=e.start-0.15&&o+dd<=e.start+barLate)||!!(ln.pre&&(ln.pre.off==null||e.start-dd<=ln.pre.off+0.1))||!!e.early;
         /* v5.68: …oder die Bahn dieser Taste ist während des Tons belegt (≥ 70 % der ersten 0,4 s). Bei einer Tonwiederholung ohne Pause läuft EIN Balken durch –
            ohne erkannte Naht gab es keinen Balkenanfang in der Nähe, der Ton galt als „ohne Balken“ und wurde neben einem Nachbarton als Leucht-Geist gelöscht. */
         if(!e.bar&&window.BAR_COVER!==false){const a=e.start+0.02,b=Math.min(e.end,e.start+0.4)-0.02;if(b-a>=0.03){let c=0;for(let i=0;i<ln.ons.length;i++){const s0=ln.ons[i]+dd,s1=(ln.offs[i]==null?1e9:ln.offs[i]+dd+(window.COVER_TAIL==null?0.03:window.COVER_TAIL));c+=Math.max(0,Math.min(b,s1)-Math.max(a,s0))}if(c>=0.7*(b-a))e.bar=true}}
@@ -6698,7 +6738,7 @@ function finishCore(raw,preview){
         /* Lichtschein hat die Farbe seiner Quelle (gemessen: 92–99 % der Geister liegen höchstens 10° neben dem Nachbarn; die echten Töne der dunkleren schwarzen Tasten
            in Rogue 10–20° daneben): nur gegen einen Nachbarn GLEICHER Farbe (unter 10°) wird zusätzlich direkt verglichen, wie bisher */
         const re=relE(e);if(re==null||re<GE)return false;return e.hue==null||f.hue==null||hueDist(e.hue,f.hue)>=(window.GH_HUE||10)||e.ch>=GE*f.ch};
-      SCAN.preGhost=ev.slice();ev=ev.filter(e=>e.bar||!ev.some(f=>f!==e&&f.bar&&Math.abs(f.m-e.m)<=2&&Math.abs(f.start-e.start)<0.15&&!full(e,f))&&e.end-e.start>=0.06);
+      SCAN.preGhost=ev.slice();ev=ev.filter(e=>e.bar||!ev.some(f=>f!==e&&f.bar&&Math.abs(f.m-e.m)<=2&&Math.abs(f.start-e.start)<0.15&&!full(e,f))&&e.end-e.start>=(window.GH_MIN||(dense&&window.GH_MIN_DENSE!==false?0.045:0.06)));
       /* v5.76 Leucht-Geist auf der schwarzen Nachbartaste – auch wenn sie (in unscharfen Videos) scheinbar einen Balken hat oder stärker leuchtet als die 0,7 von Regel E.
          In Videos mit Leuchteffekt (Cosmic PIANO, theflamingpiano) färbt eine gedrückte weiße Taste die schwarze Taste direkt daneben mit: gleiche Farbe, gleicher Anfang,
          gleiches Ende, aber deutlich schwächer. Gemessen (Symphony, Memories): Geister 0,25–0,77 der üblichen Farbkraft, echte schwarze Töne 0,87–1,03.
@@ -6817,9 +6857,15 @@ function finishCore(raw,preview){
   if(SCAN.lane&&SCAN.barDelay!=null&&window.BAR_ZONE!==false&&ev.length>20){const K=SCAN.keys,d=SCAN.barDelay,t0=ev[0].start,tE=Math.max(...ev.map(e=>e.end)),from=t0+0.75*(tE-t0),bars=[];
     for(let k=0;k<K.length;k++){const L=SCAN.lane[k];if(!L)continue;const de=SCAN.dK&&SCAN.dK[K[k].black?1:0],dd=de!=null?de:d;
       for(let i=0;i<L.ons.length;i++){const off=L.offs[i];if(off==null||off-L.ons[i]<0.045)continue;const s0=L.ons[i]+dd;if(s0<from||s0>tE+0.3)continue;
-        bars.push({k,m:K[k].m,t:s0,ok:ev.some(x=>x.m===K[k].m&&Math.abs(x.start-s0)<0.15)})}}
+        /* v6.03 (Test Piece, Schlussakkord – am Handy und im Emulator je 7 erfundene Töne): Die Flammen eines lange gehaltenen Tons lodern in die Bahnen der Nachbartasten –
+           dort „kommen Balken an“, deren Tasten nicht antworten, und das sah aus wie eine Endkarte. Ein Balken, bei dem die eigene Taste oder eine daneben (±2) gerade sichtbar
+           leuchtet, zählt deshalb nicht als unbeantwortet: unter einer Karte leuchtet nichts. (Die eigene Taste: flackernde Flammen stückeln auch den Balken des gehaltenen
+           Tons selbst.) Schalter: window.ZONE_NB=false (alt). */
+        const m0=K[k].m,nb=window.ZONE_NB!==false&&ev.some(x=>Math.abs(x.m-m0)<=2&&!x.fromBar&&x.start<=s0+0.15&&x.end>=s0-0.1);
+        bars.push({k,m:m0,t:s0,nb,ok:ev.some(x=>x.m===m0&&Math.abs(x.start-s0)<0.15)})}}
     bars.sort((a,b)=>a.t-b.t);
     for(const b of bars){if(b.ok)continue;const win=bars.filter(x=>x.t>=b.t&&x.t<=b.t+2);const un=win.filter(x=>!x.ok);if(un.length<4)continue;
+      if(b.nb||un.filter(x=>!x.nb).length<4)continue; /* v6.03: mindestens vier davon ohne leuchtende Taste daneben (die Regel nimmt nur Zonen weg, sie schafft keine neuen) */
       const lo=Math.min(...un.map(x=>x.m)),hi=Math.max(...un.map(x=>x.m));if(hi-lo>20||bars.some(x=>x.ok&&x.t>=b.t&&x.m>=lo&&x.m<=hi))continue; /* Karte: ein Stück Tastatur (≤ 20 Halbtöne), bis zum Songende ohne jede Antwort – ausklingendes Leuchten am Schluss betrifft die ganze Tastatur */
       if(!zones.some(z=>b.t>=z.t-0.5&&lo<=z.hi&&hi>=z.lo)){zones.push({t:b.t-0.1,lo,hi,fromBars:true});(SCAN.dbgBarZones=SCAN.dbgBarZones||[]).push([+b.t.toFixed(2),lo,hi])}}}
   if(zones.length&&zones.length<=3&&SCAN.lane&&SCAN.barDelay!=null&&window.ZONE_BARS!==false){const K=SCAN.keys,d=SCAN.barDelay,add=[],endT=ev.length?Math.max(...ev.map(e=>e.end)):0;
@@ -6922,8 +6968,14 @@ function finishCore(raw,preview){
   if(!preview&&SCAN.lane&&SCAN.far&&SCAN.barDelay!=null&&window.NO_BAR!==false){const dF=farLead();
     if(dF!=null){const kI=new Map(SCAN.keys.map((k,i)=>[k.m,i])),t0=(SCAN.okT||0)+dF+0.5;let nD=0;
       const sup=(L,dd,s,e,tol)=>{if(!L)return false;for(let i=0;i<L.ons.length;i++){if(L.offs[i]!=null&&L.offs[i]-L.ons[i]<0.045)continue;const a=L.ons[i]+dd,b=(L.offs[i]==null?1e9:L.offs[i])+dd;if(Math.abs(a-s)<=tol||Math.min(b,e)-Math.max(a,s)>=0.5*Math.min(b-a,e-s))return true}return false};
-      ev=ev.filter(e=>{if(e.end-e.start<(window.NO_BAR_MIN||0.4)||e.start<t0||e.far||e.fromBar)return true;const k=kI.get(e.m);if(k==null)return true;const de=SCAN.dK&&SCAN.dK[SCAN.keys[k].black?1:0],dd=de!=null?de:SCAN.barDelay;
-        if(sup(SCAN.lane[k],dd,e.start,e.end,0.15)||sup(SCAN.far[k],dd+dF,e.start,e.end,0.2))return true;nD++;return false});SCAN.dbgNoBar=nD}}
+      /* v6.03: In den letzten 8 s vor dem Ende der Aufnahme (Tastatur verschwindet: Abspann, Überblendung) gilt das für JEDEN Ton ab 0,05 s. Beim Überblenden hellt
+         sich das ganze Bild auf, Tasten „leuchten“ kurz – ohne Balken (Melody: 8–10 erfundene Töne 2–4 s nach dem letzten echten, am Emulator und am Handy).
+         Schalter: window.NO_BAR_END=false. */
+      const has=e=>{const k=kI.get(e.m);if(k==null)return true;const de=SCAN.dK&&SCAN.dK[SCAN.keys[k].black?1:0],dd=de!=null?de:SCAN.barDelay;return sup(SCAN.lane[k],dd,e.start,e.end,0.15)||sup(SCAN.far[k],dd+dF,e.start,e.end,0.2)};
+      let endZ=SCAN.cut!=null&&window.NO_BAR_END!==false?SCAN.cut-(window.NO_BAR_ENDS||8):Infinity;
+      if(endZ<Infinity){let n=0,bad=0;for(const e of ev){if(e.start<t0||e.start>=endZ||e.far||e.fromBar||e.end-e.start<0.05)continue;n++;if(!has(e))bad++}
+        SCAN.dbgNoBarEnd=[n,bad];if(n<50||bad>0.005*n)endZ=Infinity}   // nur wenn in diesem Video sonst (fast) jeder Ton seinen Balken hat – nicht bei Notennamen im Balken (Rogue)
+      ev=ev.filter(e=>{if(e.end-e.start<(e.start>=endZ?0.05:(window.NO_BAR_MIN||0.4))||e.start<t0||e.far||e.fromBar)return true;if(has(e))return true;nD++;return false});SCAN.dbgNoBar=nD}}
   /* v5.97 Endkarte über den Tasten (letzte 21 s – länger darf ein YouTube-Abspann nicht sein). Das Vorschaubild färbt Tasten für Sekunden „gedrückt“ und liegt oft auch über
      den normalen Lesezeilen; echte Töne darunter verschwinden in einem einzigen langen Ton (See You Again: A#1 3,7 s statt drei Anschläge). Die ferne Bahn weit oben sieht
      die Balken noch. Regel: ein Ton ≥ 0,6 s im Endbereich, unter dem die ferne Bahn zu mehr als der Hälfte (und ≥ 0,4 s) KEINEN Balken zeigt, wird durch die fernen Balken
@@ -7040,7 +7092,7 @@ async function scanRun(live){
   // resting colour of each key from the still image
   const W=scanImg.width,H=scanImg.height,d=scanImg.data;
   restColors(keys,[scanImg,...(scanFrames&&scanFrames.length?scanFrames.slice(-5):[])],scanRows); // always include the image the keyboard was found in (earlier frames may still show the intro)
-  liveN.t=0;liveN.n=0;Object.assign(SCAN,{octV:null,octBusy:false,octFix:null,qMin:null,qWarned:false,oddR:[],normF:0,gapMin:null,lrow:null,fi:0,laneGap:null,laneBg:null,laneBgN:null,wov:null,keyPx:null,barDelay:null,kw:scanDet.w/scanDet.W,fromFile:false,hole:false,lastF:null,on:true,keys,rest:null,state:null,lane:null,events:[],frames:0,vtMap:[],lastVt:0,scene:0,cut:null,okF:0,okT:null,oneColor:false,rw:SCAN.nextRw!=null?SCAN.nextRw:null});SCAN.nextRw=null;
+  liveN.t=0;liveN.n=0;liveN.ext=null;Object.assign(SCAN,{octV:null,octBusy:false,octFix:null,qMin:null,qWarned:false,oddR:[],normF:0,gapMin:null,lrow:null,fi:0,laneGap:null,laneBg:null,laneBgN:null,wov:null,keyPx:null,barDelay:null,kw:scanDet.w/scanDet.W,fromFile:false,hole:false,lastF:null,on:true,keys,rest:null,state:null,lane:null,events:[],frames:0,vtMap:[],lastVt:0,scene:0,cut:null,okF:0,okT:null,oneColor:false,rw:SCAN.nextRw!=null?SCAN.nextRw:null});SCAN.nextRw=null;
   SCAN.start=+$('#scStart').dataset.v||0;if(live){try{SCAN.start=ytp.getCurrentTime()}catch(e){}}
   $('#scanOv').classList.add('hidden');if(!ytAuto)$('#scanBar').classList.remove('hidden');
   try{if(!live){ytp.setPlaybackRate(1);ytRate=1}if(ytAuto)ytp.mute()}catch(e){}
@@ -7051,8 +7103,8 @@ async function scanRun(live){
   const box=$('#ytBox').getBoundingClientRect();scanBox={x:box.left,y:box.top,w:box.width,h:box.height};
   /* v5.17: a picture every 22 ms instead of 40 ms (phone reached exactly 24.5/s, never less – headroom). Simulated on the Prüfstand: notes within ±50 ms 97.6 % → 98.9 %.
      If the app cannot keep up (frames arrive > 0.25 s late, 10× in a row), scanFrame switches back to 40 ms. */
-  SCAN.natArgs={x:box.left,y:box.top,w:box.width,h:box.height,rows:[scanRows.yA,scanRows.yB,scanRows.yC!=null?scanRows.yC:Math.max(0,scanRows.yA-0.08),...laneHigh(scanRows,scanDet,scanImg),...(window.FAR_ROWS===false?[]:laneFar(scanRows,scanDet,scanImg))],ow:Math.max(480,Math.min(1280,Math.round(box.width*(devicePixelRatio||1)))),interval:22};SCAN.lagMin=null;SCAN.lagN=0;SCAN.slow=false;
-  tbInit(ytRate||1);try{liveN.ms=0;liveN.t=0}catch(e){}
+  SCAN.natArgs={x:box.left,y:box.top,w:box.width,h:box.height,rows:[scanRows.yA,scanRows.yB,scanRows.yC!=null?scanRows.yC:Math.max(0,scanRows.yA-0.08),...laneHigh(scanRows,scanDet,scanImg),...(window.FAR_ROWS===false?[]:laneFar(scanRows,scanDet,scanImg))],ow:Math.max(480,Math.min(1280,Math.round(box.width*(devicePixelRatio||1)))),interval:22};SCAN.lagMin=null;SCAN.lagN=0;SCAN.lagT=null;SCAN.slow=false;
+  tbInit(ytRate||1);try{liveN.ms=0;liveN.t=0;liveN.ext=null}catch(e){}
   const r=await nat('scanStart',SCAN.natArgs,'scanStarted');
   if(!r||!r.ok){SCAN.on=false;$('#scanBar').classList.add('hidden');toast('Scan konnte nicht starten');return}
   diagStart({w:r.w,n:SCAN.natArgs.rows.length,box:{x:box.left,y:box.top,w:box.width,h:box.height},rowsSent:SCAN.natArgs.rows.slice(),
@@ -7446,7 +7498,12 @@ const FV={el:null,url:null,cv:null,run:0};
 let liveN={t:0,n:0};function scanCountTxt(){return SCAN.okT==null?'Tastatur wird noch geprüft':liveNotes()+' Noten'}
 /* v5.94: Die Vorschau rechnet alle bisherigen Töne durch – bei langen Songs dauert das 100–300 ms, und so lange stauen sich die Bilder. Sie läuft deshalb
    höchstens 4 % der Zeit: frühestens nach 2 s, bei langen Songs entsprechend seltener (Dauer × 25). */
-function liveNotes(){const now=performance.now();if(now-liveN.t>Math.max(2000,(liveN.ms||0)*25)&&SCAN.okT!=null){liveN.t=now;try{const sv={bd:SCAN.barDelay,oc:SCAN.oneColor,fn:SCAN.firstNote,dbg:SCAN.dbg};liveN.n=finishScan(true).length;SCAN.barDelay=sv.bd;SCAN.oneColor=sv.oc;SCAN.firstNote=sv.fn;SCAN.dbg=sv.dbg}catch(e){}liveN.ms=performance.now()-now;liveN.t=performance.now()}return SCAN.okT==null?0:liveN.n}
+/* v6.03: Dauert eine Vorschau länger als 120 ms (lange Lieder, am Handy bis 0,5 s – so lange stauen sich die Bilder), wird die Notenzahl ab da nur noch hochgerechnet
+   (Töne je Roh-Ereignis wie bei der letzten echten Vorschau). Die Zahl ist nur die Fortschrittsanzeige; das Ergebnis am Ende wird immer voll gerechnet. Schalter: window.LIVE_MAX (ms). */
+function liveNotes(){const now=performance.now();
+  if(liveN.ext!=null&&SCAN.okT!=null){liveN.n=Math.max(liveN.n,Math.round(liveN.ext*SCAN.events.length));return liveN.n}
+  if(now-liveN.t>Math.max(2000,(liveN.ms||0)*25)&&SCAN.okT!=null){liveN.t=now;try{const sv={bd:SCAN.barDelay,oc:SCAN.oneColor,fn:SCAN.firstNote,dbg:SCAN.dbg};liveN.n=finishScan(true).length;SCAN.barDelay=sv.bd;SCAN.oneColor=sv.oc;SCAN.firstNote=sv.fn;SCAN.dbg=sv.dbg}catch(e){}liveN.ms=performance.now()-now;liveN.t=performance.now();
+    if(liveN.ms>(window.LIVE_MAX!=null?+window.LIVE_MAX:120)&&SCAN.events.length>50&&liveN.n>0)liveN.ext=liveN.n/SCAN.events.length}return SCAN.okT==null?0:liveN.n}
 function fileAbort(){FV.run++;if(FV.sv){try{FV.sv.removeAttribute('src');FV.sv.load();FV.sv.remove()}catch(e){}FV.sv=null}if(FV.el){try{FV.el.pause()}catch(e){}FV.el.remove();FV.el=null}if(FV.url){URL.revokeObjectURL(FV.url);FV.url=null}if(SCAN.fromFile&&SCAN.on){SCAN.on=false;clearInterval(SCAN.timer)}}
 function vidSeek(v,t){return new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('seeked',sk);setTimeout(res,30)};
   const sk=()=>{if('requestVideoFrameCallback' in v){let ok=false;v.requestVideoFrameCallback(()=>{ok=true;fin()});setTimeout(()=>{if(!ok)fin()},250)}else fin()};
@@ -7482,7 +7539,7 @@ async function fileConvert(file){
   restColors(keys,scanFrames&&scanFrames.length?scanFrames:[scanImg],scanRows);
   sv.removeAttribute('src');sv.load();sv.remove();FV.sv=null;
   // 2) play the file once from the very beginning to the end and read 3 pixel rows of every frame (the intro is recognised and ignored)
-  liveN.t=0;liveN.n=0;Object.assign(SCAN,{octV:null,octBusy:false,octFix:null,qMin:null,qWarned:false,oddR:[],normF:0,gapMin:null,lrow:null,fi:0,laneGap:null,laneBg:null,laneBgN:null,wov:null,keyPx:null,barDelay:null,kw:scanDet.w/scanDet.W,fromFile:true,hole:false,lastF:null,on:true,keys,rest:null,state:null,lane:null,events:[],frames:0,vtMap:[],lastVt:0,scene:0,cut:null,okF:0,okT:null,oneColor:false,start:0});
+  liveN.t=0;liveN.n=0;liveN.ext=null;Object.assign(SCAN,{octV:null,octBusy:false,octFix:null,qMin:null,qWarned:false,oddR:[],normF:0,gapMin:null,lrow:null,fi:0,laneGap:null,laneBg:null,laneBgN:null,wov:null,keyPx:null,barDelay:null,kw:scanDet.w/scanDet.W,fromFile:true,hole:false,lastF:null,on:true,keys,rest:null,state:null,lane:null,events:[],frames:0,vtMap:[],lastVt:0,scene:0,cut:null,okF:0,okT:null,oneColor:false,start:0});
   const vw=v.videoWidth,vh=v.videoHeight,ow=Math.min(vw,1280),rc=document.createElement('canvas');rc.width=ow;rc.height=7;const rx=rc.getContext('2d',{willReadFrequently:true});
   const ys=[scanRows.yA,scanRows.yB,scanRows.yC!=null?scanRows.yC:Math.max(0,scanRows.yA-0.08),...laneHigh(scanRows,scanDet,scanImg)].map(f=>Math.round(f*(vh-1)));
   let lastT=-1,minDt=1,drops=[];

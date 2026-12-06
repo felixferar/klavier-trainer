@@ -25,7 +25,7 @@ def main():
     app = sys.argv[1]; ok = []; D = os.path.join(os.environ.get('KLAVIER_DIAG', '/home/claude/klavier-diagnose'), 'diag')
     def chk(name, cond, info=''): ok.append(bool(cond)); print(('OK   ' if cond else 'FEHL ') + name, info)
     src = open(app, encoding='utf-8').read()
-    chk('Grenze für kürzeste Töne hängt an der Dichte der Aufnahme (20 ms dicht, sonst 35 ms)', 'SCAN.gapD/SCAN.gapN>0.5?0.02:0.035' in src)
+    chk('Grenze für kürzeste Töne hängt an der Dichte der Aufnahme (20 ms dicht, sonst 35 ms)', 'const scanDense=()=>SCAN.gapN>50&&SCAN.gapD/SCAN.gapN>0.5;' in src and 'window.MIN_EV||(dense?0.02:0.035)' in src)
     chk('Blink-Regel nur bei dichter Aufnahme', "window.SEAM_BLINK!==false&&SCAN.gapN>50&&SCAN.gapD/SCAN.gapN>0.5" in src)
     if os.environ.get('SCHNELL'): print('     (SCHNELL: Vergleiche an den Aufnahmen ausgelassen)'); print('OK' if all(ok) else 'FEHLER'); return
     c = glob.glob(D + '/2026-12-05T20-21-34_sBnPmRPAyBI_done.ktd.gz')
