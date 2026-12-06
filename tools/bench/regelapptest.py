@@ -32,6 +32,6 @@ c = {'Modul 0.10 mit checkRules': r['mv'].startswith('0.10') and r['api'],
      'alter Fingersatz mit Unsinn wird erkannt': r['vorher'] > 0,
      'beim Öffnen repariert (0 Verstöße, ergänzt)': r['nachher'] == 0 and r['fest'] == 'ergänzt',
      'Töne weit weg behalten ihre Finger': r['weit'] > 20 and r['weitGleich'] >= r['weit'] - 2,
-     'Version 6.03': r['ver'].startswith('Version 6.03'), 'keine JS-Fehler': not errs}
+     'Version 6.04': r['ver'].startswith('Version 6.04'), 'keine JS-Fehler': not errs}
 for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
 sys.exit(0 if all(c.values()) else 1)
