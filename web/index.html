@@ -657,7 +657,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.01</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.02</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -5692,7 +5692,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 6.01 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.02 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -7204,10 +7204,6 @@ function cropBars(img){ // black bars above/below the video (phone upright, vide
 const KB_RES_MAX=0.16;
 // best of several candidate images: a real keyboard has at most 88 keys; then the one whose black keys fit the pattern best
 function pickKb(list){let best=null;for(const r of list){if(!r||r.n>87||r.det.res>KB_RES_MAX)continue;const sc=r.det.res-Math.min(r.det.nb,40)*0.002;if(!best||sc<best.sc)best={...r,sc}}return best}
-/* Wie gleichmäßig hell sind die hellen Bildpunkte (weiße Tasten) einer Zeile? 10. Perzentil / Median der Punkte ≥ 55 % der Zeilen-Spitze. Liegt etwas Durchscheinendes
-   über einem Teil der Tasten (YouTube-Feld „Weitere Videos“), ist ein Teil der weißen Tasten grauer → kleiner Wert. */
-function rowUni(img,yf){const W=img.width,y=Math.round(yf*(img.height-1)),d=img.data,a=new Float32Array(W);let mx=0;for(let x=0;x<W;x++){const i=(y*W+x)*4;a[x]=lum(d[i],d[i+1],d[i+2]);if(a[x]>mx)mx=a[x]}
-  const b=[];for(let x=0;x<W;x++)if(a[x]>=0.55*mx)b.push(a[x]);if(b.length<20)return 0;b.sort((p,q)=>p-q);return b[Math.floor(b.length*0.1)]/b[b.length>>1]}
 function tryKeyboard(img){const c=cropBars(img),H=img.height;let rows=findKeyboardRows(c.img);if(!rows)return null;
   const map=f=>(c.y0+f*(c.h-1))/(H-1);rows={yC:map(rows.yC),yA:map(rows.yA),yB:map(rows.yB),yT:map(rows.yT)};
   let det=detectKeys(img,rows.yA);
@@ -7222,14 +7218,15 @@ function tryKeyboard(img){const c=cropBars(img),H=img.height;let rows=findKeyboa
     /* v5.95: …oder die gewählte Zeile liest deutlich weniger schwarze Tasten als die einigen Zeilen darüber (etwas liegt darüber: 27 statt 36) – auch dann gelten die
        Zeilen darüber. (Seit die äußerste Taste einer vollen Tastatur ergänzt wird, stimmen die Tasten-Bereiche öfter überein, obwohl das Raster schlechter passt.) */
     if(bl>=4&&(key({det})!==key(al[bs])||(window.KB_CONS_NB!==false&&det&&al[bs+(bl>>1)].det.nb>=det.nb*1.15))){const mid0=al[bs+(bl>>1)],k=key(mid0);let yTop=al[bs+bl-1].y;
-      /* v5.99: …gelesen wird dann aber nicht mehr in der MITTE der einigen Zeilen, sondern in der untersten, die alle schwarzen Tasten sieht und frei ist (direkt über
-         dem Feld). Die Mitte lag bei „Test Piece“ nur 2,4 % der Bildhöhe unter der Oberkante der Tasten (sonst 6–10 %) – dort leuchten Flammen und Balken-Schein hinein:
-         727 statt 62 Aufleuchten schwarzer Tasten, 416 statt 24 Fehler (Emulator, v5.98). „Frei“: die weißen Tasten sind in der Zeile gleichmäßig hell (rowUni) –
-         unter dem durchscheinenden Feld sind sie zum Teil grau (Sing: 0,70 statt ≥ 0,78; Test Piece: 0,69 statt 0,87). Schalter: window.KB_CONS_LOW=false (alt: Mitte). */
-      let mid=mid0;if(window.KB_CONS_LOW!==false){const U=[];let ub=0;for(let i=bs;i<bs+bl;i++){U[i]=rowUni(img,al[i].y);if(U[i]>ub)ub=U[i]}
-        for(let i=bs;i<bs+bl;i++)if(al[i].det.nb>=mid0.det.nb&&al[i].det.res<=mid0.det.res+0.01&&U[i]>=ub-0.1){mid=al[i];break}}
+      /* v6.02: Die Zeilen darüber sagen, WO die Tasten liegen – GELESEN wird aber in der Mitte der schwarzen Tasten (40 % des Wegs von der Tastenkante zur Zeile der
+         weißen Tasten), auch wenn dort beim Fund noch das YouTube-Feld liegt: es verschwindet nach wenigen Sekunden. Seit v5.66 wurde in der Mitte der FREIEN Zeilen
+         gelesen. Am Handy ist das Feld groß – frei bleibt nur der oberste Rand der schwarzen Tasten (2,4 % unter der Kante). Dort ist das kurze Erlöschen zwischen
+         zwei Anschlägen nicht zu sehen: Can't Wait am Handy 165 Fehler, davon 120 verschmolzene Töne (alte Aufnahme mit der Zeile in der Mitte: 55).
+         v5.99 („unterste freie Zeile“) half am Emulator, am Handy nicht. Schalter: window.KB_CONS_READ=false (alt: Mitte der freien Zeilen). */
+      const mid=mid0;
       for(let y=yTop-0.004;y>0.3;y-=0.004){const d=detectKeys(img,y);if(d&&key({det:d})===k)yTop=y;else break}
-      det=mid.det;rows={yC:Math.max(0,yTop-Math.max(4/H,0.035)),yA:mid.y,yB:rows.yB,yT:yTop};tryKeyboard.fixed=(tryKeyboard.fixed||0)+1}}
+      const span=rows.yB-yTop,yRead=window.KB_CONS_READ!==false&&span>0.08&&span<0.45?Math.max(mid.y,yTop+0.4*span):mid.y;
+      det=mid.det;rows={yC:Math.max(0,yTop-Math.max(4/H,0.035)),yA:yRead,yB:rows.yB,yT:yTop};tryKeyboard.fixed=(tryKeyboard.fixed||0)+1}}
   if(!det)return null;return {rows,det,img,n:det.hi-det.lo}}
 // "blocked" = practically no bright pixel at all (a dark intro with white text has a low mean but ~2 % bright pixels)
 function isBlackImg(img){let br=0,c=0;for(let i=0;i<img.data.length;i+=64){if(img.data[i]+img.data[i+1]+img.data[i+2]>120)br++;c++}return br<c*0.001}

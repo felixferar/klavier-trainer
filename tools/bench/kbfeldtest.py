@@ -17,7 +17,7 @@ async def main():
          'Tastatur wird im ersten Bild gefunden': bool(r['neu'] and n.get('pick')),
          '36 Tasten C3–B5 (lo 24, hi 59)': (n.get('lo'), n.get('hi')) == (24, 59),
          'Passung gut (≤ 0,13)': n.get('res', 9) <= 0.13,
-         'Zeile der schwarzen Tasten liegt über dem Feld (< 0,815 der Bildhöhe) und unter der Tastaturkante': n.get('yT', 9) + 0.03 < n.get('yA', 0) < 0.815,
+         'Lesezeile liegt in der Mitte der schwarzen Tasten (5–12 % der Bildhöhe unter der Tastaturkante; seit v6.02 auch, wenn dort beim Fund noch das Feld liegt)': 0.05 <= n.get('yA', 0) - n.get('yT', 9) <= 0.12,
          'Balkenzeile liegt über der Tastatur': n.get('yC', 9) < n.get('yT', 0),
          'keine JS-Fehler': not errs}
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
