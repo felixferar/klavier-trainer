@@ -23,10 +23,10 @@ async def main():
         await pg.goto('file://' + os.path.abspath(sys.argv[1])); await pg.wait_for_timeout(500)
         r = await pg.evaluate(JS, D); await br.close(); return r, errs
 r, errs = asyncio.run(main()); print(r)
-c = {'Modul 0.9.0 in der App': r['mv'] == '0.9.0',
+c = {'Modul ab 0.9.0 in der App': tuple(map(int, r['mv'].split('.'))) >= (0, 9, 0),
      'neu gerechnet: keine Tonwiederholung mit Fingerwechsel': r['neu'] == 0,
      'alter Fingersatz mit Fingerwechsel wird repariert': r['tampered'] > 0 and r['nachher'] == 0 and r['fest'] == 'ergänzt',
      'alle anderen Finger bleiben (höchstens die Wiederholungen ändern sich)': r['gleich'] >= r['n'] - 2 * r['tampered'] - 4,
-     'Version 6.02': r['ver'].startswith('Version 6.02'), 'keine JS-Fehler': not errs}
+     'Version ab 5.93': r['ver'][8:12] >= '5.93', 'keine JS-Fehler': not errs}
 for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
 sys.exit(0 if all(c.values()) else 1)

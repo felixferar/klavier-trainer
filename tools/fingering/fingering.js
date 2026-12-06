@@ -20,7 +20,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '0.9.0';
+  const VERSION = '0.10.0';
   const INF = Infinity;
 
   // ===================================================================
@@ -1469,13 +1469,69 @@
   //   2. Figuren-Verzeichnis: jede wiederkehrende Folge von 4 Griffen (nur Tasten, Rhythmus egal) bekommt EINEN Fingersatz.
   //   3. Was sich nicht angleichen lässt, bekommt die Marke 'anders' – sichtbar statt still.
   // Dazu ehrliche Marken für Stellen, die laut Noten nicht greifbar sind: 'zuviel' (> 5 Töne, kein Finger), 'brechen' (Griff zu weit), 'springen' (Wechsel in der Zeit nicht machbar).
+  function ruleEngine(groups, P) {   // 0.10: Sinn-Regeln (gleich in computeHand, checkRules und tools/bench/fingerregeln.js)
+    const G = groups.length;
+    const shapeOk = (i, F) => groups[i].k === 1 || (groups[i].k <= 5 && chordShape(groups[i], F, P).ok);
+    const ctMemo = new Map();
+    const ct = (k, Fa, Fb) => { const key = Fa.length === 1 && Fb.length === 1 ? k * 64 + Fa[0] * 8 + Fb[0] : k + '|' + Fa.join('') + '|' + Fb.join(''); let v = ctMemo.get(key); if (v === undefined) { v = chordTrans(groups[k - 1], Fa, groups[k], Fb, P); ctMemo.set(key, v); } return v; };
+    const RG = { W_UNSPIELBAR: 100, W_R1: 30, W_K1: 8, W_Z2: 5, W_L1: 4, Z2_PAUSE: 0.3, Z2_MAXD: 4, Z2_IOI: 0.6, L1_CALM: 1.0, MAXFREE: 7, K1_PAUSE: 0.3, K1_MAXD: 7, L1_BETWEEN: 3, L1_RANGE: 4, L1_TIME: 1.5 };
+    const violAt = (get, lo, hi) => {
+    let v = 0; lo = Math.max(0, lo); hi = Math.min(G - 1, hi);
+    for (let k = lo; k <= hi; k++) {
+      const gk = groups[k]; if (gk.k > 5) continue;
+      if (gk.k > 1 && !shapeOk(k, get(k))) v += RG.W_UNSPIELBAR;
+      if (k > 0 && groups[k - 1].k <= 5) {
+        const ga = groups[k - 1], Fa = get(k - 1), Fb = get(k);
+        if (ct(k, Fa, Fb) === INF) v += RG.W_UNSPIELBAR;
+        if (ga.k === 1 && gk.k === 1) {
+          const a = ga.notes[0], b = gk.notes[0], fa = Fa[0], fb = Fb[0], d = b.midi - a.midi;
+          if (fa && fb) {
+            if (!d) { if (MODE.r1 && b.start - a.start >= T.REPEAT_MIN && fa !== fb) v += RG.W_R1; }
+            else if (fa === fb && Math.abs(d) <= RG.Z2_MAXD && b.start - a.start < RG.Z2_IOI && b.start - (a.start + a.dur) < RG.Z2_PAUSE && !(a.black && !b.black && Math.abs(d) <= 2) && ct(k, Fa, Fb) !== INF) v += RG.W_Z2;   // Z2: derselbe Finger rutscht ohne Pause weiter
+            else if (((d > 0 && fb < fa) || (d < 0 && fb > fa)) && Math.abs(d) <= RG.K1_MAXD && b.start - (a.start + a.dur) < RG.K1_PAUSE) {
+              const l = Math.min(fa, fb), h = Math.max(fa, fb); if (l !== 1 || h === 5) v += RG.W_K1; }
+          }
+        }
+      }
+      if (gk.k === 1 && get(k)[0]) {   // L1: rückwärts nach derselben Taste suchen
+        const b = gk.notes[0];
+        for (let q = k - 2; q >= 0 && q >= k - 1 - RG.L1_BETWEEN; q--) {
+          const gq = groups[q]; if (gq.k !== 1 || groups[q + 1].k !== 1) break;
+          if (Math.abs(groups[q + 1].notes[0].midi - b.midi) > RG.L1_RANGE) break;
+          if (b.start - gq.start > RG.L1_TIME) break;
+          if (groups[q + 1].start - gq.start >= RG.L1_CALM || (q + 2 <= k && groups[q + 2].start - groups[q + 1].start >= RG.L1_CALM)) break;   // Zeit zum Umsetzen
+          if (gq.notes[0].midi === b.midi) { if (get(q)[0] && get(q)[0] !== get(k)[0]) v += RG.W_L1; break; }
+        }
+      }
+    }
+    return v;
+    };
+    return { violAt, ct, RG };
+    }
+
+  // 0.10: Prüft einen fertigen (z. B. gespeicherten) Fingersatz einer Hand gegen die Sinn-Regeln.
+  // Rückgabe: Notenindizes, die an einem Verstoß beteiligt sind (Anker-Griff und bis zu 4 Griffe davor). Die App rechnet nur dort neu.
+  function checkRules(notesIn, fingers, opts) {
+    opts = opts || {};
+    const hand = opts.hand === 'L' ? 'L' : 'R', P = pairTable(opts.profile || PROFILES.meine);
+    const groups = groupNotes(makeNotes(notesIn, hand)); if (!groups.length) return [];
+    const E = ruleEngine(groups, P), Fs = groups.map(g => g.notes.map(nt => fingers[nt.src] || 0)), get = k => Fs[k], out = new Set();
+    for (let k = 0; k < groups.length; k++) {
+      if (groups[k].k > 5 || Fs[k].some(f => !f)) continue;
+      const v = E.violAt(get, k, k); if (!v) continue;
+      if (v === E.RG.W_UNSPIELBAR && k > 0 && groups[k].k === 1 && groups[k - 1].k === 1) { let any = false; for (let a = 1; a <= 5 && !any; a++) for (let b = 1; b <= 5; b++) if (E.ct(k, [a], [b]) !== INF) { any = true; break; } if (!any) continue; }   // Eingabe zu schnell: kein Fingersatz hilft
+      for (let q = Math.max(0, k - 4); q <= k; q++) groups[q].notes.forEach(nt => out.add(nt.src));
+    }
+    return [...out].sort((x, y) => x - y);
+  }
+
   const GL = {
     W: 4,            // Länge einer Figur in Griffen
     TOP: 4,          // so viele der häufigsten Varianten werden als gemeinsamer Fingersatz probiert
     PASSES: 3,
     MARKE: 8,        // ab so vielen gleichen Griffen in Folge gilt eine Stelle als „dieselbe Stelle“ (Marke 'anders', wenn sie trotzdem abweicht)
     LAENGEN: [4],    // Figuren-Längen in Griffen. Gemessen 27.11.: lange zuerst ([32,16,8,4]) macht es schlechter (7,0 % statt 3,6 % Abweichung), weil lange Stellen dann häufige kurze Figuren überstimmen.
-    MEHR: 4,         // so viele Punkte darf eine Stelle durch das Angleichen unbequemer werden (4 = ein Lagenwechsel)
+    MEHR: 8,         // 0.10: 8 statt 4 (Felix 05.12.: „gleich im Song“ geht vor; verdrehte Finger verhindern jetzt die Sinn-Regeln K1/L1). So viele Punkte darf eine Stelle durch das Angleichen unbequemer werden (4 = ein Lagenwechsel)
     VERBOTEN: 20,    // Übergang ab so vielen Punkten gilt als „praktisch verboten“ (z. B. derselbe Finger ohne Pause, 25) und wird nicht erzwungen
   };
   function computeHand(notesIn, opts) {
@@ -1513,7 +1569,9 @@
         if (n !== INF && n >= GL.VERBOTEN && o < GL.VERBOTEN) return false;
         if (n !== INF && o !== INF) { if (n - o > MEHR) return false; dOld += o; dNew += n; }   // kein einzelner Übergang darf deutlich schlechter werden (eine Ersparnis woanders gleicht das nicht aus)
       }
-      return dNew - dOld <= MEHR;
+      if (dNew - dOld > MEHR) return false;
+      if (opts.regeln !== false && violAt(get, a - RW, b + RW) > violAt(k => Fs[k], a - RW, b + RW)) return false;   // 0.10: Angleichen darf keine Sinn-Regel brechen
+      return true;
     };
     const touched = new Uint8Array(G);
     const set = (i, F) => { if (!same(Fs[i], F)) { Fs[i] = F.slice(); touched[i] = 1; } };
@@ -1539,6 +1597,65 @@
       };
       rec(0);
       return best ? best.cur : null;
+    };
+    // ---- Sinn-Regeln (0.10.0, Felix 05.12.: „dass der Fingersatz immer richtig ist und keine Fehler mehr kommen“) ----
+    // Gewichtete Summe der Regel-Verstöße mit Anker-Griff in lo..hi (unspielbar ≫ R1 ≫ K1 > L1: eine Reparatur tauscht nie Spielbarkeit gegen Ruhe) (gleiche Regeln wie tools/bench/fingerregeln.js):
+    //  R1 gleicher Ton hintereinander = gleicher Finger · K1 Kreuzen nur Daumen mit 2/3/4 (ohne Pause, Schritt ≤ 7)
+    //  Z1 Griffwechsel in der Zeit machbar · Z2 derselbe Finger rutscht nicht ohne Pause auf eine Taste bis 4 Halbtöne daneben (nur in zügigem Tempo < 0,6 s je Ton; weiter = Sprung, zählt bei Z1; außer Gleiten schwarz → weiße Nachbartaste)
+    //  L1 ruhige Lage: Taste kommt nach ≤ 3 nahen Tönen wieder → derselbe Finger (außer nach ≥ 1 s Abstand: Zeit zum Umsetzen)
+    const { violAt, ct, RG } = ruleEngine(groups, P);
+    const RW = 4;   // so weit wirkt eine Änderung auf die Regeln (L1 schaut 4 Griffe zurück)
+    const regelPass = () => {
+      const st = { vorher: violAt(k => Fs[k], 0, G - 1), repariert: 0, rest: 0 };
+      if (!st.vorher) { st.rest = 0; return st; }
+      const isFree = k => groups[k].k === 1 && !frozen[k];
+      // Einheit = Folge desselben Tons (R1): bekommt immer EINEN Finger, wird also als Ganzes geändert
+      const uStart = new Int32Array(G), uEnd = new Int32Array(G);
+      for (let k = 0; k < G; k++) { uStart[k] = uEnd[k] = k;
+        if (k > 0 && MODE.r1 && groups[k].k === 1 && groups[k - 1].k === 1 && groups[k].notes[0].midi === groups[k - 1].notes[0].midi && groups[k].start - groups[k - 1].start >= T.REPEAT_MIN) uStart[k] = uStart[k - 1]; }
+      for (let k = G - 1; k >= 0; k--) uEnd[k] = (k + 1 < G && uStart[k + 1] === uStart[k]) ? uEnd[k + 1] : k;
+      // Wechsel, der mit KEINEM Finger in der Zeit geht (Eingabe zu schnell): nicht suchen, das kostet nur Zeit
+      const hopeless = k => { if (k < 1 || groups[k].k !== 1 || groups[k - 1].k !== 1) return false;
+        for (let a = 1; a <= 5; a++) for (let b = 1; b <= 5; b++) if (ct(k, [a], [b]) !== INF) return false; return true; };
+      for (let k = 0; k < G; k++) {
+        if (!violAt(q => Fs[q], k, k)) continue;
+        if (hopeless(k) && violAt(q => Fs[q], k, k) === RG.W_UNSPIELBAR) { st.rest++; continue; }
+        let done = false;
+        for (const w of [1, 2, 3]) {
+          const lo = uStart[Math.max(0, k - w)], hi = uEnd[Math.min(G - 1, k + w)], free = [];
+          for (let q = lo; q <= hi; q = uEnd[q] + 1) { let ok = true; for (let m = q; m <= uEnd[q]; m++) if (!isFree(m)) ok = false; if (ok) free.push(q); }
+          if (!free.length) continue;
+          if (free.length > RG.MAXFREE) continue;
+          const f0 = free[0], top = Math.min(G - 1, hi + RW), oldDep = violAt(q => Fs[q], f0, top);
+          if (!oldDep) { done = true; break; }
+          let best = null; const asg = new Map(), getA = q => (asg.has(uStart[q]) ? asg.get(uStart[q]) : Fs[q]);
+          const costRange = (a, b) => { let c = 0; for (let q = Math.max(1, a); q <= Math.min(G - 1, b); q++) { const t = ct(q, getA(q - 1), getA(q)); c += t === INF ? 50 : t; } return c; };
+          // Rückwärts-Regeln: Anker q hängt nur von Griffen ≤ q ab → nach jeder Zuweisung sind die Anker davor fertig (Abbruch, wenn schon zu viele Verstöße)
+          const rec = (i, vPart, cPart) => {
+            if (i === free.length) {
+              const v = vPart + violAt(getA, free[free.length - 1], top); if (v >= oldDep || (best && v > best.v)) return;
+              const c = cPart + costRange(free[free.length - 1] + 1, hi + 1);
+              if (!best || v < best.v || c < best.cost) best = { v, cost: c, F: free.map(q => asg.get(q)[0]) };
+              return;
+            }
+            const q = free[i];
+            for (let f = 1; f <= 5; f++) {
+              asg.set(q, [f]);
+              let v = vPart, c = cPart;
+              if (i > 0) { v += violAt(getA, free[i - 1], q - 1); c += costRange(free[i - 1] + 1, q); }
+              else { c += costRange(lo, q); }
+              if (v >= oldDep || (best && v > best.v) || (best && v === best.v && c >= best.cost)) continue;
+              rec(i + 1, v, c);
+            }
+            asg.delete(q);
+          };
+          rec(0, 0, 0);
+          if (best) { free.forEach((q, i) => { for (let m = q; m <= uEnd[q]; m++) set(m, [best.F[i]]); }); st.repariert++; done = true; break; }
+        }
+        if (!done) st.rest++;
+      }
+      st.nachher = violAt(k => Fs[k], 0, G - 1);
+      return st;
     };
     const put = (i, n, T, pl) => { for (const j in pl) set(+j, [pl[j]]); for (let w = 0; w < n; w++) set(i + w, T[w]); };
     const r1Pass = () => {
@@ -1581,10 +1698,17 @@
     }
     };
     r1Pass();   // R1 zuerst: das Angleichen startet von einem Fingersatz ohne Fingerwechsel auf derselben Taste
-    if (opts.gleich !== false) {
+    if (opts.regeln !== false) r.regeln = regelPass();   // 0.10: Sinn-Regeln vor dem Angleichen, damit gleiche Stellen von einem sauberen Fingersatz ausgehen
+    const byKey = new Map();
+    groups.forEach((g, i) => { if (g.k < 2 || g.k > 5) return; if (!byKey.has(key[i])) byKey.set(key[i], []); byKey.get(key[i]).push(i); });
+    const varOfN = (i, n) => { let v = ''; for (let w = 0; w < n; w++) v += Fs[i + w].join('') + '|'; return v; };
+    const classesN = n => {
+      const cls = new Map();
+      for (let i = 0; i + n <= G; i++) { const k = key.slice(i, i + n).join('|'); if (!cls.has(k)) cls.set(k, []); cls.get(k).push(i); }
+      return [...cls.values()].filter(L => L.length > 1).sort((a, b) => b.length - a.length || a[0] - b[0]);
+    };
+    const eqRun = () => {
       // ---- 1. Griff-Verzeichnis ----
-      const byKey = new Map();
-      groups.forEach((g, i) => { if (g.k < 2 || g.k > 5) return; if (!byKey.has(key[i])) byKey.set(key[i], []); byKey.get(key[i]).push(i); });
       for (const idx of byKey.values()) {
         if (idx.length < 2) continue;
         const cnt = new Map(); idx.forEach(i => { const v = Fs[i].join(''); cnt.set(v, (cnt.get(v) || 0) + 1); });
@@ -1604,12 +1728,6 @@
       // ---- 2. Figuren-Verzeichnis ----
       // Lange Stellen zuerst (ganze Zeilen, Refrain), dann kürzere: so sind lange Wiederholungen durchgehend gleich,
       // und ein Widerspruch zwischen zwei sich überlappenden Figuren landet am Rand einer kurzen Figur statt mitten in einer langen.
-      const varOfN = (i, n) => { let v = ''; for (let w = 0; w < n; w++) v += Fs[i + w].join('') + '|'; return v; };
-      const classesN = n => {
-        const cls = new Map();
-        for (let i = 0; i + n <= G; i++) { const k = key.slice(i, i + n).join('|'); if (!cls.has(k)) cls.set(k, []); cls.get(k).push(i); }
-        return [...cls.values()].filter(L => L.length > 1).sort((a, b) => b.length - a.length || a[0] - b[0]);
-      };
       for (const n of GL.LAENGEN) {
         if (n > G) continue;
         for (let pass = 0; pass < GL.PASSES; pass++) {
@@ -1632,6 +1750,8 @@
           if (!changed) break;
         }
       }
+    };
+    const markAnders = () => {
       // Die Marke 'anders' gibt es erst ab einer längeren Stelle (GL.MARKE Griffe). Vier Töne, die in zwei verschiedenen Phrasen vorkommen,
       // sind nicht „dieselbe Stelle“: In Fly Me gehört „A G F“ einmal zu „C H A G F E“ (3-2-1) und einmal zu „A G F E D“ (5-4-3) – beides von Felix am Klavier bestätigt.
       const MW = Math.min(GL.MARKE, G), varOf = i => varOfN(i, MW), classes = () => classesN(MW);
@@ -1655,13 +1775,17 @@
         const topV = [...cnt].sort((a, b) => b[1] - a[1])[0][0];
         idx.forEach(i => { if (Fs[i].join('') !== topV) groups[i].notes.forEach(nt => { mark[nt.src] = 'anders'; }); });
       }
-    }
+    };
+    if (opts.gleich !== false) eqRun();
     // ---- R1 (0.9.0, Felix 28.11.: „zweimal derselbe Ton nacheinander, aber auf einmal ein anderer Finger – das darf nicht passieren“) ----
     // Eine Folge desselben Tons (lauter Einzeltöne derselben Taste direkt hintereinander) bekommt EINEN Finger. Gewählt wird der Finger, mit dem die Übergänge
     // in die Folge hinein und aus ihr heraus am günstigsten sind; kein Übergang darf dadurch neu unmöglich werden. Geht das nicht, dürfen bis zu 3 Einzeltöne
     // davor/danach andere Finger bekommen. Geht auch das nicht, gilt die Regel trotzdem (Bequemlichkeit kommt danach) – die Stelle danach bekommt die Marke „springen“.
     // Ausnahme nur, wenn derselbe Finger unmöglich ist: Wiederholung schneller als T.REPEAT_MIN.
     r1Pass();   // nochmal nach dem Angleichen (Sicherheit; zählt in r.r1)
+    if (opts.regeln !== false) { const s2 = regelPass(); r.regeln = { vorher: r.regeln ? r.regeln.vorher : s2.vorher, repariert: (r.regeln ? r.regeln.repariert : 0) + s2.repariert, rest: s2.nachher }; }
+    // 0.10: nach der Reparatur noch einmal angleichen (gleiche Stellen gehen jetzt von reparierten Fingern aus; das Angleichen bricht keine Sinn-Regel), dann die Marke 'anders'
+    if (opts.gleich !== false) { if (opts.regeln !== false) { locked.fill(0); eqRun(); r1Pass(); const s3 = regelPass(); r.regeln.repariert += s3.repariert; r.regeln.rest = s3.nachher; } markAnders(); }
     // ---- ehrliche Marken (gehen vor) ----
     groups.forEach((g, i) => {
       if (g.k > 5) { g.notes.forEach(nt => { mark[nt.src] = 'zuviel'; }); Fs[i] = g.notes.map(() => 0); touched[i] = 1; return; }
@@ -1772,5 +1896,5 @@
     return out;
   }
 
-  return { VERSION, unavoidable, unavoidableHand, computeHand, assignHands, checkHand, groupNotes: (n, h) => groupNotes(makeNotes(n, h === 'L' ? 'L' : 'R')), T, K, R, PROFILES, pairTable, computeFingering, withFixed, checkPlayable, toMelody, SCALES, ARPS, SCALES_L, ARPS_L, _internal: { trans, nodeCost, buildModel, viterbi, detectRuns, findRepeatGroups } };
+  return { VERSION, unavoidable, unavoidableHand, computeHand, checkRules, assignHands, checkHand, groupNotes: (n, h) => groupNotes(makeNotes(n, h === 'L' ? 'L' : 'R')), T, K, R, PROFILES, pairTable, computeFingering, withFixed, checkPlayable, toMelody, SCALES, ARPS, SCALES_L, ARPS_L, _internal: { trans, nodeCost, buildModel, viterbi, detectRuns, findRepeatGroups } };
 }));
