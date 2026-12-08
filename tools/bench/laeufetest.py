@@ -38,7 +38,7 @@ async def main():
          'zwei Hände 0,05 s versetzt bleiben ein Griff': t(lambda: r['hands'] == 1),
          'neue Zählung hat mehr Griffe als die alte': t(lambda: r['N'] > r['oldN']),
          'alter Lernstand übernommen (Schnitte über die Zeit, Stufen 4-2-0 bleiben)': t(lambda: r['mig']['n'] and r['mig']['cuts'] and r['mig']['st'] == '420'),
-         'Version 6.05': t(lambda: r['ver'].startswith('Version 6.05')),
+         'Version 6.06': t(lambda: r['ver'].startswith('Version 6.06')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
     print('errs', errs); sys.exit(0 if all(c.values()) else 1)

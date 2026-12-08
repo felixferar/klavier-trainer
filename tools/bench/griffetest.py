@@ -3,7 +3,7 @@ Felix 28.11.: „Ich komme relativ schnell zum Verblassen, obwohl ich die Akkord
 auswendig lernen, wie ich meine Finger machen muss, und dann schnell wechseln.“
  1. Stufe 2 einer neuen Zeile beginnt mit „Griffe üben“: kein Takt, das Lied wartet bei jedem Griff (nichts ist zu spät oder zu früh), Noten voll sichtbar.
  2. Danach dieselbe Zeile im Takt (60 %). Geschafft erst, wenn höchstens 1 Griff mehr als 1 s länger gedauert hat als im Lied (Fehler-Regel bleibt: 1 erlaubt).
- 3. 3× hintereinander zu lange gesucht → noch einmal Griffe üben.
+ 3. (bis v6.05) 3× hintereinander zu lange gesucht → noch einmal Griffe üben. Seit v6.06 stattdessen Sprung-Übung, siehe schwerestellentest.py.
  4. Alter Lernstand: Zeilen, die schon über „Mit Noten“ hinaus sind, üben keine Griffe mehr.
 usage: python3 tools/bench/griffetest.py $PWD/web/index.html"""
 import sys, asyncio, json, os
@@ -27,7 +27,7 @@ JS = r"""(S)=>{window.toast=()=>{};window.AW_NOLOOP=true;window.playTone=()=>{};
  tick(4);r=R();o.t={k:r.k,stage:r.stage,gr:r.gr,chip:$('#zlChip').textContent};
  /* 2. im Takt, aber an zwei Griffen je 3 s gesucht → nicht geschafft, dieselbe Stufe im Takt */
  play(r,r.a,r.b,{wait:{[r.la+2]:3,[r.la+4]:3}});o.t.res={ok:r.res.ok,msg:r.res.msg,sub:r.res.sub,next:r.next};o.t.st=z().st[2];o.t.gf=z().gf[2];
- tick(4);r=R();
+ tick(4);memStop();r=zlStart({k:2,stage:2});if(r.demo)zlDemoEnd(r); /* v6.06: danach käme die Sprung-Übung – hier direkt wieder die ganze Zeile */
  /* 3. im Takt, 1× gesucht → geschafft, weiter Verblassen */
  play(r,r.a,r.b,{wait:{[r.la+3]:3}});o.t1={ok:r.res.ok,msg:r.res.msg,next:r.next,st:z().st[2],gf:z().gf[2]};tick(4);memStop();
  /* 4. Griffe üben mit 3 Fehlgriffen → nochmal Griffe üben */
@@ -59,13 +59,13 @@ async def main():
          'Griffe üben: das Lied steht am nächsten Griff, auch nach 8 s nichts „zu spät“, Noten voll': t(lambda: r['g']['vt'] == 0 and r['g']['late'] == 0 and r['g']['slips'] == 0 and r['g']['al'] == 1),
          'Griffe üben: schneller greifen ist nie „zu früh“ → ★★★': t(lambda: r['g']['early'] == 0 and r['g']['res']['ok'] and r['g']['res']['stars'] == 3),
          'Griffe üben geschafft → dieselbe Zeile im Takt, noch kein Verblassen': t(lambda: r['g']['res']['next'] == {'k': 2, 'stage': 2} and r['g']['gq'] == 1 and r['g']['st'] == 1 and r['t']['k'] == 2 and r['t']['stage'] == 2 and r['t']['gr'] == 0 and r['t']['chip'] == 'Mit Noten'),
-         'im Takt, 2× lange gesucht (alle Töne richtig) → nicht geschafft, nochmal im Takt': t(lambda: not r['t']['res']['ok'] and '2× lange gesucht' in r['t']['res']['msg'] and 'ohne langes Suchen' in r['t']['res']['sub'] and r['t']['res']['next'] == {'k': 2, 'stage': 2, 't': 0} and r['t']['st'] == 1 and r['t']['gf'] == 1),
+         'im Takt, 2× lange gesucht (alle Töne richtig) → nicht geschafft, v6.06: Sprung-Übung (schwerestellentest)': t(lambda: not r['t']['res']['ok'] and '2× lange gesucht' in r['t']['res']['msg'] and 'Sprung üben' in r['t']['res']['sub'] and r['t']['res']['next']['spot']['type'] == 'sprung' and r['t']['st'] == 1),
          'im Takt, 1× lange gesucht → geschafft, weiter Verblassen': t(lambda: r['t1']['ok'] and '1× lange gesucht' in r['t1']['msg'] and r['t1']['next'] == {'k': 2, 'stage': 3} and r['t1']['st'] == 2 and r['t1']['gf'] == 0),
          'Griffe üben mit 3 Fehlgriffen → nochmal Griffe üben': t(lambda: r['gbad']['gr'] == 1 and not r['gbad']['res']['ok'] and 'Griffe üben' in r['gbad']['res']['sub'] and r['gbad']['gq'] == 0 and r['gbad']['again'] == 1),
-         '3× hintereinander zu lange gesucht → zurück zu Griffe üben': t(lambda: [f['gf'] for f in r['back']['fails']] == [1, 2, 0] and r['back']['fails'][2]['gq'] == 0 and 'Griffe üben' in r['back']['fails'][2]['sub'] and r['back']['gr'] == 1),
+         'v6.06: 3× hintereinander zu lange gesucht → KEIN Zurück zu Griffe üben mehr (Pingpong, Felix 08.12.)': t(lambda: all(f['gq'] == 1 for f in r['back']['fails']) and r['back']['gr'] == 0),
          'Protokoll: Griffe üben mit gr=1, im Takt mit Anzahl „lange gesucht“': t(lambda: r['log']['gr'] >= 2 and 2 in r['log']['zoeg'] and 1 in r['log']['zoeg']),
          "„So geht's“ erklärt Griffe üben": t(lambda: r['how']),
-         'Version 6.05': t(lambda: r['ver'].startswith('Version 6.05')),
+         'Version 6.06': t(lambda: r['ver'].startswith('Version 6.06')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
     print('errs', errs); sys.exit(0 if all(c.values()) else 1)

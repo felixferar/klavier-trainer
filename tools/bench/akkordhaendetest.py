@@ -53,7 +53,7 @@ async def main():
          'Zeile sauber zu Ende → geschafft': t(lambda: r['fin']['done'] and r['fin']['ok'] and r['fin']['wrong'] == 0),
          'rechts zuerst, links 0,3 s später → zählt': t(lambda: r['c3']['pos'] and r['c3']['apart'] == 0),
          'Protokoll zs = 1 (nur der 0,6-s-Fall)': t(lambda: r['zs'] and r['zs'][0] == 1),
-         'Version 6.05': t(lambda: r['ver'].startswith('Version 6.05')),
+         'Version 6.06': t(lambda: r['ver'].startswith('Version 6.06')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
     print('errs', errs); sys.exit(0 if all(c.values()) else 1)
