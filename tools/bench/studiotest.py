@@ -13,7 +13,9 @@ JS="""async()=>{const o={};const wait=ms=>new Promise(z=>setTimeout(z,ms));
  o.keys=$$('#wkeys .k').length;o.bk=$$('#wkeys .bk').length;o.due=$$('#dueWrap .dueRow').length;o.dueTxt=($('#dueWrap .dueRow span')||{}).textContent;
  o.tab=$$('.tabbar button')[0].textContent.trim();
  // Song-Seite
- const row=$$('#recentList .song')[0];row.click();await wait(50);
+ // v6.07: Antippen startet direkt den Auswendig-Modus; die Song-Seite kommt über ⋯ → „Song-Seite öffnen“
+ const row=$$('#recentList .song')[0];row.click();await wait(50);o.tapMem=navStack[navStack.length-1]==='mem';if(MEM.run)memStop();back();await wait(50);
+ $$('#recentList .song')[0].querySelector('.menu').click();await wait(50);$('#smPage').click();await wait(50);
  o.onPage=!$('#songp').classList.contains('hidden');o.pTitle=$('#spTitle').textContent;o.pBars=$$('#spBars>div').length===k;o.pGo=$('#spGo').textContent;o.pCmpHidden=$('#spCmp').classList.contains('hidden');
  window._shot1=1;
  o.menuOk=(()=>{$('#spMenu').click();const on=$('#songMenu').classList.contains('on');closeSheets();return on})();
@@ -38,6 +40,6 @@ async def main():
             await pg.evaluate("()=>{navStack.length=0;show('home');setTab('start');renderHome()}");await pg.wait_for_timeout(300);await pg.screenshot(path=d+'/heute.png')
             await pg.evaluate("()=>{openSongPage(LIB[0])}");await pg.wait_for_timeout(300);await pg.screenshot(path=d+'/song.png')
             await pg.evaluate("()=>{openMem(LIB[0]);awStart({k:2,mode:'learn'})}");await pg.wait_for_timeout(500);await pg.screenshot(path=d+'/mem.png')
-        ok=(r['title']=='Wake Me Up' and r['segs'] and r['segDone'] and r['keys']==7 and r['bk']==5 and r['due']==1 and r['onPage'] and r['pTitle']=='Wake Me Up' and r['pBars'] and r['pCmpHidden'] and r['menuOk'] and r['backHome'] and r['player'] and r['memScreen'] and r['stages']>=1 and r['tasti'] and not errs)
+        ok=(r['title']=='Wake Me Up' and r['segs'] and r['segDone'] and r['keys']==7 and r['bk']==5 and r['due']==1 and r['onPage'] and r.get('tapMem') and r['pTitle']=='Wake Me Up' and r['pBars'] and r['pCmpHidden'] and r['menuOk'] and r['backHome'] and r['player'] and r['memScreen'] and r['stages']>=1 and r['tasti'] and not errs)
         print('OK' if ok else 'FEHLER');sys.exit(0 if ok else 1)
 asyncio.run(main())
