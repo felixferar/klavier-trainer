@@ -844,6 +844,12 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
         <div id="zlCutBox"></div>
         <button class="zlGo" id="zlGo">Weiter lernen</button>
       </div>
+      <!-- v6.07: Aufwärmen – freiwillig, getrennt vom Lernen (Felix 27.11.) -->
+      <div class="zlCard hidden" id="wuCard" style="margin-top:12px">
+        <div style="font-weight:700">Aufwärmen <span class="zlSm" style="font-weight:400">· freiwillig</span></div>
+        <div class="zlSm" id="wuTxt" style="margin:4px 0 10px"></div>
+        <div style="display:flex;gap:8px"><button class="btn" data-wu="L" style="flex:1;height:44px">Links</button><button class="btn" data-wu="R" style="flex:1;height:44px">Rechts</button><button class="btn" data-wu="LR" style="flex:1;height:44px">Beide</button></div>
+      </div>
       <div class="zlCard" style="margin-top:12px">
         <div style="font-weight:700;margin-bottom:8px">So geht's</div>
         <!-- v5.49: kurz gegliedert statt Textwand, mit derselben Farbsprache wie beim Üben -->
@@ -3721,6 +3727,47 @@ function zlPath(z,cur,o){o=o||{};const n=z.st.length,W=o.cuts?n:o.big?6:9;let h=
   h+=`<i class="zlLn${z.st.every(s=>s>=4)?' ok':''}"></i><span class="zlN song${z.master?' master':z.song>=3?' ok':''}${cur&&cur.k<0&&cur.blk==null?' now':''}">♪</span>`;return h}
 
 /* --- Übersicht --- */
+/* ===== v6.07 Aufwärmen (Felix 27.11.: „vor dem Song die Tonleiter der Tonart üben – eigener, freiwilliger Bereich, nicht Teil des Lernablaufs“).
+   Die App erkennt die Tonart des Songs (Tonhöhen nach Dauer gewichtet, Krumhansl-Kessler-Profile) und baut eine Tonleiter:
+   1 Oktave hoch und runter, danach der Grundakkord. Gespielt wird im normalen Player im Warte-Modus (das Lied wartet bei jedem Ton).
+   Lernstand, „Weiter mit“ und Sterne des Songs bleiben unberührt. Fingersatz: Lehrbuch-Tonleiter-Fingersatz (wuFingers), immer sichtbar. */
+const WU_MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],WU_MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+const WU_BLACK=[1,3,6,8,10];
+function wuKey(notes){const h=new Array(12).fill(0);for(const n of notes)h[((n.midi%12)+12)%12]+=Math.min(2,Math.max(0.05,n.dur||0.25));
+  const corr=(a,b)=>{const ma=a.reduce((x,y)=>x+y)/12,mb=b.reduce((x,y)=>x+y)/12;let n=0,da=0,db=0;for(let i=0;i<12;i++){n+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2}return da&&db?n/Math.sqrt(da*db):0};
+  let best=null;for(let t=0;t<12;t++)for(const minor of [false,true]){const P=minor?WU_MIN:WU_MAJ,r=corr(h,P.map((_,i)=>P[(i-t+12)%12]));if(!best||r>best.r)best={tonic:t,minor,r}}
+  return best}
+function wuName(k){const MAJ=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'],MIN=['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];return (k.minor?MIN:MAJ)[k.tonic]+(k.minor?'-Moll':'-Dur')}
+function wuPcs(k){const st=k.minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];return st.map(x=>(k.tonic+x)%12)}
+/* Tonleiter-Fingersatz für 1 Oktave (8 Töne, aufsteigend). Daumen nur auf weißen Tasten, je Oktave 2 Daumen (Gruppen 3 + 4).
+   Weiße Grundtonart: Daumen auf dem Grundton, erste Gruppe 3 Töne (sonst 4), oberster Ton = nächster Finger (C-Dur: 123 1234 5, F-Dur: 1234 123 4).
+   Schwarze Grundtonart: Daumen auf den weißen Tasten direkt nach einer schwarzen (Bb-Dur: 4 123 123 4). Linke Hand = dasselbe von oben nach unten. */
+function wuFingers(pcs,hand){const asc=pcs.concat([pcs[0]]),seq=hand==='L'?asc.slice().reverse():asc,cyc=seq.slice(0,7),white=x=>!WU_BLACK.includes(x);
+  const groups=T=>{if(T.length!==2)return null;const a=Math.min(...T),b=Math.max(...T),g1=b-a,g2=7-g1;return [3,4].includes(g1)&&g1+g2===7&&T.every(i=>white(cyc[i]))?[a,b]:null};
+  const fromThumbs=T=>{const f=new Array(8);for(let i=0;i<7;i++){let j=i,d=0;while(!T.includes(j)){j=(j+6)%7;d++}f[i]=d+1}
+    f[7]=f[0]===1?f[6]+1:f[0];return f.some(x=>x>5)?null:f};
+  let T=null;
+  if(white(cyc[0])){for(const g of [3,4]){const c=groups([0,g]);if(c){T=c;break}}}
+  else{const aft=[];for(let i=0;i<7;i++)if(white(cyc[i])&&!white(cyc[(i+6)%7]))aft.push(i);T=groups(aft)}
+  if(!T)for(let a=0;a<7&&!T;a++)for(const g of [3,4]){const c=groups([a,(a+g)%7]);if(c){T=c;break}}
+  const f=T&&fromThumbs(T);if(!f)return null;return hand==='L'?f.slice().reverse():f}
+function wuSong(k,hand){const pcs=wuPcs(k),bt=0.6,notes=[];
+  const mk=(H,base)=>{const asc=pcs.map(pc=>base+((pc-pcs[0]+12)%12)).concat([base+12]),fu=wuFingers(pcs,H);if(!fu)throw new Error('Fingersatz');
+    const line=asc.concat(asc.slice(0,7).reverse()),fl=fu.concat(fu.slice(0,7).reverse());
+    line.forEach((m,i)=>notes.push({midi:m,start:i*bt,dur:bt*0.9,hand0:H,hand:H,vel:.75,fing:fl[i],fingH:H,wu:1}));
+    const t=line.length*bt+bt,third=base+(k.minor?3:4),fifth=base+7,tri=H==='L'?[[base,5],[third,3],[fifth,1]]:[[base,1],[third,3],[fifth,5]];
+    for(const [m,f] of tri)notes.push({midi:m,start:t,dur:bt*3,hand0:H,hand:H,vel:.75,fing:f,fingH:H,wu:1})};
+  const rb=60+pcs[0];if(hand!=='L')mk('R',rb);if(hand!=='R')mk('L',rb-12);
+  notes.sort((a,b)=>a.start-b.start||a.midi-b.midi);const dur=(16+3)*bt+bt,measures=[];for(let x=0;x<=dur+1e-6;x+=4*bt)measures.push(x);
+  const s={title:'Aufwärmen · '+wuName(k)+' · '+(hand==='L'?'links':hand==='R'?'rechts':'beide Hände'),notes,measures,duration:dur,wu:1};
+  try{s._fingKey=fingKey(s)}catch(e){}return s}
+function wuCardUI(){const c=$('#wuCard');const it=MEM&&MEM.item,ns=MEM&&MEM.notes;if(!it||!ns||ns.length<8){c.classList.add('hidden');return}
+  const k=wuKey(ns);if(!k||!wuFingers(wuPcs(k),'R')){c.classList.add('hidden');return}MEM.wuKey=k;c.classList.remove('hidden');
+  $('#wuTxt').textContent=`Tonleiter ${wuName(k)} – die Töne, aus denen dieser Song gemacht ist. So oft du willst, zählt nicht zum Lernen.`;
+  c.querySelectorAll('[data-wu]').forEach(b=>b.onclick=()=>wuStart(b.dataset.wu))}
+function wuStart(hand){const k=MEM.wuKey;if(!k)return;let s;try{s=wuSong(k,hand)}catch(e){toast('Aufwärmen geht für diese Tonart nicht');return}
+  memStop();const keep=ST.last;songStat('wu').mode='learn';openSong(s,'wu');ST.last=keep;stDirty=true;try{wuLog(k,hand)}catch(e){}}
+function wuLog(k,hand){try{const L=load('kt_wulog')||[];L.push({t:Date.now(),song:MEM.item&&MEM.item.id,key:wuName(k),hand});save('kt_wulog',L.slice(-200))}catch(e){}}
 function zlHome(){memStop();awUseL(false);$('#mem').classList.remove('running','blind');memKbChip();
   ['#memHome','#memRunV','#zlRun'].forEach(s=>$(s).classList.add('hidden'));$('#zlHome').classList.remove('hidden');
   const z=zlState(),p=zlPick(z),sel=MEM.zlSel||0,sits=z.st.filter(s=>s>=4).length,S0=zlStats();$('#zlSong').textContent=MEM.item.title;{const tt=$('#mem .topbar .ttl');if(tt)tt.textContent=MEM.item.title||'Auswendig'}
@@ -3731,6 +3778,7 @@ function zlHome(){memStop();awUseL(false);$('#mem').classList.remove('running','
   $('#zlCutBox').innerHTML=MEM.zlCuts&&sel?`<div class="zlSm" style="margin:6px 0">Grenze zwischen Zeile ${sel} und ${sel+1}:</div><div style="display:flex;gap:8px"><button class="btn" data-mv="-1" style="flex:1;height:40px">◀ 1 Griff früher</button><button class="btn" data-mv="1" style="flex:1;height:40px">1 Griff später ▶</button></div>`:'';
   $('#zlPathH').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=+b.dataset.c;MEM.zlSel=MEM.zlSel===c?0:c;zlHome()});
   $('#zlCutBox').querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>zlMoveCut(sel,+b.dataset.mv));
+  try{wuCardUI()}catch(e){console.warn('Aufwärmen',e)}
   const go=$('#zlGo');go.disabled=!p;go.textContent=p?'Weiter: '+zlPickName(p,1):'Alles geschafft ⭐';go.onclick=()=>zlGo();
   const ck=$('#zlFx');ck.textContent=S.zlFx===false?'Töne: aus':S.sound===false?'Töne: an (Klang aus)':'Töne: an';ck.onclick=()=>{S.zlFx=S.zlFx===false;try{save('kt_settings',S)}catch(e){}if(S.zlFx!==false)fxLine();zlHome()}; /* v5.57: statt „Klick“ – Belohnungs-/Fehler-Töne an/aus */
   const ct=$('#zlCutT');ct.textContent=MEM.zlCuts?'Fertig mit Anpassen':'Zeilen anpassen';ct.onclick=()=>{MEM.zlCuts=!MEM.zlCuts;MEM.zlSel=0;zlHome()};
@@ -5091,7 +5139,7 @@ function fingSong(s,force){if(!s||!s.notes||!window.Fingering||S.fingers!==true)
    nameH = Höhe, die der Notenname unten braucht (0 = kein Name). Rückgabe true = gezeichnet. */
 function fingFs(w){return Math.min(13,Math.max(9,w*0.5))}
 /* v5.06: "Nur Orientierung" (Standard): Zahl nur an Phrasenanfang, Kreuzen, Lagenwechsel, gleichem Finger auf neuer Taste, Akkord-Anker, Vorgaben (n.fingCue). S.fingShow='alle' = jede Note. */
-/* v5.09: Fingersatz standardmäßig AUS (Wunsch des Nutzers 15.11.: bei Bedarf einschalten) */ function fingVis(n){return S.fingers===true&&!!n&&!!n.fing&&(S.fingShow!=='orient'||!!n.fingCue)} /* v5.07: Standard = jeder Ton (Wunsch des Nutzers: genau lernen); 'orient' nur per Schalter */
+/* v5.09: Fingersatz standardmäßig AUS (Wunsch des Nutzers 15.11.: bei Bedarf einschalten) */ function fingVis(n){return !!n&&!!n.fing&&(!!n.wu||S.fingers===true&&(S.fingShow!=='orient'||!!n.fingCue))} /* v5.07: Standard = jeder Ton (Wunsch des Nutzers: genau lernen); 'orient' nur per Schalter */
 /* v5.09: Fingerzahl als runder Knopf UNTEN am Balken (Notenname steht darüber). yb = Unterkante, gibt die belegte Höhe zurück (0 = nichts gezeichnet). */
 function fingD(w){return Math.min(w-2,fingFs(w)+4)}
 function drawFinger(c,n,cx,yb,h,w){if(!fingVis(n))return 0;const fs=fingFs(w),d=fingD(w);if(d<8||h<d+3)return 0;const tag=(n.fingH&&n.fingH!==n.hand?n.fingH:'')+n.fing,cy=yb-2-d/2;
