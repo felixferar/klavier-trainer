@@ -65,7 +65,7 @@ async def main():
          'v6.06: 3× hintereinander zu lange gesucht → KEIN Zurück zu Griffe üben mehr (Pingpong, Felix 08.12.)': t(lambda: all(f['gq'] == 1 for f in r['back']['fails']) and r['back']['gr'] == 0),
          'Protokoll: Griffe üben mit gr=1, im Takt mit Anzahl „lange gesucht“': t(lambda: r['log']['gr'] >= 2 and 2 in r['log']['zoeg'] and 1 in r['log']['zoeg']),
          "„So geht's“ erklärt Griffe üben": t(lambda: r['how']),
-         'Version 6.06': t(lambda: r['ver'].startswith('Version 6.06')),
+         'Version 6.08': t(lambda: r['ver'].startswith('Version 6.08')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
     print('errs', errs); sys.exit(0 if all(c.values()) else 1)

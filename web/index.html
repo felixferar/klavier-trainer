@@ -657,7 +657,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.06</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.08</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -5858,7 +5858,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 6.06 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.08 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -6394,7 +6394,10 @@ function seamFind(){const sm=SCAN.sm;if(!sm||sm.n<40)return [];
               // Schrift jeder Farbe: quer über die Balkenmitte ist das Bild im Einbruch unruhig (helle und dunkle Stellen nebeneinander) – eine echte Lücke ist ein glatter Strich
               let vm=0;for(let f=i;f<=j;f++)if(V[f]>vm)vm=V[f];const v0=vr.length?med(vr):0;d.v=vm-v0;
               // …und knapp daneben: ein Schild ist ein dunkles Kästchen mit Schrift in der Mitte – die dunklen Ränder sind die Einbrüche, die Schrift selbst ist hell. Davor 0,08 s, danach ein Bild.
-              for(let f=i-1;f>=0&&T[i]-T[f]<=0.08;f--)if(V[f]>vm)vm=V[f];for(let f=j+1;f<N&&T[f]-T[j]<=(window.LAB_AFTER==null?0.045:window.LAB_AFTER);f++)if(V[f]>vm)vm=V[f];d.v2=vm-v0}}
+              for(let f=i-1;f>=0&&T[i]-T[f]<=0.08;f--)if(V[f]>vm)vm=V[f];for(let f=j+1;f<N&&T[f]-T[j]<=(window.LAB_AFTER==null?0.045:window.LAB_AFTER);f++)if(V[f]>vm)vm=V[f];d.v2=vm-v0
+              /* v6.08: Balken mit hellem Rand. Manche Videos zeichnen das obere Balkenende weißlich. Dann stand neben JEDER echten Lücke Weiß, und die Lücke galt als Schrift.
+                 Schrift ist aber nie ein glatter, tiefer Strich: quer über die Balkenmitte ist die Lücke ruhig (Spanne nicht größer als im Balken) und fast so dunkel wie der Hintergrund. */
+              if(d.w&&window.SEAM_GAPW!==false&&d.q<=(+window.SEAM_GAPQ>0?+window.SEAM_GAPQ:0.4)&&d.v<=(window.SEAM_GAPV!=null?+window.SEAM_GAPV:0)){d.w=false;d.gw=true}}}
           nth++;st=j+1;i=j+1}
         a=b2+1}}
   }
@@ -6426,7 +6429,7 @@ function seamFind(){const sm=SCAN.sm;if(!sm||sm.n<40)return [];
    null = keine Zeile kann etwas sagen (zu wenige Balken-Bilder). */
 /* dicht gelesen (halbes Lesetempo): ein Bild alle ~11,5 ms Videozeit statt ~23 ms */
 const scanDense=()=>SCAN.gapN>50&&SCAN.gapD/SCAN.gapN>0.5;
-function seamFlat(sm,k,tc,tPre,W0){if(!sm||k==null||k<0||k>=sm.K)return null;const T=sm.t,N=sm.n,R=sm.R,K=sm.K,W=W0>0?W0:0.07;let lo=0,hi=N;while(lo<hi){const m=(lo+hi)>>1;if(T[m]<tc-0.45)lo=m+1;else hi=m}
+function seamFlat(sm,k,tc,tPre,W0,rd){if(!sm||k==null||k<0||k>=sm.K)return null;const T=sm.t,N=sm.n,R=sm.R,K=sm.K,W=W0>0?W0:0.07;let lo=0,hi=N;while(lo<hi){const m=(lo+hi)>>1;if(T[m]<tc-0.45)lo=m+1;else hi=m}
   let pl=-1;if(tPre!=null&&window.FLICK_STUCK!==false){let a=0,b=N;while(a<b){const m=(a+b)>>1;if(T[m]<tPre-0.2)a=m+1;else b=m}pl=a}
   let rows=0,up=0;const FA=window.FLICK_ABS!=null?+window.FLICK_ABS:2,FQ=window.FLICK_Q||0.99,FU=window.FLICK_UP!==false,DN=scanDense(),TAIL=window.FLICK_TAIL===true||(window.FLICK_TAIL!==false&&DN),TR=+window.FLICK_TAILR>0?+window.FLICK_TAILR:0.04,TC=+window.FLICK_TAILC>0?+window.FLICK_TAILC:64,FR=window.FLICK_REF!=null?+window.FLICK_REF:(DN?1:0);
   for(let r=0;r<R;r++){const ref=[],wx=[],wc=[],wt=[];
@@ -6434,7 +6437,8 @@ function seamFlat(sm,k,tc,tPre,W0){if(!sm||k==null||k<0||k>=sm.K)return null;con
        Endkarte, einem Logo – und sieht den Balken gar nicht: sie sagt nichts (Rogue, letzte 10 s: zwei von vier Zeilen zeigten unbewegt Farbe, echte Tonwiederholungen galten als Flackern).
        „Vor dem Beginn“ = vor der ganzen Balken-Kette; und die Helligkeit muss dieselbe sein wie später im Balken (der Rand eines Nachbar-Balkens färbt die Bahn auch, aber anders hell). */
     let pm=null;if(pl>=0){let n=0,c=0;const px=[];for(let f=pl;f<N&&T[f]<=tPre-0.1;f++){const q=((f&1023)*R+r)*K*4+k*4,ch=sm.ch[f>>10];n++;if(ch[q+1]>=200)c++;px.push(ch[q])}if(n>=2&&c===n){px.sort((p,q)=>p-q);pm=px[n>>1]}}
-    for(let f=lo;f<N&&T[f]<=tc+0.45;f++){const p=((f&1023)*R+r)*K*4+k*4,ch=sm.ch[f>>10],x=ch[p],c=ch[p+1];if(Math.abs(T[f]-tc)<=W){wx.push(x);wc.push(c);wt.push(T[f])}else if(c>=140)ref.push(x)}
+    const cr=tc+(rd&&rd[r]>0?rd[r]:0);
+    for(let f=lo;f<N&&T[f]<=tc+0.45;f++){const p=((f&1023)*R+r)*K*4+k*4,ch=sm.ch[f>>10],x=ch[p],c=ch[p+1];if(Math.abs(T[f]-cr)<=W){wx.push(x);wc.push(c);wt.push(T[f])}else if(c>=140)ref.push(x)}
     let nw=wx.length;if(ref.length<4||!nw)continue;
     if(pm!=null){const w=wx.slice().sort((p,q)=>p-q),mw=w[nw>>1];if(Math.abs(pm-mw)<=Math.max(3,0.03*mw))continue} /* gleiche Farbe UND gleiche Helligkeit wie ohne Balken → die Zeile sieht den Balken nicht */
     /* v6.03: Endet der Balken kurz NACH dem fraglichen Moment (und kommt im Fenster nicht wieder), ist das kein Einbruch, sondern das Tonende: das Stück ab 40 ms vor dem Balkenende
@@ -6442,7 +6446,7 @@ function seamFlat(sm,k,tc,tPre,W0){if(!sm||k==null||k<0||k>=sm.K)return null;con
        Gemessen am Handy („Can't Wait“, halbes Tempo): das Ende des unteren von zwei überlagerten Tönen lässt die Taste kurz blinken, 70 ms später endet der obere – der Rest galt
        als neuer Ton, weil das Fenster (± 70 ms) über das Balkenende hinausreichte. */
     if(TAIL){let last=nw-1;while(last>=0&&wc[last]<200)last--;let gone=last<nw-1;for(let i=last+2;gone&&i<nw;i++)if(wc[i]>=TC)gone=false; /* wirklich leer (nicht nur blasser: Schrift im Balken) – das erste Bild nach dem Ende darf noch halb farbig sein */
-      if(gone){if(last<0||wt[last]-TR<tc)continue;const te=wt[last]-TR;let m=0;while(m<nw&&wt[m]<=te)m++;nw=m;if(!nw)continue}}
+      if(gone){if(last<0||wt[last]-TR<cr)continue;const te=wt[last]-TR;let m=0;while(m<nw&&wt[m]<=te)m++;nw=m;if(!nw)continue}}
     let mn=255,mx=0,mc=255;for(let i=0;i<nw;i++){if(wx[i]<mn)mn=wx[i];if(wx[i]>mx)mx=wx[i];if(wc[i]<mc)mc=wc[i]}
     ref.sort((p,q)=>p-q);let med=ref[ref.length>>1];
     /* v6.03: Bezugswert ist (dicht gelesen) der Median im Fenster selbst, nicht mehr der Balken ± 0,45 s drumherum. Liegt dort ein zweiter, anders heller Balken
@@ -6461,10 +6465,24 @@ function seamFlat(sm,k,tc,tPre,W0){if(!sm||k==null||k<0||k>=sm.K)return null;con
    Gemessen: 29 Handy-Aufnahmen 483 → 473 (You 33 → 28, Where We Started 52 → 49; Test Piece 12 → 13), 28 Emulator-Aufnahmen 1005 → 993 (kein Video schlechter),
    halbes Tempo 8 Videos 186 → 183. Schalter: window.FLICK_UP=false, window.FLICK_ABS=0 (alt). */
 /* …in den nahen Lesezeilen UND in der fernen Bahn (dort kommt dieselbe Stelle des Balkens um den Vorlauf farLead früher vorbei). tl = Bahn-Zeit (wie SCAN.lane). */
-function laneFlat(k,tl,tPre){if(seamFlat(SCAN.sm,k,tl-(SCAN.seamOff||0),tPre!=null?tPre-(SCAN.seamOff||0):null)!==true)return false;
+function laneFlat(k,tl,tPre,tB){const BW=tB!=null&&window.FLICK_BLINK!==false&&scanDense()?(+window.FLICK_BW>0?+window.FLICK_BW:0.04):0,sh=+window.FLICK_BSH||0;if(BW)tl=tB+sh;
+  if(seamFlat(SCAN.sm,k,tl-(SCAN.seamOff||0),tPre!=null?tPre-(SCAN.seamOff||0):null,BW||0,BW?SCAN.seamRd:null)!==true)return false;
   /* v6.03 VERSUCH, abgeschaltet: Fenster in der fernen Bahn schmaler (window.FLICK_FARW=0.045 statt 0,07 s). Gemessen am Handy (halbes Tempo): Where We Started 13 → 11
      (ein Einbruch 70 ms NACH der Stelle fiel gerade noch ins Fenster), aber Can't Wait 10 → 12 (dort liegt die echte Naht in der fernen Bahn bis 60 ms neben der Erwartung). */
-  if(SCAN.smF&&window.FLICK_FAR!==false){const dF=farLead();if(dF!=null&&seamFlat(SCAN.smF,k,tl-dF,tPre!=null?tPre-dF:null,+window.FLICK_FARW>0?+window.FLICK_FARW:0.07)===false)return false}return true}
+  if(SCAN.smF&&window.FLICK_FAR!==false){const fa=BW&&window.FLICK_FARP!==false?farAlign():null,so=SCAN.seamOff||0;
+    /* v6.08: dicht gelesen wird die ferne Mitschrift genau auf die nahe gelegt (farAlign: Balkenanfänge derselben Taste, Median – bisher 40-ms-Raster ohne den Versatz der Mitschrift,
+       zusammen bis ~55 ms daneben). Damit reicht oben dasselbe schmale Fenster wie unten; ein echter Neuanschlag 70–100 ms NACH einem Blinken fällt nicht mehr hinein. */
+    if(fa){if(seamFlat(SCAN.smF,k,tl-so-fa.lead,tPre!=null?tPre-so-fa.lead:null,+window.FLICK_FARW>0?+window.FLICK_FARW:BW,fa.rd)===false)return false}
+    else{const dF=farLead();if(dF!=null&&seamFlat(SCAN.smF,k,tl-dF,tPre!=null?tPre-dF:null,+window.FLICK_FARW>0?+window.FLICK_FARW:(BW?BW+0.01:0.07),null)===false)return false}}return true}
+/* v6.08: genauer Vorlauf der fernen Mitschrift vor der nahen (Balkenanfänge derselben Taste in der jeweils obersten Zeile; Median) und Versatz der zweiten fernen Zeile */
+function farAlign(){const F=SCAN.smF,S=SCAN.sm;if(!F||!S||!SCAN.seamRise)return null;if(farAlign.f===F&&farAlign.n===F.n&&farAlign.s===S.n)return farAlign.v;
+  farAlign.f=F;farAlign.n=F.n;farAlign.s=S.n;farAlign.v=null;const dF=farLead();if(dF==null)return null;
+  const N=F.n,K=F.K,R=F.R,T=F.t,cm=SEAM2.colmin,rise=r=>{const out=[];for(let k=0;k<K;k++){const a=[];let p=0;for(let f=0;f<N;f++){const c=F.ch[f>>10][((f&1023)*R+r)*K*4+k*4+1];if(f>0&&c>=cm&&p<cm)a.push(T[f]);p=c}out.push(a)}return out};
+  const r0=rise(0),ds=[];for(let k=0;k<K;k++){const A=r0[k],B=SCAN.seamRise[k]||[];let j=0;for(const t0 of A){while(j<B.length&&B[j]<t0+dF-0.25)j++;if(j<B.length&&Math.abs(B[j]-t0-dF)<0.25)ds.push(B[j]-t0)}}
+  if(ds.length<10)return null;ds.sort((p,q)=>p-q);const lead=ds[ds.length>>1];let rd1=0;
+  if(R>1){const r1=rise(1),d1=[];for(let k=0;k<K;k++){const A=r0[k],B=r1[k];let j=0;for(const t0 of A){while(j<B.length&&B[j]<t0-0.02)j++;if(j<B.length&&B[j]-t0<0.2)d1.push(B[j]-t0)}}
+    d1.sort((p,q)=>p-q);if(d1.length>=20){const c=Math.floor(d1.length/5);let sum=0;for(let i=c;i<d1.length-c;i++)sum+=d1[i];rd1=sum/(d1.length-2*c)}}
+  farAlign.v={lead,rd:[0,rd1]};SCAN.dbgFarAlign=farAlign.v;return farAlign.v}
 /* v5.96: dieselbe Naht-Suche in der fernen Bahn (zwei Zeilen weit oben; Mitschrift SCAN.smF). Dort ist der Balken noch ungestört – kein Tastenleuchten, keine Funken.
    Noch nicht Teil der Erkennung: dient der Messung, wie gut ferne Nähte die nahen bestätigen (tools/bench). */
 function seamFindFar(){const sm=SCAN.smF;if(!sm)return [];const keep=[SCAN.sm,SCAN.seamRd,SCAN.seamRise,SCAN.seamLab];SCAN.sm=sm;let S=[];
@@ -6633,7 +6651,12 @@ function finishCore(raw,preview){
     // a held note that only flickered (sparkles, labels, fading glow): same key, short gap and no new bar arrived → one long note
     {const byKey=new Map();for(const e of ev){if(!byKey.has(e.m))byKey.set(e.m,[]);byKey.get(e.m).push(e)}const out=[];if(!preview)SCAN.dbgFlick=0;
       for(const [m,list] of byKey){list.sort((a,b)=>a.start-b.start);const ons=SCAN.lane[kIdx.get(m)].ons,offs=SCAN.lane[kIdx.get(m)].offs;let cur=null;
-        for(const e of list){if(cur){const gap=e.start-cur.end,newBar=d!==null&&ons.some((o,i)=>Math.abs(o+dk(e)-e.start)<0.12&&!(offs[i]!=null&&offs[i]-o<0.045)); /* v5.43: a one-frame bar piece (the rim at the top of a pill) is no new bar */
+        /* v6.08 (dicht gelesen): Ein Balkenanfang gehört zu genau EINEM Blinken. Endet die kürzere von zwei Spuren kurz vor dem nächsten Anschlag, blinkt die Taste zweimal
+           innerhalb von 0,1 s – der eine Balkenanfang „erklärte“ bisher beide, und das erste Blinken (kein Anschlag) blieb als Schnitt stehen (You: Eb4 sechsmal).
+           Jetzt zählt ein Balkenanfang nur für das Blinken, dem er am nächsten liegt. Schalter: window.FLICK_OWN=false. */
+        const BLM=dense&&window.FLICK_BLINK!==false,BLK=BLM&&window.FLICK_OWN!==false?(()=>{const b=[];for(let i=1;i<list.length;i++)if(list[i].start-list[i-1].end<0.08)b.push([list[i-1].end,list[i].start]);return b})():null;
+        const own=(o,a,b)=>{if(!BLK)return true;const dist=(x,y)=>o<x?x-o:o>y?o-y:0,d0=dist(a,b);for(const [x,y] of BLK){if(x===a&&y===b)continue;if(dist(x,y)<d0-0.01)return false}return true};
+        for(const e of list){if(cur){const gap=e.start-cur.end,newBar=d!==null&&ons.some((o,i)=>Math.abs(o+dk(e)-e.start)<0.12&&!(offs[i]!=null&&offs[i]-o<0.045)&&own(o+dk(e),cur.end,e.start)); /* v5.43: a one-frame bar piece (the rim at the top of a pill) is no new bar */
             /* v5.58 (Felix 26.11., „Sing“: das Bb wird oft als langer Ton erkannt): bis 0,25 s Lücke nur verbinden, wenn der Balken dieses Tons die Lücke wirklich überdeckt
                (gehaltener Ton, der nur flackert). Ohne solchen Balken – kurze Notenkästchen werden in der Lesezeile oft gar nicht oder nur 1 Bild lang gesehen –
                ist eine Taste, die ≥ 0,1 s ganz in Ruhe war, losgelassen: zwei Anschläge, nicht einer. */
@@ -6647,9 +6670,9 @@ function finishCore(raw,preview){
                zu sehen → ein Ton. Nur in Videos, die überhaupt Nähte zeigen (≥ 10 gefundene; bei nahtlos gezeichneten Balken ist die Taste der einzige Zeuge).
                Gemessen (Kanal-MIDI): 29 Handy-Aufnahmen 551 → 509 Fehler (Where We Started 75 → 52, You 47 → 33, Memories/MK 16 → 12; Memories/CP 24 → 26),
                28 Emulator-Aufnahmen 1072 → 1018 (Where We Started 75 → 45, You 48 → 34), dort kein Video schlechter. */
-            const flick=window.FLICK_FLAT!==false&&!preview&&d!==null&&gap<(window.FLICK_GAP||0.08)&&!newBar&&(SCAN.seams||[]).length>=10&&(()=>{const cova=window.FLICK_COVA||(window.FLICK_TAIL===true||(window.FLICK_TAIL!==false&&dense)?0.045:0.1),bi=ons.findIndex((o,i)=>o+dk(e)<e.start-0.1&&(offs[i]==null||offs[i]+dk(e)>e.start+cova));if(bi<0)return false;
+            const flick=window.FLICK_FLAT!==false&&!preview&&d!==null&&gap<(window.FLICK_GAP||0.08)&&!newBar&&(SCAN.seams||[]).length>=10&&(()=>{const cova=window.FLICK_COVA||(window.FLICK_TAIL===true||(window.FLICK_TAIL!==false&&dense)?0.045:0.1),bi=ons.findIndex((o,i)=>o+dk(e)<e.start-0.1&&(offs[i]==null||offs[i]+dk(e)>(BLM&&window.FLICK_COVB!==false?Math.max(e.start+0.01,cur.end+0.06):e.start+cova)));if(bi<0)return false; /* v6.08: dicht gelesen liegt das Prüffenster am Blink-BEGINN (± 0,04 s) – der Balken muss das Blinken überdecken und bis 0,06 s nach dessen Beginn reichen, nicht mehr 45 ms über das Wiederaufleuchten hinaus */
               /* Beginn der Balken-KETTE (Balken, die mit weniger als 0,3 s Abstand aufeinander folgen): davor war die Bahn sicher leer */
-              let j=bi;while(j>0&&offs[j-1]!=null&&ons[j]-offs[j-1]<0.3)j--;return laneFlat(kIdx.get(m),e.start-dk(e),ons[j])})();
+              let j=bi;while(j>0&&offs[j-1]!=null&&ons[j]-offs[j-1]<0.3)j--;return laneFlat(kIdx.get(m),e.start-dk(e),ons[j],cur.end-dk(e))})();
             if((gap<=(held?0.25:0.1)&&gap<(window.FLK1||0.035)&&!newBar&&!e.clean)||flick){if(flick)SCAN.dbgFlick=(SCAN.dbgFlick||0)+1;cur.end=Math.max(cur.end,e.end);if(cur.cp&&e.cp)cur.cp=cur.cp.concat(e.cp);continue}out.push(cur)}cur={...e}}if(cur)out.push(cur)}
       ev=out.sort((a,b)=>a.start-b.start)}
     /* v5.77 Lichtschein vor und nach dem Ton (Videos mit Leuchteffekt, Lh8A „River Flows In You“: über 20 echte schwarze Töne verworfen). Der herabfallende Balken – oder der Ton
@@ -6741,7 +6764,7 @@ function finishCore(raw,preview){
   // ghost notes: a key next to a real note only lights up from its glow / a slightly misplaced sample point. A real note always has its own bar
   // falling onto exactly this key – so a note without its own bar is dropped if a neighbouring key has a real note at the same moment.
   if(SCAN.lane&&SCAN.barDelay!=null){const kIdx=new Map(SCAN.keys.map((k,i)=>[k.m,i])),d=SCAN.barDelay,barLate=+window.BAR_LATE>0?+window.BAR_LATE:(dense?0.1:0.08); /* v6.03: dicht gelesen darf der Balkenanfang bis 0,10 s nach dem Aufleuchten der Taste liegen (sonst 0,08): winzige Balken (Vorschlagsnoten) und die dunkleren Balken einer zweiten Spur meldet die Bahn 80–95 ms später als gewohnt (Can't Wait: 40 solche Töne, alle echt; Firefly: Vorschlag D#5). Schalter: window.BAR_LATE. */
-    for(const e of ev){const ln=SCAN.lane[kIdx.get(e.m)];{const de=SCAN.dK&&SCAN.dK[SCAN.keys[kIdx.get(e.m)].black?1:0],dd=de!=null?de:d;e.bar=ln.ons.some(o=>o+dd>=e.start-0.15&&o+dd<=e.start+barLate)||!!(ln.pre&&(ln.pre.off==null||e.start-dd<=ln.pre.off+0.1))||!!e.early;
+    const barOf=e=>{e.veto=false;const ln=SCAN.lane[kIdx.get(e.m)];{const de=SCAN.dK&&SCAN.dK[SCAN.keys[kIdx.get(e.m)].black?1:0],dd=de!=null?de:d;e.bar=ln.ons.some(o=>o+dd>=e.start-0.15&&o+dd<=e.start+barLate)||!!(ln.pre&&(ln.pre.off==null||e.start-dd<=ln.pre.off+0.1))||!!e.early;
         /* v5.68: …oder die Bahn dieser Taste ist während des Tons belegt (≥ 70 % der ersten 0,4 s). Bei einer Tonwiederholung ohne Pause läuft EIN Balken durch –
            ohne erkannte Naht gab es keinen Balkenanfang in der Nähe, der Ton galt als „ohne Balken“ und wurde neben einem Nachbarton als Leucht-Geist gelöscht. */
         if(!e.bar&&window.BAR_COVER!==false){const a=e.start+0.02,b=Math.min(e.end,e.start+0.4)-0.02;if(b-a>=0.03){let c=0;for(let i=0;i<ln.ons.length;i++){const s0=ln.ons[i]+dd,s1=(ln.offs[i]==null?1e9:ln.offs[i]+dd+(window.COVER_TAIL==null?0.03:window.COVER_TAIL));c+=Math.max(0,Math.min(b,s1)-Math.max(a,s0))}if(c>=0.7*(b-a))e.bar=true}}
@@ -6749,7 +6772,30 @@ function finishCore(raw,preview){
            und der Leucht-Geist daneben war damit vor allen Regeln geschützt. Der eigene Balken füllt die Mitte der Bahn. Tut er das in weniger als der Hälfte der Bilder,
            ist es nicht der eigene Balken. (Nur mit Mitschrift der Naht-Suche; ohne sie bleibt alles wie bisher.) */
         if(!e.early&&SCAN.sm&&SCAN.keys[kIdx.get(e.m)].black){const a=e.start+0.02-dd,b=Math.min(e.end,e.start+0.4)-0.02-dd;if(b-a>=0.04){e.cov=seamCover(kIdx.get(e.m),a,b); /* v5.77: e.cov = wie voll war die Bahn-Mitte (auch für Töne ohne Balkenanfang) */
-            if(e.bar&&window.BAR_VETO!==false&&e.cov<(window.VETO_COV||0.5)){e.bar=false;e.veto=true}}}}}
+            if(e.bar&&window.BAR_VETO!==false&&e.cov<(window.VETO_COV||0.5)){e.bar=false;e.veto=true}}}}};for(const e of ev)barOf(e);
+    /* v6.08 ferne Bahn als Zeuge gegen Leucht-Geister (nur dicht gelesen). Der Lichtschein gedrückter Tasten färbt die Nachbartaste UND die Lesezeilen direkt über den Tasten –
+       dort sieht ein Geist aus wie ein Ton mit Balken. Weit oben (ferne Bahn) gibt es keinen Schein: dort fällt für einen echten Ton ein Balken, für einen Geist nichts.
+       e.fw = 2: oben beginnt zur passenden Zeit ein eigener Balken · 1: der Ton beginnt mitten in einem Balken · 0: oben ist nichts. Gilt nur, wenn die ferne Bahn in
+       diesem Video trägt (mindestens 20 sichere schwarze Töne, davon 95 % auch oben gesehen). Schalter: window.GH_FAR=false. */
+    const dFg=dense&&SCAN.far&&window.GH_FAR!==false?farLead():null;let fwOk=false;const fwKey=new Map(),fwSure=new Map();
+    if(dFg!=null){let nb=0,nf=0,nw=0,nwf=0;
+      for(const e of ev){const k=kIdx.get(e.m),F=SCAN.far[k];if(!F)continue;const de=SCAN.dK&&SCAN.dK[SCAN.keys[k].black?1:0],dd=(de!=null?de:d)+dFg;let w=0;e.fwIn=null;
+        /* ein Balken oben zählt nur, wenn die ferne Bahn ab seinem Anfang so lange belegt ist wie ein Ton (mindestens die Hälfte der Tondauer, geprüft werden höchstens 0,4 s;
+           Stücke eines flackernden Balkens zählen zusammen) – einzelne Funken und der Rand eines Nachbarbalkens sind kürzer */
+        const fc=a=>{const b=Math.min(e.end,a+0.4);if(b-a<0.045)return 0;let c=0;for(let j=0;j<F.ons.length;j++){const x=F.ons[j]+dd;if(x>=b)break;const y=F.offs[j]==null?1e9:F.offs[j]+dd;c+=Math.max(0,Math.min(y,b)-Math.max(x,a))}return c/(b-a)};
+        for(let i=0;i<F.ons.length;i++){const a2=F.ons[i]+dd;if(a2>=e.end-0.045)break;const b2=F.offs[i]==null?1e9:F.offs[i]+dd;
+          if(Math.abs(a2-e.start)<=0.08){if(fc(a2)>=0.5){w=2;break}}
+          else if(a2<=e.start+0.03&&b2>=e.start+0.03)w=1;
+          else if(a2>e.start+0.08&&e.fwIn==null&&fc(a2)>=0.5)e.fwIn=a2}
+        e.fw=w;e.fe=w?1:fc(e.start);
+        if(e.bar){if(!SCAN.keys[k].black){nw++;if(w)nwf++}else if(e.cov!=null&&e.cov>=0.9){nb++;if(w)nf++;fwSure.set(e.m,(fwSure.get(e.m)||0)+1);if(w)fwKey.set(e.m,(fwKey.get(e.m)||0)+1)}}}
+      /* trägt die ferne Bahn in diesem Video? Gemessen an Tönen, die sicher echt sind: weiße Tasten mit Balken (Schein sieht man auf Weiß nicht) und schwarze, deren Bahn-Mitte voll ist */
+      fwOk=nw>=30&&nwf>=0.97*nw&&nb>=20&&nf>=0.97*nb;SCAN.dbgFw={nw,nwf,nb,nf,ok:fwOk};
+      /* Schein, dann Ton: die Taste leuchtet schon vom Schein der Nachbartaste (kein Balken, weder unten noch oben), und mitten darin beginnt oben ihr eigener Balken.
+         Der Ton beginnt mit dem Balken – nicht mit dem Schein. (Symphony: 6 echte Töne schwarzer Tasten galten samt Vorlauf als Leucht-Geist.) Nur wenn der Balken mindestens 0,15 s
+         nach dem Aufleuchten beginnt: bis dahin kann es der eigene Balken sein, den die Bahn nur etwas später meldet (winzige Balken: 80–120 ms). Schalter: window.GH_FAR_TRIM=false. */
+      if(fwOk&&window.GH_FAR_TRIM!==false){let nt=0;for(const e of ev){if(e.bar||e.fw!==0||e.fwIn==null||e.early||e.fwIn-e.start<0.15)continue;e.gst=e.start;e.start=e.fwIn;e.fw=2;barOf(e);nt++}SCAN.dbgFarTrim=nt;if(nt)ev.sort((p,q)=>p.start-q.start)}}
+    const fwKeep=e=>fwOk&&e.fw===2&&window.GH_FAR_KEEP!==false;
     const withBar=ev.filter(e=>e.bar).length;SCAN.dbg=ev.map(e=>({m:e.m,s:+e.start.toFixed(2),e:+e.end.toFixed(2),bar:e.bar,hue:e.hue==null?null:Math.round(e.hue)}));SCAN.dbgD=d;
     const wEv=ev.filter(e=>isWhitePC(e.m%12)),wBar=wEv.filter(e=>e.bar).length;
     if(wEv.length?wBar>=wEv.length*0.5:withBar>=ev.length*0.5){ // only if this video really has readable bars (some videos only light the keys); judged on white keys – ghost notes (mostly black keys) must not switch this off
@@ -6768,7 +6814,7 @@ function finishCore(raw,preview){
         /* Lichtschein hat die Farbe seiner Quelle (gemessen: 92–99 % der Geister liegen höchstens 10° neben dem Nachbarn; die echten Töne der dunkleren schwarzen Tasten
            in Rogue 10–20° daneben): nur gegen einen Nachbarn GLEICHER Farbe (unter 10°) wird zusätzlich direkt verglichen, wie bisher */
         const re=relE(e);if(re==null||re<GE)return false;return e.hue==null||f.hue==null||hueDist(e.hue,f.hue)>=(window.GH_HUE||10)||e.ch>=GE*f.ch};
-      SCAN.preGhost=ev.slice();ev=ev.filter(e=>e.bar||!ev.some(f=>f!==e&&f.bar&&Math.abs(f.m-e.m)<=2&&Math.abs(f.start-e.start)<0.15&&!full(e,f))&&e.end-e.start>=(window.GH_MIN||(dense&&window.GH_MIN_DENSE!==false?0.045:0.06)));
+      SCAN.preGhost=ev.slice();ev=ev.filter(e=>e.bar||fwKeep(e)||!ev.some(f=>f!==e&&f.bar&&Math.abs(f.m-e.m)<=2&&Math.abs(f.start-e.start)<0.15&&!full(e,f))&&e.end-e.start>=(window.GH_MIN||(dense&&window.GH_MIN_DENSE!==false?0.045:0.06)));
       /* v5.76 Leucht-Geist auf der schwarzen Nachbartaste – auch wenn sie (in unscharfen Videos) scheinbar einen Balken hat oder stärker leuchtet als die 0,7 von Regel E.
          In Videos mit Leuchteffekt (Cosmic PIANO, theflamingpiano) färbt eine gedrückte weiße Taste die schwarze Taste direkt daneben mit: gleiche Farbe, gleicher Anfang,
          gleiches Ende, aber deutlich schwächer. Gemessen (Symphony, Memories): Geister 0,25–0,77 der üblichen Farbkraft, echte schwarze Töne 0,87–1,03.
@@ -6809,7 +6855,12 @@ function finishCore(raw,preview){
           if(window.GLOW5B!==false&&!e.bar&&e.cov!=null&&e.cov<0.07&&(covOk.get(e.m)||0)<3&&covAll>=30&&ev.some(f=>f!==e&&Math.abs(f.m-e.m)===1&&isWhitePC(f.m%12)&&f.bar&&Math.abs(e.start-f.start)<=0.06&&Math.abs(e.end-f.end)<=0.08))return true;
           if(window.GLOW5C!==false&&q<0.45&&ev.some(f=>{if(!encl(e,f,3))return false;const rf=ref(!isWhitePC(f.m%12),f.hue);return !!rf&&f.ch/rf>=0.8}))return true;
           return false};
-        const gone=new Set(ev.filter(e=>gl(e)||(window.GLOW2!==false&&gl2(e))||gl3(e)||gl4(e)||gl5(e)));SCAN.dbgGlow=gone.size;if(gone.size)ev=ev.filter(e=>!gone.has(e))}
+        const gone=new Set(ev.filter(e=>!fwKeep(e)&&(gl(e)||(window.GLOW2!==false&&gl2(e))||gl3(e)||gl4(e)||gl5(e))));SCAN.dbgGlow=gone.size;
+        /* …und umgekehrt: schwarze Taste, oben fällt kein Balken (außer an Tasten, an denen die ferne Bahn nachweislich blind ist: 3 sichere Töne, davon weniger als die Hälfte oben gesehen), sie leuchtet ganz innerhalb eines Tons
+           gleicher Farbe höchstens 2 Halbtöne daneben, der oben seinen Balken hat → Lichtschein. Nur Töne ab 0,09 s (kürzere Balken – Vorschlagsnoten – verpasst auch die ferne Bahn)
+           und nur, wenn oben in der Zeit des Tons wirklich nichts ist (höchstens 10 % belegt). Schalter: window.GH_FAR_DROP=false. */
+        if(fwOk&&window.GH_FAR_DROP!==false){let nd=0;for(const e of ev)if(!gone.has(e)&&e.fw===0&&e.fe<=0.1&&e.end-e.start>=0.09&&!e.early&&!isWhitePC(e.m%12)&&!((fwSure.get(e.m)||0)>=3&&(fwKey.get(e.m)||0)<0.5*fwSure.get(e.m))&&ev.some(f=>f!==e&&Math.abs(f.m-e.m)<=2&&f.fw>0&&f.start<=e.start+0.06&&f.end>=e.end-0.08&&(e.hue==null||f.hue==null||hueDist(e.hue,f.hue)<30))){gone.add(e);nd++}SCAN.dbgFarDrop=nd}
+        if(gone.size)ev=ev.filter(e=>!gone.has(e))}
   /* v5.76: Tonwiederholung, deren zweiter Anschlag an der Taste nicht zu sehen war. Bei schnellen Wiederholungen (Sechzehntel, 0,12 s) ist die Taste zwischen zwei Anschlägen
      ein Bild lang aus und dann nur ein Bild lang an – ein Ein-Bild-Ton zählt nicht. Der Balken zeigt es aber: der Balken dieses Tons endet an einer Naht, direkt dahinter
      kommt ein neuer Balken derselben Taste (≥ 0,06 s), und die Taste zeigt in dessen Mitte nichts. Der erste Ton ist erkannt → der zweite kommt aus dem Balken (gleiche Hand).

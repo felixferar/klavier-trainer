@@ -77,7 +77,7 @@ async def main():
          'Netz: alle richtig, aber nicht „sauber“ – nochmal ohne Netz, Zähler bleibt': t(lambda: not r['n1']['res']['ok'] and 'mit Netz' in r['n1']['res']['msg'] and 'ohne Netz' in r['n1']['res']['sub'] and r['n1']['res']['kc'] == 0 and r['n1']['again']['k'] == 2 and r['n1']['again']['stage'] == 4 and r['n1']['again']['netz'] == 0 and r['n1']['again']['netJ'] == -1),
          'Netz: danach ohne Netz → zählt als sauber (1 von 2)': t(lambda: r['n2']['ok'] and r['n2']['kc'] == 1),
          'Protokoll: Sprung, Netz und Verblassen nach Können': t(lambda: r['log']['sprung'] >= 3 and r['log']['netz'] >= 1 and r['log']['weak'] >= 1),
-         'Version 6.06': t(lambda: r['ver'].startswith('Version 6.06')),
+         'Version 6.08': t(lambda: r['ver'].startswith('Version 6.08')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
     print('errs', errs); sys.exit(0 if all(c.values()) else 1)

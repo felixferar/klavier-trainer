@@ -8,7 +8,7 @@ import sys, os, json, glob, subprocess
 H = os.path.dirname(os.path.abspath(__file__))
 JS = r"""
 const R=require(process.argv[1]),o={};
-for(const [name,flags] of [['neu',{}],['alt',{FLICK_STUCK:false}]]){const api=R.loadApp(process.argv[2],flags),rec=R.loadKtd(process.argv[3]);R.retimeApp(api,rec);
+for(const [name,flags] of [['neu',{}],['alt',{FLICK_STUCK:false,FLICK_BLINK:false}]]){const api=R.loadApp(process.argv[2],flags),rec=R.loadKtd(process.argv[3]);R.retimeApp(api,rec);
   const notes=R.replay(api,rec,{});o[name]={noten:notes.length,d4:notes.filter(n=>n[0]===62&&n[1]>=138.6&&n[1]<=140.0).map(n=>+n[1].toFixed(2))}}
 console.log(JSON.stringify(o));
 """
@@ -24,7 +24,7 @@ def main():
             r = subprocess.run(['node', '--max-old-space-size=3500', '-e', JS, os.path.join(H, 'schnell', 'replay_node.js'), app, c[0]], capture_output=True, text=True, timeout=250)
             j = json.loads(r.stdout.strip().splitlines()[-1]); a, b = j['neu'], j['alt']
             chk('Rogue, D4 bei 2:18–2:20 (unter der Endkarte): die Wiederholungen bleiben getrennt (mindestens 5 Anschläge)', len(a['d4']) >= 5, str(a['d4']))
-            chk('Gegenprobe ohne die Regel: ein Anschlag weniger (als Flackern verbunden)', len(b['d4']) < len(a['d4']), str(b['d4']))
+            chk('Gegenprobe ohne die Regel (und ohne die Blink-Regel von v6.08, die den Fall inzwischen auch allein richtig liest): ein Anschlag weniger (als Flackern verbunden)', len(b['d4']) < len(a['d4']), str(b['d4']))
         except subprocess.TimeoutExpired: print('     (Rogue: Vergleich dauerte zu lange – ausgelassen)')
         except Exception as e: chk('Rogue: Vergleich läuft', False, str(e)[:200])
     else: print('     (Aufnahme „Rogue“ nicht da – Vergleich ausgelassen)')
