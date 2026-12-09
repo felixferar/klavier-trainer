@@ -27,7 +27,7 @@ async def main():
         except Exception: return False
     c = {'Startseite zeigt die Songs': t(lambda: r['recent'] >= 3),
          'Songs-Tab zeigt alle Songs': t(lambda: r['songs'] >= 3),
-         'Fly Me mit Stand „Am Lernen“': t(lambda: 'Am Lernen' in r['fly']),
+         'Fly Me im Regal „Am Lernen“ mit Fortschritt (v6.07)': t(lambda: 'Zeilen sitzen' in r['fly']),
          'Version 6.06': t(lambda: r['ver'].startswith('Version 6.06')),
          'keine JS-Fehler beim Start': not errs and 'crash' not in r}
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
