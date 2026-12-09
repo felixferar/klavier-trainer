@@ -949,6 +949,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
     <div id="smHandsBox" class="hidden"><div class="mu xs" style="font-weight:700;margin:16px 2px 0">HÄNDE</div>
       <div class="awHand" id="smHands"><button class="btn sm" data-h="auto">Automatisch</button><button class="btn sm" data-h="1">Eine Hand</button><button class="btn sm" data-h="2">Zwei Hände</button></div>
       <div class="mu xs" id="smHandsTxt" style="margin:0 2px"></div></div>
+    <button class="btn hidden" id="smPage" style="width:100%;margin-top:10px">Anhören · Frei üben · Oktave</button>
     <button class="btn" id="smMidi" style="width:100%;margin-top:10px">Als MIDI-Datei speichern</button>
     <button class="btn pri hidden" id="smMem" style="display:none!important">Auswendig lernen</button>
     <button class="btn danger" id="smDel" style="width:100%;margin-top:22px">Song löschen</button>
@@ -3119,9 +3120,9 @@ function songRow(it,opts={}){
   const s=ST.songs[it.id]||{};const sub=it.type==='yt'?'YouTube':(it.artist||'MIDI');
   const d=document.createElement('div');d.className='song';
   const sst=songState(it);
-  d.innerHTML=`${coverHTML(it)}<div class="grow"><div class="ttl"></div><div class="meta"><span>${esc(sub)}</span><span>${s.time?fmtMin(s.time):''}</span></div></div>${sst!=null?`<span class="stBadge b${sst}">${ST_NAME[sst]}</span>`:''}${opts.del&&it.type!=='demo'?'<button class="ib menu" title="Umbenennen oder löschen" style="font-size:20px;color:var(--mu)">⋯</button>':''}`;
+  d.innerHTML=`${coverHTML(it)}<div class="grow"><div class="ttl"></div><div class="meta"><span>${esc(sub)}</span><span>${s.time?fmtMin(s.time):''}</span></div></div>${sst!=null?`<span class="stBadge b${sst}">${ST_NAME[sst]}</span>`:''}${it.type!=='demo'?'<button class="ib menu" title="Umbenennen oder löschen" style="font-size:20px;color:var(--mu)">⋯</button>':''}`;
   d.querySelector('.ttl').textContent=it.title;
-  d.onclick=e=>{if(e.target.closest('.menu')){openSongMenu(it);return}openItem(it)};
+  d.onclick=e=>{if(e.target.closest('.menu')){openSongMenu(it);return}openQuick(it)};
   return d;
 }
 /* v5.92 (Felix 04.12.: „Songs löschen dauert zu lange“): Song in der Liste nach links wischen → weg. Ein Balken unten bietet 5 s lang „Rückgängig“. */
@@ -4442,6 +4443,7 @@ $('#memCv').addEventListener('pointerdown',e=>{if(!MEM.run||!MEM.pos)return;if(!
   for(const pb of [true,false])for(let m=MEM.run.lo;m<=MEM.run.hi;m++){const k=MEM.pos[m];if(!k||k.b!==pb||hit!==null)continue;const h=k.b?MEM.kbH*0.6:MEM.kbH;if(x>=k.x&&x<k.x+k.w&&y<=h)hit=m}
   if(hit!==null)userPress(hit,true)});
 $('#smMem').onclick=()=>{if(smItem)openMem(smItem)};
+$('#smPage').onclick=()=>{if(!smItem)return;const it=smItem;closeSheets();if(navStack[navStack.length-1]!=='songp')openSongPage(it)};
 
 /* --- Lernprotokoll (v5.00): jeder Versuch in kt_v8log (bis 300), gebündelt nach diag/learn hochgeladen (v5.52: nach jedem Durchgang höchstens 1×/min, jede Minute nachholen, sofort beim Verlassen der App) --- */
 function awLog(R,ok,extra){try{const L=load('kt_v8log')||[],gs=MEM.gs,v=MEM.rec[awKey()],c=v.ch[R.k];L.push(Object.assign({t:Date.now(),v:11,song:MEM.item&&MEM.item.id,hand:MEM.hand,mode:R.mode,k:R.k,f:R.f!=null?R.f:undefined,ok:ok?1:0,hints:R.hints,wrong:R.wrong,miss:R.miss,tolW:R.tolW,sp:R.speed,
@@ -4458,7 +4460,7 @@ async function awLogSync(force){if(V8LOG_BUSY||!ghTok())return;const L=load('kt_
 
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')try{awLogSync(true)}catch(e){}}); /* v5.52: App weg/zu → Rest sofort hoch */
 setInterval(()=>{try{awLogSync()}catch(e){}},60e3); /* v5.52: Nachzügler */
-function openSongMenu(it){it=fresh(it);smItem=it;$('#smMidi').classList.toggle('hidden',!(it.type==='midi'&&it.data));$('#smCmp').classList.toggle('hidden',!(it.type==='midi'&&it.fromYT));$('#smMem').classList.toggle('hidden',!(it.type==='midi'&&it.data));$('#smName').value=it.title;const b=$('#smDel');delete b.dataset.c;b.textContent='Löschen';{const f=$('#smFing');f.classList.toggle('hidden',!(it.type==='midi'&&it.data&&it.fing));delete f.dataset.c;f.textContent='Fingersatz neu rechnen'}smHandsUI();openSheet('#songMenu')}
+function openSongMenu(it){it=fresh(it);smItem=it;$('#smMidi').classList.toggle('hidden',!(it.type==='midi'&&it.data));$('#smCmp').classList.toggle('hidden',!(it.type==='midi'&&it.fromYT));$('#smMem').classList.toggle('hidden',!(it.type==='midi'&&it.data));$('#smPage').classList.toggle('hidden',!(it.type==='midi'&&it.data)||navStack[navStack.length-1]==='songp');$('#smName').value=it.title;const b=$('#smDel');delete b.dataset.c;b.textContent='Löschen';{const f=$('#smFing');f.classList.toggle('hidden',!(it.type==='midi'&&it.data&&it.fing));delete f.dataset.c;f.textContent='Fingersatz neu rechnen'}smHandsUI();openSheet('#songMenu')}
 /* v5.83: Hände je Song – Automatisch (erkannt) / Eine Hand / Zwei Hände. Eine Änderung rechnet den Fingersatz dieses Songs ganz neu. */
 function smHandsUI(){const it=smItem,box=$('#smHandsBox'),on=!!(it&&it.type==='midi'&&it.data);box.classList.toggle('hidden',!on);if(!on)return;
   const want=it.hands==='1'||it.hands==='2'?it.hands:'auto';for(const b of $$('#smHands button'))b.classList.toggle('on',b.dataset.h===want);
@@ -4493,9 +4495,12 @@ function renderStats(){
   for(const it of list){const s=ST.songs[it.id];const d=document.createElement('div');d.className='song';
     const nsec=Object.keys(s.sections||{}).length;
     d.innerHTML=`${coverHTML(it)}<div class="grow"><div class="ttl"></div><div class="meta"><span>${fmtMin(s.time)}</span>${it.type!=='yt'?starsHTML(s.stars||0)+(s.best?`<span>Best ${Math.round(s.best*100)} %</span>`:''):''}${nsec?`<span>${nsec} Abschnitte</span>`:''}<span>${ago(s.last)}</span></div></div>`;
-    d.querySelector('.ttl').textContent=it.title;d.onclick=()=>openItem(it);ss.appendChild(d)}
+    d.querySelector('.ttl').textContent=it.title;d.onclick=()=>openQuick(it);ss.appendChild(d)}
 }
 function openItem(it){if(it.type==='yt')return openYT(it,true);openSongPage(it)}
+/* v6.07 (Felix 26.11.: Song antippen → Song-Seite → Auswendig starten ist zu umständlich): Antippen öffnet direkt den Auswendig-Modus, da wo er aufgehört hat.
+   Die Song-Seite (Anhören, Frei üben, Oktave, Vergleich) gibt es weiter über ⋯ → „Anhören · Frei üben · Oktave“. Demo und Videos ohne Noten: wie bisher. */
+function openQuick(it){it=fresh(it);if(!it)return;if(it.type==='midi'&&it.data){startLearn(it);if(navStack[navStack.length-1]==='mem')return}openItem(it)}
 function openItemPlay(it,resume){it=fresh(it);
   if(it.type==='yt')return openYT(it,true); // videos are only converted into songs
   try{const s=it.type==='demo'?demoSong():songForItem(it);openSong(s,it.id,resume)}catch(e){toast('Fehler: '+e.message)}
