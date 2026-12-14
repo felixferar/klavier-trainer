@@ -657,7 +657,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.08</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.09</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -3765,7 +3765,7 @@ function zlAlpha(R,j){if(R.demo)return 1;if(R.peekJ===j&&R.clock<R.peekT)return 
   if(R.stage===3&&R.k>=0){const f=R.fade||0;if(f>=2&&(R.weak?!R.weak.has(j):(j-R.la)%2))return 0;return ZL.fade[Math.min(f,2)]} /* v6.06: in der letzten Stufe bleiben nur die unsicheren Griffe (R.weak) blass sichtbar – ohne Verlauf wie bisher jeder 2. */if(R.stage===3&&R.k<0)return ZL.fade[1];return 0}
 function zlAlphaBase(R,j){const h=R.hint;R.hint=null;const v=zlAlpha(R,j);R.hint=h;return v}
 function zlVis(R,j){return zlAlpha(R,j)>0.5?1:0} /* verblasste Noten (≤ 50 %) gelten als „nicht sichtbar“: keine leuchtende Zieltaste, B hilft */
-function zlReset(R){const gs=MEM.gs;R.pos=R.a;R.hit.clear();R.pre.clear();R.hitT=new Map();R.apart=0;R.apartMsg=null;R.apartJ=-1;R.wrong=0;R.help=0;R.wset=new Set();R.hset=new Set();R.hold={};R.wkey={};R.wraw=0;R.mash=[];R.calmT=-9;R.wj={};R.slips=0;R.early=0;R.late=0;R.lateJ=-1;R.peekJ=-1;R.flashT=-1;R.waits=[];R.lastG=null;R.run=false;R.netJ=-1;R.netz=0;R.vt=gs[R.a].start;R.done=false;R.res=null;R.t0=Date.now()}
+function zlReset(R){const gs=MEM.gs;R.pos=R.a;R.hit.clear();R.pre.clear();R.preJ=-1;R.preM=null;R.hitT=new Map();R.apart=0;R.apartMsg=null;R.apartJ=-1;R.wrong=0;R.help=0;R.wset=new Set();R.hset=new Set();R.hold={};R.wkey={};R.wraw=0;R.mash=[];R.calmT=-9;R.wj={};R.slips=0;R.early=0;R.late=0;R.lateJ=-1;R.peekJ=-1;R.flashT=-1;R.waits=[];R.lastG=null;R.run=false;R.netJ=-1;R.netz=0;R.vt=gs[R.a].start;R.done=false;R.res=null;R.t0=Date.now()}
 function zlDemo(R,auto){if(!auto&&R.pos>R.a&&!R.done&&!R.demo){zlLog(R,0,{abort:1,why:'A',from:R.from||undefined});R.demos=0;
     const rs=zlAbortSong(R);if(rs){const n=zlStart(rs);Object.assign(n,{aLast:R.aLast,aDown:R.aDown,aT:0,aInDemo:false});try{toast(`Neuer Anlauf ab Zeile ${rs.from+1} – davor hat alles ✓`,2500)}catch(e){}zlDemo(n,false);return}} /* v5.57: langer Song – A setzt kurz vor der Stelle neu an, nicht bei Griff 1 */
   R.demos++;const gs=MEM.gs,G=gs[R.b];zlReset(R);
@@ -3817,7 +3817,13 @@ function zlPress(m){const R=MEM.run,gs=MEM.gs,now=performance.now();
   if(G.mids.has(m)){if(G.mids.size>1&&ZL.chordWin){let drop=0;const hm=G.hands.get(m);for(const q of [...R.hit]){const tq=hT.get(q);if(tq==null)continue;const same=G.hands.get(q)===hm;if(R.clock-tq>(same?ZL.chordWin:ZL.handWin)){R.hit.delete(q);drop|=same?1:2}}if(drop)zlApart(R,drop===2)}
     R.hit.add(m);hT.set(m,R.clock);R.good.set(m,now);zlAdv(R);return}
   if(R.recent.some(x=>R.clock-x.at<=0.25&&gs[x.j].mids.has(m))){R.good.set(m,now);return} /* später Ton desselben Akkords */
-  const nx=gs[R.pos+1];if(nx&&R.pos<R.b&&nx.start-G.start<=0.16&&nx.mids.has(m)){R.pre.add(m);hT.set(m,R.clock);R.good.set(m,now);return} /* fast gleichzeitig notierter Nachbargriff */
+  /* v6.09 (Felix 14.12., „this is what falling in love feels like“: „eigentlich müsste ich eine andere drücken, aber die Taste wird jedes Mal grün“): Der Vorgriff auf den
+     fast gleichzeitig notierten Nachbargriff zählt je Griff und Taste nur EINMAL. Bisher blieb er unbegrenzt gültig: vor C#5→D#5 (0,13 s Abstand) wurde D#5 bei jedem Anschlag
+     grün, ohne Fehler und ohne dass es weiterging – nichts zeigte, dass der kurze Ton davor fehlt. Der zweite Anschlag ist jetzt ein normaler Fehlgriff (rot), und der Vorgriff
+     verfällt; auch ein Vorgriff, der beim Greifen des fehlenden Tons länger als ZL.handWin (0,4 s) her ist, zählt nicht mehr (zlAdv). */
+  const nx=gs[R.pos+1];if(nx&&R.pos<R.b&&nx.start-G.start<=0.16&&nx.mids.has(m)){if(R.preJ!==R.pos){R.preJ=R.pos;R.preM=new Set()}
+    if(window.PRE_ONCE===false||!R.preM.has(m)){R.preM.add(m);R.pre.add(m);hT.set(m,R.clock);R.good.set(m,now);return} /* fast gleichzeitig notierter Nachbargriff */
+    R.pre.delete(m)}
   /* v5.43: ein Fehler je Griff – wer an einer Stelle mehrfach daneben greift (oder vor Frust irgendwas drückt), hat dort 1 Fehler, nicht 10 */
   try{fxKnock()}catch(e){} /* v5.57: leises Holz-Klopfen statt Stille */
   R.wraw++;R.mash=R.mash.filter(t=>R.clock-t<1);R.mash.push(R.clock);if(R.mash.length>=4)R.calmT=R.clock+3;
@@ -3831,7 +3837,7 @@ function zlAdv(R){const gs=MEM.gs,tol=zlBeat()/4;while(R.pos<=R.b){const G=gs[R.
   else if(R.vt<G.start-tol){R.early++;R.slips++;R.vt=G.start} /* zu früh: die App folgt dir */
   else R.vt=Math.max(R.vt,G.start);
   R.waits.push(R.lastG==null?0:Math.round((R.clock-R.lastG)*100)/100);R.lastG=R.clock;R.recent=R.recent.filter(x=>R.clock-x.at<=0.5);R.recent.push({j:R.pos,at:R.clock});
-  R.pos++;if(R.pos===R.la&&R.la>R.a&&R.stage>=3)R.flashT=R.clock+ZL.flash;R.hit=R.pre;R.pre=new Set();if(R.peekJ>=0&&R.peekJ<R.pos)R.peekJ=-1}
+  R.pos++;if(R.pos===R.la&&R.la>R.a&&R.stage>=3)R.flashT=R.clock+ZL.flash;if(window.PRE_ONCE!==false&&R.hitT)for(const q of [...R.pre]){const tq=R.hitT.get(q);if(tq!=null&&R.clock-tq>ZL.handWin)R.pre.delete(q)} /* v6.09: alter Vorgriff zählt nicht mehr */R.hit=R.pre;R.pre=new Set();if(R.peekJ>=0&&R.peekJ<R.pos)R.peekJ=-1}
   if(R.pos>R.b)zlFinish(R)}
 function zlFinishSpot(R){if(R.spot.type==='naht')return zlFinishNaht(R);if(R.spot.type==='sprung')return zlFinishSprung(R);const z=zlState(),S=R.spot,bad=R.wrong+R.help,ok=bad===0,stars=ok?(R.slips?2:3):1;R.done=true;R.stars=stars;
   const hk=R.k+':stelle';if(!z.hist)z.hist={};const hist=z.hist[hk]=(z.hist[hk]||[]).concat([bad]).slice(-4),prev=hist.length>1?hist[hist.length-2]:null;
@@ -5858,7 +5864,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 6.08 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.09 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
