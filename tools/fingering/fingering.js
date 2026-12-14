@@ -20,7 +20,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '0.10.0';
+  const VERSION = '0.11.0';
   const INF = Infinity;
 
   // ===================================================================
@@ -1474,7 +1474,10 @@
     const shapeOk = (i, F) => groups[i].k === 1 || (groups[i].k <= 5 && chordShape(groups[i], F, P).ok);
     const ctMemo = new Map();
     const ct = (k, Fa, Fb) => { const key = Fa.length === 1 && Fb.length === 1 ? k * 64 + Fa[0] * 8 + Fb[0] : k + '|' + Fa.join('') + '|' + Fb.join(''); let v = ctMemo.get(key); if (v === undefined) { v = chordTrans(groups[k - 1], Fa, groups[k], Fb, P); ctMemo.set(key, v); } return v; };
-    const RG = { W_UNSPIELBAR: 100, W_R1: 30, W_K1: 8, W_Z2: 5, W_L1: 4, Z2_PAUSE: 0.3, Z2_MAXD: 4, Z2_IOI: 0.6, L1_CALM: 1.0, MAXFREE: 7, K1_PAUSE: 0.3, K1_MAXD: 7, L1_BETWEEN: 3, L1_RANGE: 4, L1_TIME: 1.5 };
+    // 0.11 (Felix 14.12., „this is what falling in love feels like“: D#5 – F#4 – D#5 bekam 5 und 3, Daumen blieb auf F#4): L1 gilt jetzt, solange die Töne dazwischen
+    // höchstens 9 Halbtöne (eine Sexte = eine Handlage) entfernt liegen, vorher nur ±4. Gemessen 154 Songs: nach der neuen Lesart 2 019 Verstöße → 194.
+    // K1 (Kreuzen ohne Daumen) wiegt 24 statt 8: mit 8 tauschte die Reparatur zwei L1 gegen ein K1 (4 neue Kreuz-Verstöße), mit 24 bleibt K1 bei 0.
+    const RG = { W_UNSPIELBAR: 100, W_R1: 30, W_K1: 24, W_Z2: 5, W_L1: 4, Z2_PAUSE: 0.3, Z2_MAXD: 4, Z2_IOI: 0.6, L1_CALM: 1.0, MAXFREE: 7, K1_PAUSE: 0.3, K1_MAXD: 7, L1_BETWEEN: 3, L1_RANGE: 9, L1_TIME: 1.5 };
     const violAt = (get, lo, hi) => {
     let v = 0; lo = Math.max(0, lo); hi = Math.min(G - 1, hi);
     for (let k = lo; k <= hi; k++) {

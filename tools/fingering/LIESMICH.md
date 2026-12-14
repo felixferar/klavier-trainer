@@ -1,4 +1,13 @@
-# Fingersatz-Kern (v0.10.0: Sinn-Regeln mit Reparatur; v0.9.0: Regel R1 gleicher Ton = gleicher Finger; v0.8.0: beide Hände, Akkorde, Hand-Zuordnung, Stil „einfach“, gleich vor bequem)
+# Fingersatz-Kern (v0.11.0: L1 über eine ganze Handlage; v0.10.0: Sinn-Regeln mit Reparatur; v0.9.0: Regel R1 gleicher Ton = gleicher Finger; v0.8.0: beide Hände, Akkorde, Hand-Zuordnung, Stil „einfach“, gleich vor bequem)
+
+## L1 über eine ganze Handlage (neu in 0.11.0, App v6.10)
+Felix 14.12. („this is what falling in love feels like“): „die Fingersätze werden oft noch falsch gemacht“ – er legt sie beim Üben im Kopf selbst um.
+Befund: D#5 – F#4 – D#5 bekam 5 und 3, obwohl der Daumen auf F#4 liegen blieb. L1 griff nicht, weil F#4 weiter als 4 Halbtöne weg ist.
+Änderung: `L1_RANGE` 4 → 9 (eine Sexte: die Hand liegt noch in derselben Lage) im Modul und im Prüfer; `W_K1` 8 → 24 (sonst tauscht die Reparatur zwei L1 gegen ein Kreuzen ohne Daumen).
+Messung 14.12. (154 Songs, `node tools/bench/fingerregeln.js`): L1 nach neuer Lesart **2 019 → 194** (117 → 57 Songs), K1 0, Z2 28 (unverändert), R1/G1/G2/Z1/S1/S2 0.
+Preis (`node tools/bench/fingerpruef.js`): gleiche 4-Griff-Folgen 4,88 → 5,52 % verschieden, gleiche 8-Griff-Stellen 3,20 → 3,79 % (alle hinter Marke „anders“), Marke „anders“ 2,54 → 2,87 % der Töne.
+Felix' Songs: „falling in love“ 20 von 391 Tönen ändern den Finger (rechte Hand: kein Fingerwechsel auf derselben Taste binnen 1,5 s mehr, vorher 6); Fly Me und Für Elise unverändert.
+Verworfen: `L1_RANGE` 12 (eine Oktave) – 2 393 → 234, aber 24 statt 1 Stelle mit Marke „springen“.
 
 ## Sinn-Regeln (neu in 0.10.0, App v6.03)
 Felix 05.12.: „dass der Fingersatz immer richtig ist und keine Fehler mehr kommen“. Feste Regeln, die jeder Fingersatz erfüllen muss (Ziel: 0 Verstöße in allen Songs):

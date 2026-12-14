@@ -15,7 +15,7 @@
 //  H1  Halten     (nur Hinweis, zählt nicht zur Summe – die App verlangt seit v5.84 kein Halten) ein Finger, der noch hält, spielt schon weiter
 //  S1  Stelle     gleiche Stelle im Song (8 Griffe) = gleiche Finger
 //  S2  Akkord     gleicher Akkord (gleiche Tasten) im Song = gleicher Griff   (Felix 05.12.: „gleich im Song“ geht vor)
-//  L1  Lage       Hand liegt ruhig (≤ 3 Töne dazwischen, alle ±4 Halbtöne, ≤ 1,5 s, kein Abstand ≥ 1 s zum Umsetzen) → Taste behält ihren Finger
+//  L1  Lage       Hand liegt ruhig (≤ 3 Töne dazwischen, alle ±9 Halbtöne (0.11, vorher ±4), ≤ 1,5 s, kein Abstand ≥ 1 s zum Umsetzen) → Taste behält ihren Finger
 //
 // Aufruf: node tools/bench/fingerregeln.js [--detail] [--beispiele N] [--song TEIL] [--nur handy|midi|echt] [--ziel] [--json DATEI]
 'use strict';
@@ -37,7 +37,7 @@ const RULES = [
 ];
 const BLK = S.BLK, GRIP = 0.05, REP_MIN = 0.07, SAME_MIN = 0.10, SAME_ST = 0.005, HOLD_OV = 0.10, W8 = 8;
 const Z2_PAUSE = 0.3, L1_CALM = 1.0, K1_PAUSE = 0.3, K1_MAXD = 7, HINWEIS = new Set(['H1']);
-const L1_MAXBETWEEN = 3, L1_RANGE = 4, L1_TIME = 1.5;
+const L1_MAXBETWEEN = 3, L1_RANGE = 9, L1_TIME = 1.5;
 
 function grips(ns) {   // ns sortiert; Griff = Anschläge höchstens 50 ms nach dem ersten, keine Taste doppelt
   const G = [];

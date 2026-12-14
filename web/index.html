@@ -657,7 +657,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.09</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.10</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -1014,7 +1014,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '0.10.0';
+  const VERSION = '0.11.0';
   const INF = Infinity;
 
   // ===================================================================
@@ -2468,7 +2468,10 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
     const shapeOk = (i, F) => groups[i].k === 1 || (groups[i].k <= 5 && chordShape(groups[i], F, P).ok);
     const ctMemo = new Map();
     const ct = (k, Fa, Fb) => { const key = Fa.length === 1 && Fb.length === 1 ? k * 64 + Fa[0] * 8 + Fb[0] : k + '|' + Fa.join('') + '|' + Fb.join(''); let v = ctMemo.get(key); if (v === undefined) { v = chordTrans(groups[k - 1], Fa, groups[k], Fb, P); ctMemo.set(key, v); } return v; };
-    const RG = { W_UNSPIELBAR: 100, W_R1: 30, W_K1: 8, W_Z2: 5, W_L1: 4, Z2_PAUSE: 0.3, Z2_MAXD: 4, Z2_IOI: 0.6, L1_CALM: 1.0, MAXFREE: 7, K1_PAUSE: 0.3, K1_MAXD: 7, L1_BETWEEN: 3, L1_RANGE: 4, L1_TIME: 1.5 };
+    // 0.11 (Felix 14.12., „this is what falling in love feels like“: D#5 – F#4 – D#5 bekam 5 und 3, Daumen blieb auf F#4): L1 gilt jetzt, solange die Töne dazwischen
+    // höchstens 9 Halbtöne (eine Sexte = eine Handlage) entfernt liegen, vorher nur ±4. Gemessen 154 Songs: nach der neuen Lesart 2 019 Verstöße → 194.
+    // K1 (Kreuzen ohne Daumen) wiegt 24 statt 8: mit 8 tauschte die Reparatur zwei L1 gegen ein K1 (4 neue Kreuz-Verstöße), mit 24 bleibt K1 bei 0.
+    const RG = { W_UNSPIELBAR: 100, W_R1: 30, W_K1: 24, W_Z2: 5, W_L1: 4, Z2_PAUSE: 0.3, Z2_MAXD: 4, Z2_IOI: 0.6, L1_CALM: 1.0, MAXFREE: 7, K1_PAUSE: 0.3, K1_MAXD: 7, L1_BETWEEN: 3, L1_RANGE: 9, L1_TIME: 1.5 };
     const violAt = (get, lo, hi) => {
     let v = 0; lo = Math.max(0, lo); hi = Math.min(G - 1, hi);
     for (let k = lo; k <= hi; k++) {
@@ -5864,7 +5867,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 6.09 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.10 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
