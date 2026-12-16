@@ -657,7 +657,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.16</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.17</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -3599,7 +3599,7 @@ function memHome(){if(zlOn()&&MEM.item){$('#zlHome').classList.add('hidden');$('
    Der alte Ablauf läuft weiter mit window.MEM_ZL=false. */
 /* v5.78 (Felix 28.11.): zoeg = so viel länger als das Lied an einem Griff dauert gilt beim Üben „Mit Noten im Takt“ als langes Suchen, zoegMax davon sind je Zeile erlaubt;
    grBack = so oft hintereinander zu lange gesucht → noch einmal „Griffe üben“ */
-const ZL={chordWin:0.12,handWin:0.4,cleanStall:1.5,cleanStallMax:3,cleanWrong:0.06,zoeg:1.0,zoegMax:1,grBack:3,sprungNeed:2,netz:2.0,weakN:2,stall:2.5,stallPer:40,resumeMin:40,naht:3,nahtNeed:2,stallX:1.0,minG:6,hint:false,aDbl:450,aHold:0.35,ffx:3,spotMax:4,need:2,tolPer:10,repAfter:3,ov:2,peek:1.5,pause:1.6,flash:0.8,tempo:0.6,songT:[0.6,0.8,1],pps:110,names:['','Hören','Mit Noten','Verblassen','Aus dem Kopf'],fade:[0.5,0.3,0.3],
+const ZL={chordWin:0.12,handWin:0.4,cleanStall:1.5,cleanStallMax:3,cleanWrong:0.06,zoeg:1.0,zoegMax:1,grBack:3,sprungNeed:2,netz:1.5,fadeTop:3,fadeNeed:2,fadeBad:1,weakN:2,stall:2.5,stallPer:40,resumeMin:40,naht:3,nahtNeed:2,stallX:1.0,minG:6,hint:false,aDbl:450,aHold:0.35,ffx:3,spotMax:4,need:2,tolPer:10,repAfter:3,ov:2,peek:1.5,pause:1.6,flash:0.8,tempo:0.6,songT:[0.6,0.8,1],pps:110,names:['','Hören','Mit Noten','Verblassen','Aus dem Kopf'],fade:[0.5,0.3,0.3,0.3],
   col:{bg:'#121826',dark:'#0c111c',rh:'#5B8CFF',lh:'#FF8A3D',rhB:'#3557C9',lhB:'#C25E1A',ok:'#22C58B',bad:'#FF5A5F',demo:'#4C8DFF',gold:'#FFC93C',open:'#2a3346',mu:'#9aa4bf'}};
 const zlOn=()=>window.MEM_ZL!==false;
 const zlBlk=m=>[1,3,6,8,10].includes(((m%12)+12)%12);
@@ -3698,7 +3698,7 @@ function zlFindSpot(R){const E=[...R.wset].filter(j=>j>=R.a&&j<=R.b);if(!E.lengt
   /* Mitte = Griff mit den meisten Fehlern ringsum; bei Gleichstand der, an dem Hilfe genutzt oder am längsten gewartet wurde, dann der erste */
   for(const j of E){const n=E.filter(x=>Math.abs(x-j)<=1).length*10+(R.hset.has(j)?5:0)+Math.min(4,R.hold[j]||0);if(n>bestN||(n===bestN&&j<c)){bestN=n;c=j}}
   let a=Math.max(R.a,c-2),b=Math.min(R.b,c+1);if(b-a+1<4)a=Math.max(R.a,b-3);if(b-a+1<4)b=Math.min(R.b,a+3);
-  const wt=R.hold[c]||0,forgot=R.hset.has(c)||wt>=2,base=R.stage<=2?1:R.stage===3?ZL.fade[Math.min(R.fade||0,2)]:0;
+  const wt=R.hold[c]||0,forgot=R.hset.has(c)||wt>=2,base=R.stage<=2?1:R.stage===3?ZL.fade[Math.min(R.fade||0,ZL.fadeTop)]:0;
   /* v5.45: was war falsch? – für die Erklärung vor dem Vorspielen */
   const n=c-R.la+1,where=n<1?'Am Übergang':`Griff ${n}`,right=[...MEM.gs[c].mids].sort((x,y)=>x-y).map(zlName).join(' + ');
   const why=R.hset.has(c)?`${where}: hier hast du die Hilfe gebraucht – richtig ist ${right}`:R.wkey[c]!=null?`${where}: du hast ${zlName(R.wkey[c])} gespielt – richtig ist ${right}`:`${where}: hier hast du gezögert – richtig ist ${right}`;
@@ -3776,7 +3776,7 @@ function zlRange(z,p){const gs=MEM.gs,N=gs.length;
   return {a:pre,la:L.a,b:L.b}}
 function zlStart(p){memAutoOff();awUseL(false);try{fingSong(MEM.song)}catch(e){}const z=zlState(),_lt=(z.lt=memNow(),z.sid=ZL_SID),gs=MEM.gs,g=zlRange(z,p),tempo=zlTempoFor(z,p),tup=(zlTpInit(z),p.stage>=4&&!p.spot&&z.tu[zlTKey(p)]===1);if(tup)delete z.tu[zlTKey(p)];
   const ns=MEM.notes.filter(n=>n.start>=gs[g.a].start-0.001&&n.start<=gs[g.b].last+0.001).sort((x,y)=>x.start-y.start);
-  const R=MEM.run={zl:1,hint:(()=>{const z=zlState();return ZL.hint&&p.k>=0&&!p.spot&&p.stage>=3&&z.hint&&z.hint[p.k]?Object.assign({},z.hint[p.k]):null})(),tup,bonus:p.bonus?1:0,from:p.k<0&&p.blk==null&&p.from>0?p.from:0,spot:p.spot?Object.assign({},p.spot):null,k:p.k,blk:p.blk!=null?p.blk:null,rep:p.rep?1:0,gr:zlGr(z,p)?1:0,wj:{},stage:p.stage,half:0,fade:p.stage===3&&p.k>=0?Math.min(2,z.eh[p.k]||0):0,st:p.t||0,tempo,a:g.a,la:g.la,b:g.b,ns,pos:g.a,hit:new Set(),pre:new Set(),wrong:0,help:0,slips:0,early:0,late:0,demos:0,
+  const R=MEM.run={zl:1,hint:(()=>{const z=zlState();return ZL.hint&&p.k>=0&&!p.spot&&p.stage>=3&&z.hint&&z.hint[p.k]?Object.assign({},z.hint[p.k]):null})(),tup,bonus:p.bonus?1:0,from:p.k<0&&p.blk==null&&p.from>0?p.from:0,spot:p.spot?Object.assign({},p.spot):null,k:p.k,blk:p.blk!=null?p.blk:null,rep:p.rep?1:0,gr:zlGr(z,p)?1:0,wj:{},stage:p.stage,half:0,fade:p.stage===3&&p.k>=0?Math.min(ZL.fadeTop,z.eh[p.k]||0):0,st:p.t||0,tempo,a:g.a,la:g.la,b:g.b,ns,pos:g.a,hit:new Set(),pre:new Set(),wrong:0,help:0,slips:0,early:0,late:0,demos:0,
     peekJ:-1,peekT:0,flashT:-1,clock:0,vt:gs[g.a].start,run:false,lateJ:-1,recent:[],good:new Map(),bad:new Map(),demo:null,done:false,res:null,kb0:kbOn(),t0:Date.now(),
     lastWrong:-9,waits:[],lastG:null,ck:0,hold:{},wkey:{},wset:new Set(),hset:new Set(),wraw:0,mash:[],calmT:-9,netJ:-1,netz:0};
   if(R.stage===3&&R.k>=0&&R.fade>=2&&!R.spot)R.weak=zlWeakSet(z,R); /* v6.06: letzte Verblassen-Stufe nach Können */
@@ -3786,7 +3786,7 @@ function zlStart(p){memAutoOff();awUseL(false);try{fingSong(MEM.song)}catch(e){}
 /* sichtbar? Vorspielen: alles · Mit Noten: alles · Echo / Aus dem Kopf / Song: nur der erste Griff als Anker (bis gespielt), nach dem Anlauf blitzt der erste eigene Griff kurz auf */
 /* v5.43: Stufe 3 „Verblassen“ statt Echo – die Noten werden mit jedem geschafften Durchgang blasser: 50 % → 30 % → nur noch jeder 2. Griff (30 %) */
 function zlAlpha(R,j){if(R.demo)return 1;if(R.peekJ===j&&R.clock<R.peekT)return 1;if(R.netJ===j&&R.pos<=j)return 0.45; /* v6.06 Netz: nach langem Stocken erscheint nur der nächste Griff blass */if(R.hint&&j>=R.hint.a&&j<=R.hint.b&&j>R.a){const b=R.stage===3?zlAlphaBase(R,j):0;return Math.max(b,0.45)}if(R.spot){if(j===R.a&&R.pos===R.a)return 1;return R.spot.sv}if(R.stage<=2)return 1;if((j===R.la&&R.clock<R.flashT)||(j===R.a&&R.pos===R.a))return 1;
-  if(R.stage===3&&R.k>=0){const f=R.fade||0;if(f>=2&&(R.weak?!R.weak.has(j):(j-R.la)%2))return 0;return ZL.fade[Math.min(f,2)]} /* v6.06: in der letzten Stufe bleiben nur die unsicheren Griffe (R.weak) blass sichtbar – ohne Verlauf wie bisher jeder 2. */if(R.stage===3&&R.k<0)return ZL.fade[1];return 0}
+  if(R.stage===3&&R.k>=0){const f=R.fade||0;if(f>=2&&(j-R.la)%(f>=3?4:2)&&!(R.weak&&R.weak.has(j)))return 0;return ZL.fade[Math.min(f,ZL.fadeTop)]} /* v6.17 (Felix 16.12.: „fast alle Noten – ein paar – auf einmal alle weg, ich bleib stuck“): Stufe 3 = jeder 2. Griff + deine unsicheren, Stufe 4 = jeder 4. Griff als Anker + unsichere, erst dann aus dem Kopf */ /* v6.06: in der letzten Stufe bleiben nur die unsicheren Griffe (R.weak) blass sichtbar – ohne Verlauf wie bisher jeder 2. */if(R.stage===3&&R.k<0)return ZL.fade[1];return 0}
 function zlAlphaBase(R,j){const h=R.hint;R.hint=null;const v=zlAlpha(R,j);R.hint=h;return v}
 function zlVis(R,j){return zlAlpha(R,j)>0.5?1:0} /* verblasste Noten (≤ 50 %) gelten als „nicht sichtbar“: keine leuchtende Zieltaste, B hilft */
 function zlReset(R){const gs=MEM.gs;R.pos=R.a;R.hit.clear();R.pre.clear();R.preJ=-1;R.preM=null;R.hitT=new Map();R.apart=0;R.apartMsg=null;R.apartJ=-1;R.wrong=0;R.help=0;R.wset=new Set();R.hset=new Set();R.hold={};R.wkey={};R.wraw=0;R.mash=[];R.calmT=-9;R.wj={};R.slips=0;R.early=0;R.late=0;R.lateJ=-1;R.peekJ=-1;R.flashT=-1;R.waits=[];R.lastG=null;R.run=false;R.netJ=-1;R.netz=0;R.vt=gs[R.a].start;R.done=false;R.res=null;R.t0=Date.now()}
@@ -3925,6 +3925,13 @@ function zlFinish(R){if(R.spot)return zlFinishSpot(R);const z=zlState(),tol=zlTo
     if(zN>ZL.zoegMax){if(ok){ok=false;stars=1;R.stars=1}msg=`${zN}× lange gesucht – erlaubt ist ${ZL.zoegMax}`+(R.wrong?` · ${R.wrong===1?'1 Griff':R.wrong+' Griffe'} daneben`:'')}
     else if(zN&&ok)msg+=` · 1× lange gesucht`}
   if(R.k>=0&&!R.gr&&(R.stage===2||R.stage===3)){const W=new Set(zlLongJ(R));for(const j of R.wset)if(j>=R.la&&j<=R.b)W.add(j);if(!z.wk)z.wk={};z.wk[R.k]=(z.wk[R.k]||[]).concat([[...W]]).slice(-ZL.weakN)} /* v6.06: unsichere Griffe (falsch, Hilfe, lange gesucht) der letzten Durchgänge */
+  /* v6.17 (Felix 16.12.: „Wie kann die App nicht erkennen, dass ich noch nicht so weit bin? Es geht viel zu schnell.“ – Protokoll Zeile 7: blass 1 mit 1 Fehler und 2,6 s Suchen
+     geschafft, danach 7 Fehler): Verblassen geht erst eine Stufe weiter nach ZL.fadeNeed (2) sicheren Durchgängen hintereinander – sicher = höchstens ZL.fadeBad (1) Fehler/Hilfe
+     und höchstens ZL.zoegMax (1) Griff, an dem du über 1 s länger gesucht hast, als das Lied dort dauert. Sonst bleibt die Stufe (kein Fehlversuch). */
+  let fadeHold=false;if(R.k>=0&&R.stage===3&&!R.spot&&!R.gr){if(!z.eg)z.eg={};const lj=zlLongJ(R).length,sure=ok&&bad<=ZL.fadeBad&&lj<=ZL.zoegMax,top=(R.fade||0)>=ZL.fadeTop;
+    if(sure){z.eg[R.k]=(z.eg[R.k]||0)+1;if(z.eg[R.k]<ZL.fadeNeed){fadeHold=true;keep=true;sub=`Sicher! Noch ${ZL.fadeNeed-z.eg[R.k]}× so, dann ${top?'aus dem Kopf':'weniger Noten'}`}else z.eg[R.k]=0}
+    else{z.eg[R.k]=0;if(ok){fadeHold=true;keep=true;sub=lj>ZL.zoegMax?`${lj}× länger gesucht – die Noten bleiben so, bis es flüssig geht`:'Gut – die Noten bleiben so, bis es sicher sitzt'}}
+    if(fadeHold){ok=false;R.fadeHold=1}}
   if(R.k>=0&&R.stage>=4&&R.netz&&ok){ok=false;stars=1;R.stars=1;keep=true;R.netOk=1;msg=`Alle Griffe geschafft – ${R.netz}× mit Netz`;sub='Gut! Jetzt noch einmal – diesmal ohne Netz'} /* v6.06: mit Netz ist kein Fehlversuch, zählt aber nicht als „sauber“ */
   if(R.k<0&&R.stage===3){const key=R.blk!=null?'b'+R.blk:'s'+R.st;if(!z.bh)z.bh={}; /* v5.50: Hilfe-Durchgang mit blassen Noten – geschafft in der Toleranz, ✓ je Zeile gibt es erst aus dem Kopf */
     ok=within;if(ok){z.bh[key]=1;z.lf[key]=0;sub='Gut! Jetzt dasselbe aus dem Kopf'}
@@ -3969,14 +3976,15 @@ function zlFinish(R){if(R.spot)return zlFinishSpot(R);const z=zlState(),tol=zlTo
   else if(R.gr){keep=true;if(ok){z.gq[R.k]=1;z.gf[R.k]=0;sub='Griffe sitzen – jetzt dasselbe im Takt (60 %)'}else sub='Noch einmal Griffe üben – ohne Takt, nimm dir Zeit'}
   else if(R.k>=0&&R.stage===2&&zN>ZL.zoegMax){keep=true;sprung=zlSprungSpot(R,zX); /* v6.06: statt nach 3× zurück zu „Griffe üben“ (ohne Takt – übt keine schnellen Wechsel) den schlimmsten Sprung im Takt üben */
     sub=sprung?`Kurz den Sprung üben: ${sprung.why}`:'Noch einmal im Takt – die Wechsel sollen ohne langes Suchen klappen'}
-  else if(ok&&R.stage===3&&(R.fade||0)<2){z.eh[R.k]=(R.fade||0)+1;z.ef=z.ef||{};z.ef[R.k]=0;sub=z.eh[R.k]===1?'Noten werden blasser':'Jetzt bleiben nur noch deine unsicheren Griffe'}
+  else if(fadeHold){}
+  else if(ok&&R.stage===3&&(R.fade||0)<ZL.fadeTop){z.eh[R.k]=(R.fade||0)+1;z.ef=z.ef||{};z.ef[R.k]=0;sub=z.eh[R.k]===1?'Noten werden blasser':z.eh[R.k]===2?'Jetzt fehlt jeder 2. Griff – deine unsicheren bleiben sichtbar':'Jetzt nur noch jeder 4. Griff als Anker'}
   else if(ok){if(R.stage>=4&&!R.rep&&z.st[R.k]<4&&(z.kc[R.k]=(z.kc[R.k]||0)+1)<ZL.need){sub=`Gut! Noch ${ZL.need-z.kc[R.k]}× sauber aus dem Kopf, dann sitzt sie`} /* v5.41: „sitzt“ erst nach 2 sauberen Durchgängen */
     else{z.st[R.k]=Math.max(z.st[R.k],R.stage);if(R.stage===2&&z.gf)z.gf[R.k]=0;if(R.stage>=4&&z.hint)delete z.hint[R.k]; /* v5.51: sitzt → Hilfe weg */if(R.stage===3){z.eh[R.k]=0;if(z.ef)z.ef[R.k]=0}if(R.stage>=4){z.stars[R.k]=Math.max(z.stars[R.k]||0,stars);if(R.rep&&z.rep===R.k){z.rep=null;sub=`Zeile ${R.k+1} sitzt wieder – zurück zum Stück`}else sub=`Zeile ${R.k+1} sitzt!`;flash=R.k}else sub='Weiter: '+ZL.names[R.stage+1]}}
   else{sub='Noch einmal: '+ZL.names[R.stage];
     /* Verblassen: 3× hintereinander nicht geschafft → eine Stufe deutlicher */
-    if(R.stage===3&&(R.fade||0)>0){z.ef=z.ef||{};z.ef[R.k]=(z.ef[R.k]||0)+1;if(z.ef[R.k]>=3){z.eh[R.k]=(R.fade||0)-1;z.ef[R.k]=0;sub='Die Noten werden wieder etwas deutlicher'}}}
+    if(R.stage===3&&(R.fade||0)>0){z.ef=z.ef||{};z.ef[R.k]=(z.ef[R.k]||0)+1;if(z.ef[R.k]>=2){ /* v6.17: schon nach 2 statt 3 Fehlversuchen wieder deutlicher */z.eh[R.k]=(R.fade||0)-1;z.ef[R.k]=0;sub='Die Noten werden wieder etwas deutlicher'}}}
   if(R.netOk)sub='Gut! Jetzt noch einmal – diesmal ohne Netz';
-  const kind=ok?'win':(R.k<0&&R.blk==null&&R.stage>=4)?(prev!=null&&bad<prev?'better':'again'):(bad===tol+1||(R.k<0&&within))?'near':prev!=null&&bad<prev?'better':'again';
+  const kind=R.fadeHold?'better':ok?'win':(R.k<0&&R.blk==null&&R.stage>=4)?(prev!=null&&bad<prev?'better':'again'):(bad===tol+1||(R.k<0&&within))?'near':prev!=null&&bad<prev?'better':'again';
   const imp=prev!=null&&bad<prev?`Besser als eben (${prev} → ${bad})`:'';
   /* kurze, freundliche Zeile – Überschrift und Verlauf sagen den Rest */
   if(!ok&&R.k>=0&&!keep&&!/deutlicher/.test(sub))sub=kind==='near'?'Nur 1 Fehler zu viel – gleich noch mal':imp?'Weniger Fehler als eben – weiter so':'Gleich noch mal – du schaffst das';
@@ -3997,8 +4005,8 @@ function zlLog(R,ok,extra){try{if(MEM.item&&R.t0){const sec=Math.min(600,(Date.n
   const L=load('kt_v8log')||[];L.push(Object.assign({t:Date.now(),v:13,zl:1,song:MEM.item&&MEM.item.id,hand:MEM.hand,k:R.k,mode:R.spot?(R.spot.type==='naht'?'naht':'stelle'):R.k<0?(R.blk!=null?'block':'song'):ZL_MODE[R.stage],blk:R.blk!=null?R.blk:undefined,rep:R.rep||undefined,line:R.k,stage:R.stage,half:R.half,tempo:R.tempo,ok:ok?1:0,
   hints:R.help,wrong:R.wrong,slips:R.slips,late:R.late,early:R.early,n:R.b-R.a+1,pos:R.pos-R.a,dur:R.t0?Date.now()-R.t0:0,demos:R.demos,waits:R.waits.slice(),a:R.a,b:R.b,st:zlState().st.join('')},extra||{}));
   while(L.length>300)L.shift();save('kt_v8log',L)}catch(e){}try{const z=zlState();z.lt=memNow();memSaveAll()}catch(e){} /* v6.12: letzter Durchgang – für den Neustart nach einer Pause */setTimeout(()=>{try{awLogSync()}catch(e){}},1500)} /* v5.52: nach jedem Durchgang hochladen (höchstens 1×/min) */
-function zlStageTxt(R){if(R.spot)return R.spot.type==='naht'?R.spot.why:R.spot.type==='sprung'?`Zeile ${R.k+1} · Sprung üben`:`Zeile ${R.k+1} · Stelle üben`;if(R.k<0)return zlPickName({k:-1,blk:R.blk,t:R.st,stage:R.stage,bonus:R.bonus,from:R.from});return `Zeile ${R.k+1} · ${R.gr?'Griffe üben (ohne Takt)':ZL.names[R.stage]}${R.rep?' (nachüben)':''}${R.stage===3?' '+((R.fade||0)+1)+'/3':''}`}
-function zlNextTxt(z,R){if(R.spot&&R.spot.type==='sprung')return (R.spot.ok||0)+1<ZL.sprungNeed?'Danach: noch 1× ohne Suchen':'Danach: ganze Zeile';if(R.spot)return R.spot.type==='naht'?((R.spot.ok||0)+1<ZL.nahtNeed?'Danach: noch 1× aus dem Kopf':'Danach: weiter zum Stück'):'Danach: ganze Zeile';if(R.k>=0&&R.stage===3&&(R.fade||0)<2)return 'Danach: noch blasser';if(R.gr)return 'Danach: dasselbe im Takt';if(R.k>=0&&R.stage<4)return 'Danach: '+ZL.names[R.stage+1];
+function zlStageTxt(R){if(R.spot)return R.spot.type==='naht'?R.spot.why:R.spot.type==='sprung'?`Zeile ${R.k+1} · Sprung üben`:`Zeile ${R.k+1} · Stelle üben`;if(R.k<0)return zlPickName({k:-1,blk:R.blk,t:R.st,stage:R.stage,bonus:R.bonus,from:R.from});return `Zeile ${R.k+1} · ${R.gr?'Griffe üben (ohne Takt)':ZL.names[R.stage]}${R.rep?' (nachüben)':''}${R.stage===3?' '+((R.fade||0)+1)+'/'+(ZL.fadeTop+1):''}`}
+function zlNextTxt(z,R){if(R.spot&&R.spot.type==='sprung')return (R.spot.ok||0)+1<ZL.sprungNeed?'Danach: noch 1× ohne Suchen':'Danach: ganze Zeile';if(R.spot)return R.spot.type==='naht'?((R.spot.ok||0)+1<ZL.nahtNeed?'Danach: noch 1× aus dem Kopf':'Danach: weiter zum Stück'):'Danach: ganze Zeile';if(R.k>=0&&R.stage===3&&(R.fade||0)<ZL.fadeTop)return 'Danach: noch blasser';if(R.gr)return 'Danach: dasselbe im Takt';if(R.k>=0&&R.stage<4)return 'Danach: '+ZL.names[R.stage+1];
   /* was käme nach einem geschafften Durchgang? */
   if(R.k>=0&&R.stage>=4&&!R.rep&&z.st[R.k]<4&&(z.kc[R.k]||0)+1<ZL.need)return 'Danach: noch 1× aus dem Kopf';
   if(R.k<0&&R.stage===3)return 'Danach: dasselbe aus dem Kopf';
@@ -4006,7 +4014,7 @@ function zlNextTxt(z,R){if(R.spot&&R.spot.type==='sprung')return (R.spot.ok||0)+
   const p=zlPick(c);return 'Danach: '+(p&&p.k>=0&&!p.rep?zlPickName(p):zlPickName(p))}
 function zlUI(R){const z=zlState();
   $('#zlPathR').innerHTML=zlPath(z,{k:R.k,blk:R.blk},{flash:R.res&&R.res.flash});
-  $('#zlDots').innerHTML=R.k<0&&R.blk!=null?`<i class="${R.res&&R.res.ok?'d':'c'}"></i>`:R.k<0?ZL.songT.map((t,i)=>`<i class="${i<z.song?'d':i===R.st?'c':''}"></i>`).join(''):[1,2,3,4].map(s=>`<i class="${s<R.stage||(R.res&&R.res.ok&&s===R.stage&&!(R.stage===3&&(R.fade||0)<2))?'d':s===R.stage?'c':''}"></i>`).join('');
+  $('#zlDots').innerHTML=R.k<0&&R.blk!=null?`<i class="${R.res&&R.res.ok?'d':'c'}"></i>`:R.k<0?ZL.songT.map((t,i)=>`<i class="${i<z.song?'d':i===R.st?'c':''}"></i>`).join(''):[1,2,3,4].map(s=>`<i class="${s<R.stage||(R.res&&R.res.ok&&s===R.stage&&!(R.stage===3&&(R.fade||0)<ZL.fadeTop))?'d':s===R.stage?'c':''}"></i>`).join('');
   $('#zlTempo').textContent=`Tempo ${Math.round(R.tempo*100)} %${R.tup?' ↑':''}`;$('#zlSkip').classList.toggle('hidden',!R.demo);
   const st=$('#zlStat'),fb=$('#zlFb'),w=zlWorld(R),wc=ZLW[w],run=$('#zlRun');
   run.classList.remove('w-noten','w-blass','w-kopf','w-stelle');run.classList.add('w-'+w);
@@ -5890,7 +5898,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 6.16 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.17 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}

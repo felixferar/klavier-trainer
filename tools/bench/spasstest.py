@@ -51,7 +51,7 @@ async def main():
          'Verlauf: 4 → 2 Fehler = „Knapp!“, Verlauf 4 → 2 sichtbar': t(lambda: r['h1']['kind'] == 'again' and r['h1']['head'] == 'Noch einmal' and r['h2']['kind'] == 'near' and r['h2']['head'] == 'Knapp!' and r['h2']['hist'].startswith('4→2') and 'Hier hakt' not in r['h2']['sub'] and 'near' in r['h2']['cls']),
          'Verlauf: 5 → 3 Fehler = „Besser!“': t(lambda: r['h3']['kind'] == 'better' and r['h3']['head'] == 'Besser!' and 'better' in r['h3']['cls']),
          'Geschafft: grüne Erfolgsanzeige, bleibt länger stehen': t(lambda: r['win']['kind'] == 'win' and 'win' in r['win']['cls'] and r['win']['head'] in ('Geschafft!', 'Perfekt!') and r['win']['doneT'] > 2.0),
-         'Verblassen 2/3: 3× nicht geschafft → zurück auf 1/3': t(lambda: r['f']['start'] == 1 and r['f']['s0']['eh'] == 1 and r['f']['s1']['eh'] == 1 and r['f']['s2']['eh'] == 0 and 'deutlicher' in r['f']['s2']['sub'] and r['f']['after']['fade'] == 0 and '1/3' in r['f']['after']['txt']),
+         'Verblassen 2/4: 2× nicht geschafft → zurück auf 1/4 (v6.17: 2 statt 3)': t(lambda: r['f']['start'] == 1 and r['f']['s0']['eh'] == 1 and r['f']['s1']['eh'] == 0 and 'deutlicher' in r['f']['s1']['sub'] and r['f']['after']['fade'] == 0 and '1/4' in r['f']['after']['txt']),
          'Verblassen ohne Vorspielen, B hilft': t(lambda: not r['f1']['demo'] and r['f1']['help'] == 1 and r['f1']['peek'] == 1),
          'Protokoll: wraw, fade, tol, mode blass': t(lambda: all(isinstance(e['wraw'], int) and e['wraw'] >= e['wrong'] for e in r['log']) and any(e['mode'] == 'blass' and e['fade'] == 1 for e in r['log']) and all(e['tol'] == 1 for e in r['log'] if e['mode'] in ('kopf', 'blass'))),
          'Hilfetext erklärt Verblassen und 1 erlaubten Fehler': t(lambda: r['help']),

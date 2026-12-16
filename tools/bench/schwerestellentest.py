@@ -68,7 +68,7 @@ async def main():
          'kein Pingpong: auch nach 3 Fehlversuchen bleibt „Griffe üben“ erledigt': t(lambda: [f['next'] for f in r['fl']] == ['sprung'] * 3 and all(f['gq'] == 1 for f in r['fl'])),
          '1× lange gesucht → geschafft, weiter Verblassen (wie bisher)': t(lambda: r['f2']['ok'] and r['f2']['next'] == {'k': 2, 'stage': 3} and r['f2']['st'] == 2),
          'Verlauf merkt unsichere Griffe (lange gesucht) der letzten 2 Durchgänge': t(lambda: len(r['wk']) == 2 and la() + 3 in r['wk'][-1] and la() + 5 not in r['wk'][-1]),
-         'letzte Verblassen-Stufe: unsichere Griffe blass sichtbar, sichere weg': t(lambda: r['v']['fade'] == 2 and la() + 3 in r['v']['weak'] and r['v']['a3'] == 0.3 and r['v']['a5'] == 0.3 and r['v']['a2'] == 0 and r['v']['a4'] == 0),
+         'Verblassen 3/4: unsichere Griffe blass sichtbar, dazu jeder 2. Griff (v6.17)': t(lambda: r['v']['fade'] == 2 and la() + 3 in r['v']['weak'] and r['v']['a3'] == 0.3 and r['v']['a5'] == 0.3 and r['v']['a2'] == 0.3 and r['v']['a4'] == 0.3),
          'Fehler in der Stufe landet im Verlauf': t(lambda: la() + 1 in r['v']['wk'][-1]),
          'ohne Verlauf: wie bisher jeder 2. Griff': t(lambda: r['v0']['weak'] is None and r['v0']['a0'] == 0.3 and r['v0']['a1'] == 0),
          'höchstens die Hälfte der Zeile bleibt sichtbar': t(lambda: r['cap']['w'] == -(-r['cap']['n'] // 2)),
@@ -77,7 +77,7 @@ async def main():
          'Netz: alle richtig, aber nicht „sauber“ – nochmal ohne Netz, Zähler bleibt': t(lambda: not r['n1']['res']['ok'] and 'mit Netz' in r['n1']['res']['msg'] and 'ohne Netz' in r['n1']['res']['sub'] and r['n1']['res']['kc'] == 0 and r['n1']['again']['k'] == 2 and r['n1']['again']['stage'] == 4 and r['n1']['again']['netz'] == 0 and r['n1']['again']['netJ'] == -1),
          'Netz: danach ohne Netz → zählt als sauber (1 von 2)': t(lambda: r['n2']['ok'] and r['n2']['kc'] == 1),
          'Protokoll: Sprung, Netz und Verblassen nach Können': t(lambda: r['log']['sprung'] >= 3 and r['log']['netz'] >= 1 and r['log']['weak'] >= 1),
-         'Version 6.16': t(lambda: r['ver'].startswith('Version 6.16')),
+         'Version 6.17': t(lambda: r['ver'].startswith('Version 6.17')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
     print('errs', errs); sys.exit(0 if all(c.values()) else 1)
