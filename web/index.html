@@ -39,6 +39,7 @@ body.desk #deskBar{display:flex}
 .zlCut{flex:0 0 auto;width:16px;padding:0;border:0;background:none;color:#9aa4bf;font-size:18px}.zlCut.on{color:#FFC93C}
 #zlRun{background:#121826;border-radius:14px;padding:8px 10px;color:#fff}.zlTop{display:flex;align-items:center;gap:8px}.zlTop .ib{color:#9aa4bf}
 .zlRow{display:flex;align-items:center;gap:10px;margin:6px 0 4px}.zlPatR{flex:1;min-width:0;color:#dfe5f5;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zlHands{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#cfd6e6;white-space:nowrap}.zlHands i{width:10px;height:10px;border-radius:3px;margin-left:6px}.zlHands i:first-child{margin-left:0}
 .zlDots{display:flex;gap:6px}.zlDots i{width:12px;height:12px;border-radius:50%;background:#2a3346}.zlDots i.d{background:#22C58B}.zlDots i.c{background:#fff}
 .zlCvW{position:relative}#zlCv{width:100%;height:min(56vh,300px);display:block;border-radius:10px;background:#121826}
 .zlFb{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(18,24,38,.94);border:1px solid #2a3346;border-radius:16px;padding:12px 22px;text-align:center;min-width:220px}
@@ -657,7 +658,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.14</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.15</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -867,7 +868,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="zlBarW" id="zlBar"><span class="zlIc" id="zlIc"></span><div class="zlStat" id="zlStat"></div><button class="zlSkip hidden" id="zlSkip" title="Vorspielen überspringen – du bist sofort dran">Überspringen ⏭</button><button class="zlSkip" id="zlFlag" title="Hier stimmt ein Ton nicht – Stelle an Claude melden" style="padding:0 10px">🚩</button><button class="ib" id="zlEnd" title="Beenden" aria-label="Beenden"><svg class="i"><use href="#i-x"/></svg></button></div>
       <div class="zlSeg" id="zlSeg"></div>
       <div class="zlCvW"><canvas id="zlCv"></canvas><div class="zlFb hidden" id="zlFb"></div></div>
-      <div class="zlFoot"><span class="zlChip" id="zlChip"></span><span class="zlDots" id="zlDots"></span><span class="zlPatR" id="zlPatR"></span><div class="zlPath mini" id="zlPathR"></div><span class="zlSm" id="zlTempo"></span></div>
+      <div class="zlFoot"><span class="zlChip" id="zlChip"></span><span class="zlHands" id="zlHands"><i style="background:#FF8A3D"></i>Links<i style="background:#5B8CFF"></i>Rechts</span><span class="zlDots" id="zlDots"></span><span class="zlPatR" id="zlPatR"></span><div class="zlPath mini" id="zlPathR"></div><span class="zlSm" id="zlTempo"></span></div>
     </div>
     <div id="memRunV" class="hidden">
       <div id="memHandR"></div><div class="mBar" id="memMapR"></div>
@@ -1014,7 +1015,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '0.11.0';
+  const VERSION = '0.12.0';
   const INF = Infinity;
 
   // ===================================================================
@@ -1129,7 +1130,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
     //   2–3 bequem G (7) / gerade so A (9) · 3–4 nur F (5), G verkrampft und unsauber · 4–5 locker F (5) / gerade so G (7) · 2–5 locker H (11) / gerade so C (12).
     // „gerade so“ ist die harte Grenze (max). „bequem“ steht hier eine weiße Taste UNTER seinem Wert, weil er zwei Finger allein gespreizt hat –
     // im Akkord liegen andere Finger dazwischen. 2–4 und 3–5 sind aus den Nachbarpaaren abgeleitet. Vorher (geschätzt): 2–3 3/5, 2–4 5/7, 2–5 7/9, 3–4 2/4, 3–5 5/7, 4–5 3/5.
-    meine:    { name: 'meine Werte', span15: { comf: 12, max: 14 }, span12: { comf: 7, max: 11 },
+    meine:    { name: 'meine Werte', bequem: true, span15: { comf: 12, max: 14 }, span12: { comf: 7, max: 11 },
                 pairs: { '2-3': { comf: 5, max: 9 }, '2-4': { comf: 7, max: 11 }, '2-5': { comf: 9, max: 12 }, '3-4': { comf: 4, max: 5 }, '3-5': { comf: 6, max: 9 }, '4-5': { comf: 4, max: 7 } } },
     standard: { name: 'Standard',    span15: { comf: 12, max: 14 } },
     klein:    { name: 'kleine Hand', span15: { comf: 10, max: 12 } },
@@ -1164,8 +1165,12 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       if (lo === 1) {
         maxComf = Math.round(s12.comf + frac[hi] * (s15.comf - s12.comf));
         maxPrac = Math.floor(s12.max + frac[hi] * (s15.max - s12.max) + 1e-9);
+        // 0.12 (Felix 16.12.: „alle Noten möglichst bequem – wenn es nicht anders geht, auch mal gestreckt“): bequem = entspannte Hand (Parncutt MaxRel),
+        // gestreckt bis zur gemessenen Grenze bleibt erlaubt, kostet aber. Vorher galt z. B. Daumen–Mittelfinger über eine Sexte (9) als bequem.
+        if (profile.bequem) maxComf = Math.min(maxComf, maxRel0);
       } else if (profile.pairs && profile.pairs[key]) {   // gemessen
         maxComf = profile.pairs[key].comf; maxPrac = profile.pairs[key].max;
+        if (profile.bequem) maxComf = Math.min(maxComf, maxComf0);   // 0.12: bequem wie eine entspannte Hand, gestreckt bis zur gemessenen Grenze erlaubt
       } else {
         maxComf = Math.round(maxComf0 * rc);
         maxPrac = Math.round(maxPrac0 * r);
@@ -3596,9 +3601,11 @@ function memHome(){if(zlOn()&&MEM.item){$('#zlHome').classList.add('hidden');$('
 /* v5.78 (Felix 28.11.): zoeg = so viel länger als das Lied an einem Griff dauert gilt beim Üben „Mit Noten im Takt“ als langes Suchen, zoegMax davon sind je Zeile erlaubt;
    grBack = so oft hintereinander zu lange gesucht → noch einmal „Griffe üben“ */
 const ZL={chordWin:0.12,handWin:0.4,cleanStall:1.5,cleanStallMax:3,cleanWrong:0.06,zoeg:1.0,zoegMax:1,grBack:3,sprungNeed:2,netz:2.0,weakN:2,stall:2.5,stallPer:40,resumeMin:40,naht:3,nahtNeed:2,stallX:1.0,minG:6,hint:false,aDbl:450,aHold:0.35,ffx:3,spotMax:4,need:2,tolPer:10,repAfter:3,ov:2,peek:1.5,pause:1.6,flash:0.8,tempo:0.6,songT:[0.6,0.8,1],pps:110,names:['','Hören','Mit Noten','Verblassen','Aus dem Kopf'],fade:[0.5,0.3,0.3],
-  col:{bg:'#121826',dark:'#0c111c',rh:'#6C8CFF',lh:'#4FC3B0',rhB:'#3F56B8',lhB:'#2B8576',ok:'#22C58B',bad:'#FF5A5F',demo:'#4C8DFF',gold:'#FFC93C',open:'#2a3346',mu:'#9aa4bf'}};
+  col:{bg:'#121826',dark:'#0c111c',rh:'#5B8CFF',lh:'#FF8A3D',rhB:'#3557C9',lhB:'#C25E1A',ok:'#22C58B',bad:'#FF5A5F',demo:'#4C8DFF',gold:'#FFC93C',open:'#2a3346',mu:'#9aa4bf'}};
 const zlOn=()=>window.MEM_ZL!==false;
 const zlBlk=m=>[1,3,6,8,10].includes(((m%12)+12)%12);
+/* v6.15 (Felix 16.12.: „nicht ganz klar, welche Hand spielt – die Farben sind zu unklar voneinander getrennt“): links Orange statt Türkis.
+   Türkis lag zu nah am Grün für „richtig“, am Rahmen „Mit Noten“ und am Blau der rechten Hand. Blau/Orange ist auch bei Farbschwäche klar getrennt. */
 /* v5.46: Farbwelt je Stufe und Farbe je Situation (jede Farbe hat genau eine Bedeutung) */
 const ZLW={noten:'#2EC4D6',blass:'#A78BFA',kopf:'#F472B6',stelle:'#FF9F43'},ZLS={hoeren:'#4C8DFF',dran:'#FFC93C',fehler:'#FF5A5F',win:'#22C58B'};
 function zlWorld(R){return R.spot?'stelle':R.stage===3?'blass':R.k<0?'kopf':R.stage<=2?'noten':'kopf'}
@@ -4114,7 +4121,7 @@ if(c.roundRect)c.roundRect(k.x+1,y0-len,k.w-2,len,5);else c.rect(k.x+1,y0-len,k.
   const tgt=!R.demo&&!R.done&&R.pos<=R.b&&zlVis(R,R.pos)?gs[R.pos].mids:new Set();
   for(const pass of [0,1])for(let m=lo;m<=hi;m++){const k=X[m];if(!k||k.b!==pass)continue;const h=pass?kb*0.62:kb;
     c.fillStyle=lit.get(m)||(pass?'#1b1f2a':'#eef1f7');c.fillRect(k.x+(pass?0:0.5),hy,k.w-(pass?0:1),h);
-    if(tgt.has(m)&&(!lit.has(m)||KB.held.has(m))){c.strokeStyle=gold?C.gold:C.rh;c.lineWidth=3;c.strokeRect(k.x+2,hy+2,k.w-4,h-4); /* v5.70: auch auf einer noch gehaltenen Taste zeigen, dass sie gleich wieder dran ist */
+    if(tgt.has(m)&&(!lit.has(m)||KB.held.has(m))){c.strokeStyle=gold?C.gold:(G0h=>G0h==='L'?C.lh:C.rh)(gs[R.pos].hands.get(m));c.lineWidth=3; /* v6.15: Rahmen der nächsten Taste in der Farbe der Hand, die sie spielt (vorher immer Blau) */c.strokeRect(k.x+2,hy+2,k.w-4,h-4); /* v5.70: auch auf einer noch gehaltenen Taste zeigen, dass sie gleich wieder dran ist */
       if(S.fingers===true){const G=gs[R.pos],n=MEM.notes.find(q=>q.midi===m&&Math.abs(q.start-G.start)<0.2);if(n&&n.fing){const d=Math.min(20,Math.max(13,k.w*0.6)),cx=k.x+k.w/2,cy=hy+h-d/2-5;c.beginPath();c.arc(cx,cy,d/2,0,Math.PI*2);c.fillStyle=G.hands.get(m)==='L'?C.lh:C.rh;c.fill();c.fillStyle='#fff';c.font=`800 ${Math.round(d*0.68)}px Inter,system-ui`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(n.fing),cx,cy+0.5)}}}}
   /* Klammer = hier liegt die Hand: Linie mit zwei Enden am oberen Rand der Tasten. Das L/R-Schild steht seit v5.72 oben am Feldrand
      (vorher saß es mitten in der Landezone und verdeckte den unteren Rand eines Balkens). */
@@ -5088,11 +5095,9 @@ function fingSong(s,force){if(!s||!s.notes||!window.Fingering||S.fingers!==true)
   const style=S.fingStyle==='lehrbuch'?'lehrbuch':'einfach';
   try{const ns=s.notes,it=fingItem(s);let old=null;
     if(!force&&it&&it.fing&&it.fing.st===style){try{old=fingDec(it.fing.d)}catch(e){old=null}}
-    /* v6.15 (Felix 16.12.: „alle Noten möglichst bequem, notfalls gestreckt“): Fingersatz aus Modul < 0.12 einmal ganz neu rechnen – sonst bliebe der alte, gestreckte Satz gespeichert */
-    if(old&&!(+((it.fing.mv||'0.0').split('.')[1])>=12))old=null;
     /* v5.87 R1 / v6.03 alle Sinn-Regeln: gespeicherter Fingersatz mit Regel-Verstößen (aus älterem Modul) → nur diese Stellen neu, der Rest bleibt */
     const r1v=old&&old.length===ns.length&&old.every((o,i)=>o.midi===ns[i].midi)?fingRuleViol(ns.map((n,i)=>({midi:n.midi,start:n.start,dur:n.dur,h:old[i].h,f:old[i].f}))):null;
-    if(old&&it.fing.key===key&&old.length===ns.length&&old.every((o,i)=>o.midi===ns[i].midi)&&!(r1v&&r1v.size)){ /* gespeichert, Noten unverändert → lesen */
+    if(old&&it.fing.key===key&&+((it.fing.mv||'0.0').split('.')[1])>=12&&old.length===ns.length&&old.every((o,i)=>o.midi===ns[i].midi)&&!(r1v&&r1v.size)){ /* gespeichert, Noten unverändert → lesen */
       ns.forEach((n,i)=>{const o=old[i];n.fing=o.f;n.fingH=o.h;n.fingOpen=false;n.fingCue=o.cue;n.fingMark=o.mk;n._fk=null});s._fingR=null;s.fingOk=true;s.fingFest='gelesen';return}
     /* v5.83: die Hände kommen aus handPlan (eine Hand / zwei Hände) – Farben, Lernmodus und Fingersatz benutzen dieselbe Zuordnung.
        Nur ein Song ohne Plan (Demo) mit einer Spur wird hier noch selbst geteilt, und nur, wenn er nicht in eine Hand passt. */
@@ -5100,6 +5105,8 @@ function fingSong(s,force){if(!s||!s.notes||!window.Fingering||S.fingers!==true)
     const hands=!s.handMode&&one&&!handOneTest(ns).one?Fingering.assignHands(ns.map(n=>({midi:n.midi,start:n.start,dur:n.dur}))):ns.map(n=>n.hand==='L'?'L':'R');
     /* gespeicherte Finger mit anderer Hand-Zuordnung (z. B. vorher falsch auf zwei Hände geteilt) → ganz neu rechnen, nichts übernehmen */
     if(old&&old.length===ns.length&&old.every((o,i)=>o.midi===ns[i].midi)&&old.some((o,i)=>o.h!==hands[i])){old=null;s.fingHandNew=true}
+    /* v6.15 (Felix 16.12.: „alle Noten möglichst bequem, notfalls gestreckt“): Fingersatz aus Modul < 0.12 einmal ganz neu rechnen – sonst bliebe der alte, gestreckte Satz gespeichert */
+    if(old&&!(+((it.fing.mv||'0.0').split('.')[1])>=12))old=null;
     const keepAll=old?fingKeep(old,ns,hands):null;if(keepAll&&r1v)for(const i of r1v)delete keepAll[i];s.fingR1=r1v?r1v.size:0;s._fingR={};s._fingWhySaved=false;let kept=0;
     for(const H of ['L','R']){const idx=[];ns.forEach((n,i)=>{if(hands[i]===H)idx.push(i)});if(!idx.length)continue;
       const keep={};if(keepAll)idx.forEach((i,k)=>{if(keepAll[i]){keep[k]=keepAll[i];kept++}});
@@ -5884,7 +5891,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 6.14 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.15 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}

@@ -27,11 +27,11 @@ async def main():
         await pg.goto('file://' + os.path.abspath(sys.argv[1])); await pg.wait_for_timeout(500)
         r = await pg.evaluate(JS, D); await br.close(); return r, errs
 r, errs = asyncio.run(main()); print(r, errs[:2])
-c = {'Modul 0.11 mit checkRules': r['mv'].startswith('0.11') and r['api'],
+c = {'Modul 0.12 mit checkRules': r['mv'].startswith('0.12') and r['api'],
      'Fly Me neu: 0 Regel-Verstöße': r['fly'] == 0, 'Für Elise neu: 0 Regel-Verstöße': r['elise'] == 0,
      'alter Fingersatz mit Unsinn wird erkannt': r['vorher'] > 0,
      'beim Öffnen repariert (0 Verstöße, ergänzt)': r['nachher'] == 0 and r['fest'] == 'ergänzt',
      'Töne weit weg behalten ihre Finger': r['weit'] > 20 and r['weitGleich'] >= r['weit'] - 2,
-     'Version 6.14': r['ver'].startswith('Version 6.14'), 'keine JS-Fehler': not errs}
+     'Version 6.15': r['ver'].startswith('Version 6.15'), 'keine JS-Fehler': not errs}
 for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
 sys.exit(0 if all(c.values()) else 1)

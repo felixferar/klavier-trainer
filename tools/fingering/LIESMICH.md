@@ -1,4 +1,13 @@
-# Fingersatz-Kern (v0.11.0: L1 über eine ganze Handlage; v0.10.0: Sinn-Regeln mit Reparatur; v0.9.0: Regel R1 gleicher Ton = gleicher Finger; v0.8.0: beide Hände, Akkorde, Hand-Zuordnung, Stil „einfach“, gleich vor bequem)
+# Fingersatz-Kern (v0.12.0: bequem vor gestreckt; v0.11.0: L1 über eine ganze Handlage; v0.10.0: Sinn-Regeln mit Reparatur; v0.9.0: Regel R1 gleicher Ton = gleicher Finger; v0.8.0: beide Hände, Akkorde, Hand-Zuordnung, Stil „einfach“, gleich vor bequem)
+
+## Bequem vor gestreckt (neu in 0.12.0, App v6.15)
+Felix 16.12.: „Mach alle Noten so, dass sie möglichst bequem sind. Wenn es nicht anders geht, auch mal gestreckt, aber möglichst bequem immer.“
+Befund („falling in love“, Zeile 7): F#4 – D#5 – C#5 – D#5 bekam 1 – 3 – 2 – 3. Der Daumen bleibt auf F#4, der Mittelfinger muss eine Sexte weit greifen.
+Grund: Im Profil `meine` galten weite Spannen als „bequem“ (Daumen–Mittelfinger bis 9 Halbtöne, Zeige–Mittelfinger bis 5).
+Änderung: `PROFILES.meine.bequem = true` – bequem ist jetzt die entspannte Hand (Daumen-Paare: Parncutt MaxRel 5/7/9/10, andere Paare: Parncutt MaxComf).
+Die gemessene Grenze (`max`) bleibt: gestreckt geht weiter, kostet aber. App: gespeicherter Fingersatz aus Modul < 0.12 wird einmal ganz neu gerechnet.
+Messung (154 Songs): Zeile 7 jetzt 1 – 4 – 3 – 4. „falling in love“: Streckungen schneller Folgen 24 → 11, Fly Me 0 → 0, Für Elise 6 → 6.
+Preis (`node tools/bench/fingerregeln.js`): Verstöße ohne Marke 222 → 271 (L1 194 → 221, Z2 28 → 47, K1 0 → 3 in zwei fremden Songs). Felix' Songs ohne neue Verstöße prüfen.
 
 ## L1 über eine ganze Handlage (neu in 0.11.0, App v6.10)
 Felix 14.12. („this is what falling in love feels like“): „die Fingersätze werden oft noch falsch gemacht“ – er legt sie beim Üben im Kopf selbst um.
