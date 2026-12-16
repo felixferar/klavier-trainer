@@ -9,7 +9,7 @@ PRE = r"""()=>{const now=Date.now();localStorage.clear();
 JS = r"""(S)=>{window.toast=()=>{};window.AW_NOLOOP=true;window.playTone=()=>{};window.playClick=()=>{};const o={};
  o.backfill={today:Math.round((ST.days[dayKey()]||0)/60),streak:streak(),flag:!!load('kt_zlTime')};
  const it={id:'fly_me',type:'midi',title:'Fly Me to the Moon',artist:'Frank Sinatra',data:b64FromBuf(writeMidi(S.fly_me.map(([m,s,d,h])=>({m,start:s,dur:d,hand:h}))))};LIB=[it];save('kt_lib',LIB);
- openMem(it);MEM.rec[zlKey()]={cv:2,n:89,cuts:[0,13,26,35,46,59,72,81],st:[4,4,4,4,4,4,4,3],eh:[0,0,0,0,0,0,0,0],stars:[2,2,2,2,2,2,2,0],song:0,kc:[2,2,2,2,2,2,2,0]};memSaveAll();
+ openMem(it);MEM.rec[zlKey()]={cv:2,n:89,cuts:[0,13,26,35,46,59,72,81],st:[4,4,4,4,4,4,4,3],eh:[0,0,0,0,0,0,0,0],stars:[2,2,2,2,2,2,2,0],song:0,kc:[2,2,2,2,2,2,2,0],sid:ZL_SID};memSaveAll(); /* v6.16: gleiche Sitzung – kein Neustart */
  o.meta=(zlHome(),$('#zlMeta').textContent);o.goColor=getComputedStyle($('#zlGo')).backgroundColor;o.priColor=getComputedStyle(document.querySelector('.btn.pri')||document.body).backgroundColor;
  o.how={stages:$$('.zlHowSt span').length,legend:$$('.zlHowLeg span').length,items:$$('.zlHow li').length};
  navStack=['home'];show('home');setTab('start');renderHome();o.home=$('#vStart').innerText;
@@ -45,7 +45,7 @@ async def main():
          'alles geschafft: Status „sitzt“, „Ganzen Song wiederholen“': t(lambda: r['doneState'] == 2 and 'alles geschafft' in r['doneSub'] and r['doneGo'] == 'Ganzen Song wiederholen'),
          'Hauptknopf im Auswendig-Bereich in der App-Farbe (wie überall)': t(lambda: r['goColor'] == r['priColor']),
          "„So geht's“: 4 Stufen-Chips, 5 Farben in der Legende, 4 Punkte": t(lambda: r['how'] == {'stages': 4, 'legend': 5, 'items': 6}),
-         'Version 6.15': t(lambda: r['ver'].startswith('Version 6.15')),
+         'Version 6.16': t(lambda: r['ver'].startswith('Version 6.16')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     bad = [k for k, v in c.items() if not v]
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)

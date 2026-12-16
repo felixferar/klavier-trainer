@@ -657,7 +657,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.15</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.16</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -3757,7 +3757,7 @@ function zlMoveCut(k,d){const z=zlState(),N=MEM.gs.length,c=z.cuts[k]+d,lo=z.cut
    eine angefangene Zeile wieder „Mit Noten“ (Verblassen und „aus dem Kopf“ danach neu), ein angefangenes Stück am Stück wieder mit blassen Noten,
    der ganze Song (solange er noch nicht sitzt) wieder mit blassen Noten ab Zeile 1. Was schon sitzt, bleibt. */
 let ZL_SID=Date.now();
-function zlComeback(z){if(!z.lt||z.sid===ZL_SID)return null;z.lt=memNow();z.sid=ZL_SID;const out={lines:[],blk:[],song:0};
+function zlComeback(z){if(z.sid===ZL_SID)return null; /* v6.16 (Felix 16.12. 19:10: „neu geladen – immer noch beim Ausblenden“): auch ein Stand ohne Zeitstempel (vor v6.12 geübt) zählt als „neu geöffnet“ */z.lt=memNow();z.sid=ZL_SID;const out={lines:[],blk:[],song:0};
   for(let k=0;k<z.st.length;k++){if(z.st[k]>=4)continue;if(!(z.st[k]>=2||(z.eh[k]||0)>0||(z.kc[k]||0)>0))continue;
     z.st[k]=Math.min(z.st[k],1);z.eh[k]=0;if(z.ef)z.ef[k]=0;z.kc[k]=0;out.lines.push(k)}
   const bh=z.bh||{};for(const key of Object.keys(bh)){if(key==='s0'){if(!z.song){delete bh.s0;out.song=1}}else if(key[0]==='b'&&!z.bd[key.slice(1)]){delete bh[key];out.blk.push(key.slice(1))}}
@@ -5890,7 +5890,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 6.15 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.16 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
