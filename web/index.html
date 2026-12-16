@@ -5088,6 +5088,8 @@ function fingSong(s,force){if(!s||!s.notes||!window.Fingering||S.fingers!==true)
   const style=S.fingStyle==='lehrbuch'?'lehrbuch':'einfach';
   try{const ns=s.notes,it=fingItem(s);let old=null;
     if(!force&&it&&it.fing&&it.fing.st===style){try{old=fingDec(it.fing.d)}catch(e){old=null}}
+    /* v6.15 (Felix 16.12.: „alle Noten möglichst bequem, notfalls gestreckt“): Fingersatz aus Modul < 0.12 einmal ganz neu rechnen – sonst bliebe der alte, gestreckte Satz gespeichert */
+    if(old&&!(+((it.fing.mv||'0.0').split('.')[1])>=12))old=null;
     /* v5.87 R1 / v6.03 alle Sinn-Regeln: gespeicherter Fingersatz mit Regel-Verstößen (aus älterem Modul) → nur diese Stellen neu, der Rest bleibt */
     const r1v=old&&old.length===ns.length&&old.every((o,i)=>o.midi===ns[i].midi)?fingRuleViol(ns.map((n,i)=>({midi:n.midi,start:n.start,dur:n.dur,h:old[i].h,f:old[i].f}))):null;
     if(old&&it.fing.key===key&&old.length===ns.length&&old.every((o,i)=>o.midi===ns[i].midi)&&!(r1v&&r1v.size)){ /* gespeichert, Noten unverändert → lesen */
