@@ -33,6 +33,10 @@ JS = r"""(S)=>{const T=[];window.toast=(m)=>{T.push(m)};window.AW_NOLOOP=true;wi
  /* 10) App in den Hintergrund und zurück, ohne Zeit dazwischen → Neustart */
  set({st:[4,4,2,0,0,0,0,0],eh:[0,0,1,0,0,0,0,0]});zlStart({k:2,stage:3});const vis=v=>{Object.defineProperty(document,'visibilityState',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))};
  T.splice(0);vis('hidden');vis('visible');{const q=z();o.bg={st:q.st.join(''),go:$('#zlGo').textContent,toast:T.splice(0).join(' | '),run:!!MEM.run}}
+ /* 11) v6.19: nach dem Neustart ist „Mit Noten“ Aufwärmen – 3× lange gesucht zählt nicht */
+ set({st:[4,4,2,0,0,0,0,0],eh:[0,0,1,0,0,0,0,0],lt:now-3*H,sid:1});zlHome();T.splice(0);{const gs=MEM.gs;let r=zlStart(zlPick(z()));const txt=zlStageTxt(r);{let n=0;while(r.demo&&n++<5000)zlTick(r,0.02)}
+  for(let j=r.pos;j<=r.b;j++){if(j>r.a){let n=0;while(r.vt<gs[j].start-0.01&&n++<2000)zlTick(r,0.02)}if(j===r.la+2||j===r.la+4||j===r.la+6)for(let t=0;t<3;t+=0.02)zlTick(r,0.02);for(const m of gs[j].mids)memPress(m,'kb')}
+  o.wu={txt,ok:r.res.ok,sub:r.res.sub,next:r.next,st:z().st[2]};memStop()}
  o.ver=$('#verTxt').textContent;return o}"""
 async def main():
     async with async_playwright() as p:
@@ -56,7 +60,8 @@ async def main():
          'Song sitzt → nichts ändern': t(lambda: not r['sitzt']['toast'] and 'Bonus' in r['sitzt']['go']),
          'direkt über Los: Zeile 3 mit vollen Noten, Zeitstempel gesetzt': t(lambda: r['go']['k'] == 2 and r['go']['stage'] == 2 and r['go']['alpha'] == 1 and r['go']['lt'] and 'Zeile 3' in r['go']['toast']),
          'App weg und zurück → Übersicht zeigt gleich „Mit Noten“': t(lambda: r['bg']['st'] == '44100000' and 'Mit Noten' in r['bg']['go'] and 'Zeile 3' in r['bg']['toast'] and not r['bg']['run']),
-         'Version 6.18': t(lambda: r['ver'].startswith('Version 6.18')),
+         'Aufwärmen nach Neustart: Suchen zählt nicht, danach Verblassen': t(lambda: 'Aufwärmen' in r['wu']['txt'] and r['wu']['ok'] and 'Aufgewärmt' in r['wu']['sub'] and r['wu']['next']['stage'] == 3 and r['wu']['st'] == 2),
+         'Version 6.19': t(lambda: r['ver'].startswith('Version 6.19')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     bad = [k for k, v in c.items() if not v]
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
