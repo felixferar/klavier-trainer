@@ -35,12 +35,12 @@ async def main():
     st = r.get('steps', [])
     c = {'je Stufe 2 sichere Durchgänge: Stufen 0,0,1,1,2,2,3,3, dann aus dem Kopf': t(lambda: [x['fade'] for x in st] == [0, 0, 1, 1, 2, 2, 3, 3] and r['after']['stage'] == 4 and r['after']['k'] == 2),
          'Anzeige „1/4“ … „4/4“': t(lambda: 'Verblassen 1/4' in st[0]['txt'] and 'Verblassen 4/4' in st[6]['txt']),
-         'sichtbar: alle → alle → etwa jeder 2. → etwa jeder 4.': t(lambda: (lambda v: v[0] == v[2] and v[4] < v[2] and v[6] < v[4] and v[6] >= 2)([int(x['vis'].split('/')[0]) for x in st])),
+         'sichtbar (v6.21): es fehlen von Stufe zu Stufe mehr Griffe, ein paar Anker bleiben': t(lambda: (lambda v: v[0] < 9 and v[2] < v[0] and v[4] < v[2] and v[6] <= v[4] and v[6] >= 1)([int(x['vis'].split('/')[0]) for x in st])),
          'erster sicherer Lauf: „Sicher! Noch 1× so“, kein Fehlversuch': t(lambda: not st[0]['res']['ok'] and 'Noch 1× so' in st[0]['res']['sub'] and st[0]['res']['kind'] == 'better'),
          'letzte Stufe: „dann aus dem Kopf“': t(lambda: 'aus dem Kopf' in st[6]['res']['sub']),
          'durch, aber 3× lange gesucht → Stufe bleibt, kein Fehlversuch': t(lambda: not r['slow']['ok'] and 'länger gesucht' in r['slow']['sub'] and r['slow']['eh'] == 1 and r['slow']['ef'] == 0 and r['slow']['next']['stage'] == 3),
          '2× klar daneben → wieder deutlicher': t(lambda: r['back']['eh'] == 0 and 'deutlicher' in r['back']['sub']),
-         'Version 6.20': t(lambda: r['ver'].startswith('Version 6.20')),
+         'Version 6.21': t(lambda: r['ver'].startswith('Version 6.21')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     bad = [k for k, v in c.items() if not v]
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
