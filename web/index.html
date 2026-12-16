@@ -39,7 +39,6 @@ body.desk #deskBar{display:flex}
 .zlCut{flex:0 0 auto;width:16px;padding:0;border:0;background:none;color:#9aa4bf;font-size:18px}.zlCut.on{color:#FFC93C}
 #zlRun{background:#121826;border-radius:14px;padding:8px 10px;color:#fff}.zlTop{display:flex;align-items:center;gap:8px}.zlTop .ib{color:#9aa4bf}
 .zlRow{display:flex;align-items:center;gap:10px;margin:6px 0 4px}.zlPatR{flex:1;min-width:0;color:#dfe5f5;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.zlHands{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#cfd6e6;white-space:nowrap}.zlHands i{width:10px;height:10px;border-radius:3px;margin-left:6px}.zlHands i:first-child{margin-left:0}
 .zlDots{display:flex;gap:6px}.zlDots i{width:12px;height:12px;border-radius:50%;background:#2a3346}.zlDots i.d{background:#22C58B}.zlDots i.c{background:#fff}
 .zlCvW{position:relative}#zlCv{width:100%;height:min(56vh,300px);display:block;border-radius:10px;background:#121826}
 .zlFb{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(18,24,38,.94);border:1px solid #2a3346;border-radius:16px;padding:12px 22px;text-align:center;min-width:220px}
@@ -868,7 +867,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="zlBarW" id="zlBar"><span class="zlIc" id="zlIc"></span><div class="zlStat" id="zlStat"></div><button class="zlSkip hidden" id="zlSkip" title="Vorspielen überspringen – du bist sofort dran">Überspringen ⏭</button><button class="zlSkip" id="zlFlag" title="Hier stimmt ein Ton nicht – Stelle an Claude melden" style="padding:0 10px">🚩</button><button class="ib" id="zlEnd" title="Beenden" aria-label="Beenden"><svg class="i"><use href="#i-x"/></svg></button></div>
       <div class="zlSeg" id="zlSeg"></div>
       <div class="zlCvW"><canvas id="zlCv"></canvas><div class="zlFb hidden" id="zlFb"></div></div>
-      <div class="zlFoot"><span class="zlChip" id="zlChip"></span><span class="zlHands" id="zlHands"><i style="background:#FF8A3D"></i>Links<i style="background:#5B8CFF"></i>Rechts</span><span class="zlDots" id="zlDots"></span><span class="zlPatR" id="zlPatR"></span><div class="zlPath mini" id="zlPathR"></div><span class="zlSm" id="zlTempo"></span></div>
+      <div class="zlFoot"><span class="zlChip" id="zlChip"></span><span class="zlDots" id="zlDots"></span><span class="zlPatR" id="zlPatR"></span><div class="zlPath mini" id="zlPathR"></div><span class="zlSm" id="zlTempo"></span></div>
     </div>
     <div id="memRunV" class="hidden">
       <div id="memHandR"></div><div class="mBar" id="memMapR"></div>
