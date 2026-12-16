@@ -657,7 +657,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.17</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.18</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -3759,7 +3759,7 @@ function zlMoveCut(k,d){const z=zlState(),N=MEM.gs.length,c=z.cuts[k]+d,lo=z.cut
 let ZL_SID=Date.now();
 function zlComeback(z){if(z.sid===ZL_SID)return null; /* v6.16 (Felix 16.12. 19:10: „neu geladen – immer noch beim Ausblenden“): auch ein Stand ohne Zeitstempel (vor v6.12 geübt) zählt als „neu geöffnet“ */z.lt=memNow();z.sid=ZL_SID;const out={lines:[],blk:[],song:0};
   for(let k=0;k<z.st.length;k++){if(z.st[k]>=4)continue;if(!(z.st[k]>=2||(z.eh[k]||0)>0||(z.kc[k]||0)>0))continue;
-    z.st[k]=Math.min(z.st[k],1);z.eh[k]=0;if(z.ef)z.ef[k]=0;z.kc[k]=0;out.lines.push(k)}
+    z.st[k]=Math.min(z.st[k],1);z.eh[k]=0;if(z.ef)z.ef[k]=0;if(z.eg)z.eg[k]=0;z.kc[k]=0;out.lines.push(k)} /* v6.18: auch der Zähler „sicher gespielt“ (v6.17) fängt neu an */
   const bh=z.bh||{};for(const key of Object.keys(bh)){if(key==='s0'){if(!z.song){delete bh.s0;out.song=1}}else if(key[0]==='b'&&!z.bd[key.slice(1)]){delete bh[key];out.blk.push(key.slice(1))}}
   for(const key of Object.keys(z.bc||{})){if(key==='s0'&&!z.song)out.song=1;if(key[0]==='b'&&!z.bd[key.slice(1)]&&!out.blk.includes(key.slice(1)))out.blk.push(key.slice(1))}z.bc={};
   memSaveAll();return out.lines.length||out.blk.length||out.song?out:null}
@@ -3982,7 +3982,7 @@ function zlFinish(R){if(R.spot)return zlFinishSpot(R);const z=zlState(),tol=zlTo
     else{z.st[R.k]=Math.max(z.st[R.k],R.stage);if(R.stage===2&&z.gf)z.gf[R.k]=0;if(R.stage>=4&&z.hint)delete z.hint[R.k]; /* v5.51: sitzt → Hilfe weg */if(R.stage===3){z.eh[R.k]=0;if(z.ef)z.ef[R.k]=0}if(R.stage>=4){z.stars[R.k]=Math.max(z.stars[R.k]||0,stars);if(R.rep&&z.rep===R.k){z.rep=null;sub=`Zeile ${R.k+1} sitzt wieder – zurück zum Stück`}else sub=`Zeile ${R.k+1} sitzt!`;flash=R.k}else sub='Weiter: '+ZL.names[R.stage+1]}}
   else{sub='Noch einmal: '+ZL.names[R.stage];
     /* Verblassen: 3× hintereinander nicht geschafft → eine Stufe deutlicher */
-    if(R.stage===3&&(R.fade||0)>0){z.ef=z.ef||{};z.ef[R.k]=(z.ef[R.k]||0)+1;if(z.ef[R.k]>=2){ /* v6.17: schon nach 2 statt 3 Fehlversuchen wieder deutlicher */z.eh[R.k]=(R.fade||0)-1;z.ef[R.k]=0;sub='Die Noten werden wieder etwas deutlicher'}}}
+    if(R.stage===3&&(R.fade||0)>0){z.ef=z.ef||{};z.ef[R.k]=(z.ef[R.k]||0)+1;if(z.ef[R.k]>=2){if(z.eg)z.eg[R.k]=0; /* v6.17: schon nach 2 statt 3 Fehlversuchen wieder deutlicher */z.eh[R.k]=(R.fade||0)-1;z.ef[R.k]=0;sub='Die Noten werden wieder etwas deutlicher'}}}
   if(R.netOk)sub='Gut! Jetzt noch einmal – diesmal ohne Netz';
   const kind=R.fadeHold?'better':ok?'win':(R.k<0&&R.blk==null&&R.stage>=4)?(prev!=null&&bad<prev?'better':'again'):(bad===tol+1||(R.k<0&&within))?'near':prev!=null&&bad<prev?'better':'again';
   const imp=prev!=null&&bad<prev?`Besser als eben (${prev} → ${bad})`:'';
@@ -5898,7 +5898,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 6.17 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.18 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}

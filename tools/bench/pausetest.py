@@ -56,7 +56,7 @@ async def main():
          'Song sitzt → nichts ändern': t(lambda: not r['sitzt']['toast'] and 'Bonus' in r['sitzt']['go']),
          'direkt über Los: Zeile 3 mit vollen Noten, Zeitstempel gesetzt': t(lambda: r['go']['k'] == 2 and r['go']['stage'] == 2 and r['go']['alpha'] == 1 and r['go']['lt'] and 'Zeile 3' in r['go']['toast']),
          'App weg und zurück → Übersicht zeigt gleich „Mit Noten“': t(lambda: r['bg']['st'] == '44100000' and 'Mit Noten' in r['bg']['go'] and 'Zeile 3' in r['bg']['toast'] and not r['bg']['run']),
-         'Version 6.17': t(lambda: r['ver'].startswith('Version 6.17')),
+         'Version 6.18': t(lambda: r['ver'].startswith('Version 6.18')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     bad = [k for k, v in c.items() if not v]
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
