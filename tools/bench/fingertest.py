@@ -102,8 +102,8 @@ async def main():
         inline = r.pop('inline'); body = re.sub(r'^/\* FINGERING-BEGIN[^\n]*\n', '', inline); body = re.sub(r'\n/\* FINGERING-END \*/$', '', body)
         checks = {
             'standard_aus': r['stdAus'] is True,
-            'modul_gleich_quelle': body == SRC, 'version': r['version'] == '0.12.0',
-            'rechts_tonleiter_12312345': r['rh'] == '12312345', 'links_akkord_531': r['lh'] == '531' and r['lhH'] == 'LLL',
+            'modul_gleich_quelle': body == SRC, 'version': r['version'] == '0.13.0',
+            'rechts_tonleiter_12312345': r['rh'] == '12312345', 'links_akkord_321': r['lh'] == '321' and r['lhH'] == 'LLL',   # 0.13: Felix' Stil – Dreiklang links eng mit 3-2-1
             'einfarbig_bass_links': r['bassH'] == 'L' and r['melH'] == 'R', 'schalter_aus': r['offNoCalc'],
             'flagge_rot': f1['red'] != '', 'flagge_upload': f2['n'] == 1 and (f2['path'] or '').startswith('diag/fingerflags/') and fi.get('kind') == 'fingerflags',
             'flagge_inhalt': fl.get('T') == 1.0 and len(nr) >= 5 and all(x['f'] in (1, 2, 3, 4, 5) and x['fh'] in ('L', 'R') and x['why'] for x in nr),

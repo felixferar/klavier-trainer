@@ -1,5 +1,7 @@
 """v6.15 (Felix 16.12.: „alle Noten möglichst bequem – wenn es nicht anders geht, auch mal gestreckt“):
 F#4 G#4 F#4 D#5 C#5 D#5 F#4 → 1 2 1 5 4 5 1 (Hand bleibt in der Lage) und ein gespeicherter Fingersatz aus Modul 0.11 wird einmal neu gerechnet.
+v6.22 (Modul 0.13, Felix 16.12. am Klavier: „lieber mit den inneren Fingern spreizen als den kleinen Finger“, G – E oben – C = 1-3-2 fühlt sich gut an):
+dieselbe Stelle jetzt 1 2 1 3 2 3 1 – Daumen bleibt liegen, Mittelfinger spreizt zur Sexte. Bei Felix nachgefragt.
 usage: python3 tools/bench/bequemtest.py $PWD/web/index.html"""
 import sys, asyncio, json
 from playwright.async_api import async_playwright
@@ -14,7 +16,7 @@ async def main():
         br=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=await br.new_page()
         await pg.goto('file://'+sys.argv[1]);await pg.wait_for_timeout(2000);errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));r=await pg.evaluate(JS);await br.close()
     print(json.dumps(r))
-    c={'bequem: 1 2 1 5 4 5 1':r['f0']=='1215451','alter Satz (0.11) neu gerechnet':r['f1']=='1215451' and r['mv1']=='0.12.0','neuer Satz wird gelesen':r['fest']=='gelesen','keine JS-Fehler':not errs}
+    c={'innen gespreizt: 1 2 1 3 2 3 1':r['f0']=='1213231','alter Satz (0.11) neu gerechnet':r['f1']=='1213231' and r['mv1']=='0.13.0','neuer Satz wird gelesen':r['fest']=='gelesen','keine JS-Fehler':not errs}
     for k,v in c.items():print(('OK   ' if v else 'FEHL ')+k)
     sys.exit(0 if all(c.values()) else 1)
 asyncio.run(main())

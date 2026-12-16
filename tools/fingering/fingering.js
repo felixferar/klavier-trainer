@@ -20,7 +20,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const VERSION = '0.12.0';
+  const VERSION = '0.13.0';
   const INF = Infinity;
 
   // ===================================================================
@@ -57,7 +57,7 @@
     LONG: 1.0,               // langer Ton (Sekunden)
     LAND_LONG: 0.5,          // Versetzen auf einen langen Ton ist etwas günstiger als mitten in der Phrase
   };
-  const MODE = { easy: false, r1: true };   // r1 (0.9.0, Felix 28.11.): gleicher Ton hintereinander = gleicher Finger, ohne Ausnahme
+  const MODE = { easy: false, r1: true, innen: false, hand: 'R' };   // innen (0.13, Felix 16.12.): sein eigener Griff-Stil, siehe FELIX   // r1 (0.9.0, Felix 28.11.): gleicher Ton hintereinander = gleicher Finger, ohne Ausnahme
   const R1_COST = 500;                         // praktisch verboten: nur wenn derselbe Finger unmöglich ist (schneller als T.REPEAT_MIN)
 
   // ===================================================================
@@ -135,7 +135,7 @@
     //   2–3 bequem G (7) / gerade so A (9) · 3–4 nur F (5), G verkrampft und unsauber · 4–5 locker F (5) / gerade so G (7) · 2–5 locker H (11) / gerade so C (12).
     // „gerade so“ ist die harte Grenze (max). „bequem“ steht hier eine weiße Taste UNTER seinem Wert, weil er zwei Finger allein gespreizt hat –
     // im Akkord liegen andere Finger dazwischen. 2–4 und 3–5 sind aus den Nachbarpaaren abgeleitet. Vorher (geschätzt): 2–3 3/5, 2–4 5/7, 2–5 7/9, 3–4 2/4, 3–5 5/7, 4–5 3/5.
-    meine:    { name: 'meine Werte', bequem: true, span15: { comf: 12, max: 14 }, span12: { comf: 7, max: 11 },
+    meine:    { name: 'meine Werte', bequem: true, innen: true, span15: { comf: 12, max: 14 }, span12: { comf: 7, max: 11 },
                 pairs: { '2-3': { comf: 5, max: 9 }, '2-4': { comf: 7, max: 11 }, '2-5': { comf: 9, max: 12 }, '3-4': { comf: 4, max: 5 }, '3-5': { comf: 6, max: 9 }, '4-5': { comf: 4, max: 7 } } },
     standard: { name: 'Standard',    span15: { comf: 12, max: 14 } },
     klein:    { name: 'kleine Hand', span15: { comf: 10, max: 12 } },
@@ -166,22 +166,26 @@
     for (const key in PARNCUTT) {
       const [minPrac, minComf, minRel, maxRel0, maxComf0, maxPrac0] = PARNCUTT[key];
       const lo = +key[0], hi = +key[2];
+      // 0.13 (Felix 16.12.): „lieber mit den inneren Fingern spreizen als den kleinen Finger nehmen“ – G-E(oben) mit Daumen–Mittelfinger fühlt sich gut an.
+      // Darum behalten Daumen–Zeige-/Mittelfinger und alle Paare ohne Daumen (von ihm gemessen) ihre Bequem-Grenze; „bequem = entspannt“ (0.12) gilt nur noch für Daumen–4/5.
+      const innerPair = !!profile.innen && MODE.innen && (lo > 1 || hi <= 3);   // ohne Daumen: seine Messung vom 27.11. gilt (3-4 bis F, 2-3 bis G …)
       let maxComf, maxPrac;
       if (lo === 1) {
         maxComf = Math.round(s12.comf + frac[hi] * (s15.comf - s12.comf));
         maxPrac = Math.floor(s12.max + frac[hi] * (s15.max - s12.max) + 1e-9);
         // 0.12 (Felix 16.12.: „alle Noten möglichst bequem – wenn es nicht anders geht, auch mal gestreckt“): bequem = entspannte Hand (Parncutt MaxRel),
         // gestreckt bis zur gemessenen Grenze bleibt erlaubt, kostet aber. Vorher galt z. B. Daumen–Mittelfinger über eine Sexte (9) als bequem.
-        if (profile.bequem) maxComf = Math.min(maxComf, maxRel0);
+        if (profile.bequem && !innerPair) maxComf = Math.min(maxComf, maxRel0);
       } else if (profile.pairs && profile.pairs[key]) {   // gemessen
         maxComf = profile.pairs[key].comf; maxPrac = profile.pairs[key].max;
-        if (profile.bequem) maxComf = Math.min(maxComf, maxComf0);   // 0.12: bequem wie eine entspannte Hand, gestreckt bis zur gemessenen Grenze erlaubt
+        if (profile.bequem && !innerPair) maxComf = Math.min(maxComf, maxComf0);   // 0.12: bequem wie eine entspannte Hand, gestreckt bis zur gemessenen Grenze erlaubt
       } else {
         maxComf = Math.round(maxComf0 * rc);
         maxPrac = Math.round(maxPrac0 * r);
       }
       maxComf = Math.max(minRel, Math.min(maxComf, maxPrac));
-      const maxRel = Math.max(minRel, Math.min(Math.round(maxRel0 * rc), maxComf));
+      let maxRel = Math.max(minRel, Math.min(Math.round(maxRel0 * rc), maxComf));
+      if (innerPair) maxRel = Math.max(maxRel, maxComf - 2);   // 0.13: innere Finger spreizen locker
       const cl = CROSS_LIMITS[hi];
       t[key] = {
         minPrac, minComf, minRel, maxRel, maxComf, maxPrac,
@@ -197,6 +201,25 @@
   // ===================================================================
   const NAMES = ['C', 'Cis', 'D', 'Es', 'E', 'F', 'Fis', 'G', 'As', 'A', 'B', 'H'];
   const BLACK = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
+  // 0.13 – Felix' eigener Griff-Stil (Sprachgespräch 16.12.2026, Griff für Griff am Klavier ausprobiert). Gilt mit Profil-Wert `innen: true` (Profil „meine“).
+  //   Akkorde: eng mit den inneren Fingern (C-E-G = 1-2-3, C-F-A = 1-2-3, links A-C-E = 3-2-1, C-E-G → H-D-G = 3-2-1 → 3-2-1);
+  //            bei 1-3-5 drückt sein Ringfinger mit und fühlt sich lose an. Kleiner Finger im Akkord nur, wenn es weiter nicht geht (Oktave).
+  //   Schwarz: Daumen weg von schwarzen Tasten (Fis-A-Cis = 2-3-4).
+  //   Melodie rechts: lieber mit inneren Fingern spreizen als den kleinen Finger nehmen (G – E oben – C = 1-3-2); 5 nur bei Oktave / fünf Tönen in Folge.
+  //   Links darf der kleine Finger ran (Bass C-G-C = 5-2-1) – Hauptsache, die Hand wandert nicht.
+  //   Läufe: hoch Daumen drunter nach dem Mittelfinger (E1 F2 G3 A1 H2 C3 D4), runter Mittelfinger über den Daumen (D4 C3 H2 A1 G3 F2 E1).
+  //   Terzen: 1-3, 2-4, dann Hand versetzen und wieder 1-3 – ohne kleinen Finger.
+  const FELIX = {
+    CHORD_FIVE: 3.0,         // kleiner Finger im Akkord
+    CHORD_FOUR: 1.0,         // Ringfinger im Akkord
+    CHORD_GAP: 0.75,         // je ausgelassener Finger zwischen zwei Akkordtönen (eng greifen)
+    CHORD_THUMB_BLACK: 3.0,  // Daumen auf schwarzer Taste im Akkord (zusätzlich)
+    MEL_FIVE: 1.5,           // rechte Hand, Melodie: kleiner Finger
+    SHIFT: 2.5,              // Lagenwechsel mitten in der Phrase: Hand soll liegen bleiben (links C-G-E oben = 5-4-1 / 5-2-1 statt Springen)
+    CHORD_SLIDE: 2.5,        // Griff → Griff ohne gemeinsamen Ton, und ein Finger rutscht auf die Nachbartaste (Terzen 1-2, 1-2 …): je Finger
+    MEL_FOUR: 0.75,
+    NONSTD: 4.0,             // Griff weicht von deinem Griff für diese Akkordform ab (STD_GRIPS_FELIX) – einheitlich über alle Songs (gilt nicht, wenn dein Griff den Daumen auf Schwarz legen würde)          // rechte Hand, Melodie: Ringfinger
+  };
   const pcOf = m => ((m % 12) + 12) % 12;
   const isBlack = m => BLACK[pcOf(m)] === 1;
   const nameOf = m => NAMES[pcOf(m)];
@@ -265,7 +288,7 @@
         if (D > p.maxRel) add((th ? K.SPAN_LARGE_THUMB : K.SPAN_LARGE) * (D - p.maxRel), 'span-large', `weite Spanne ${lo}–${hi} (${ht(D)})`);
         if (D > p.maxComf) add(K.STRETCH * (D - p.maxComf), 'stretch', `Spanne ${lo}–${hi} über bequem (${D} statt höchstens ${p.maxComf})`);
         if (D < p.minRel) add((th ? K.SPAN_SMALL_THUMB : K.SPAN_SMALL) * (p.minRel - D), 'span-small', `enge Spanne ${lo}–${hi} (${ht(D)})`);
-        if (th && D > NAT[hi]) add(K.REACH * (D - NAT[hi]), 'reach', `${hi} greift weiter als in der natürlichen Lage (${ht(D)})`);
+        if (th && D > NAT[hi] && !(MODE.innen && MODE.hand === 'R' && hi <= 3)) add(K.REACH * (D - NAT[hi]), 'reach', `${hi} greift weiter als in der natürlichen Lage (${ht(D)})`);
       }
       if (crossing && a.inPos && b.inPos) add(K.CROSS_NEEDLESS, 'cross-needless', 'Untersetzen unnötig – die Töne ringsum passen in eine Handlage');
       if (crossing && b.turn) add(K.CROSS_AT_TURN, 'cross-turn', 'Untersetzen in einen Wendeton – die Hand kehrt gleich wieder um');
@@ -295,6 +318,7 @@
     if (ioi < need) return impossible('shift-too-fast', `Handsprung ${f}→${g} in ${fmt(ioi * 1000)} ms nicht machbar`);
     if (MODE.easy && ioi >= EASY.SLOW) { add(EASY.SHIFT_SLOW + K.SHIFT_PER_ST * excess, 'shift', `Hand in Ruhe versetzen (${ht(Math.abs(d))}, ${f}→${g})`); if (a.inPos && b.inPos) add(K.CROSS_NEEDLESS, 'shift-needless', 'Versetzen unnötig – die Töne ringsum passen in eine Handlage'); }
     else add(K.SHIFT + K.SHIFT_PER_ST * excess, 'shift', `Lagenwechsel: Hand springt (${ht(Math.abs(d))}, ${f}→${g})`);
+    if (MODE.innen && !(MODE.easy && ioi >= EASY.SLOW)) add(FELIX.SHIFT, 'felix-shift', 'dein Stil: Hand bleibt liegen, lieber kurz spreizen als springen');
     if ((lo === 1 && D < 0 && hi === 5) || (lo !== 1 && D < p.minPrac)) add(K.TWIST, 'twist', `verdrehte Fingerfolge ${f}→${g}: Hand muss umgreifen`);
     if (ioi < 2 * need) add(K.MOVE_FAST, 'move-fast', 'wenig Zeit für den Sprung');
     return c;
@@ -323,7 +347,7 @@
   }
 
   // Kosten einer einzelnen Note mit Finger f.
-  function nodeCost(nt, f, det) {
+  function nodeCost(nt, f, det, inChord) {
     let c = 0;
     const add = (p, code, txt) => { c += p; if (det) det.push({ p, code, txt }); };
     if (f >= 4) {
@@ -331,6 +355,8 @@
       if (nt.fast) add(K.WEAK_FAST, 'weak-fast', `Finger ${f} in schneller Folge`);
     }
     if (f === 1 && nt.black) add(K.THUMB_BLACK, 'thumb-black', 'Daumen auf schwarzer Taste');
+    if (MODE.innen && MODE.hand === 'R' && f === 5 && !inChord && !nt.wide) add(FELIX.MEL_FIVE, 'felix-five', 'kleiner Finger nur, wenn nötig (dein Stil: lieber innen spreizen)');
+    if (MODE.innen && MODE.hand === 'R' && f === 4 && !inChord) add(FELIX.MEL_FOUR, 'felix-four', 'Ringfinger – dein Stil: lieber innere Finger');
     return c;
   }
 
@@ -385,6 +411,7 @@
       const prev = i > 0 ? nt.start - notes[i - 1].start : INF;
       const next = i < n - 1 ? notes[i + 1].start - nt.start : INF;
       nt.fast = Math.min(prev, next) < T.FAST_IOI;
+      nt.wide = (i > 0 && Math.abs(nt.midi - notes[i - 1].midi) >= 10) || (i < n - 1 && Math.abs(notes[i + 1].midi - nt.midi) >= 10);   // 0.13: Sprung ab einer kleinen Septime – da gehört der kleine Finger hin
     }
     for (let i = 0; i < n - 1; i++)
       notes[i].mustRelease = overlaps(notes[i], notes[i + 1]) && notes[i + 1].midi !== notes[i].midi && !canHold(notes[i], notes[i + 1], P);
@@ -567,7 +594,27 @@
 
   // Chromatische Tonleiter (rechte Hand): schwarz = 3, weiß = 1; F und C = 2, wenn E bzw. H im Lauf daneben liegt
   const CHROM = { type: 'chrom', kind: 'chrom', tonic: -1, name: 'chromatische Tonleiter', size: 12 };
+  // 0.13 (Felix 16.12.): Lauf-Fingersatz vom Laufanfang her statt aus der Tonart. Hoch: Daumen auf den ersten Ton, nach 3 (dann 4) Fingern Daumen drunter
+  // (E1 F2 G3 A1 H2 C3 D4). Runter: von hinten genauso gerechnet, der letzte Ton bekommt den Daumen, Mittelfinger über den Daumen (D4 C3 H2 A1 G3 F2 E1).
+  // Gruppen 3, 4, 3, 4 …; passt der Rest in eine Hand (≤ 5), läuft er ohne weiteren Untersatz aus. Daumen nie auf eine schwarze Taste.
+  const FELIX_RUN = { type: 'felix', kind: 'felix', tonic: -1, name: 'dein Lauf-Fingersatz (Daumen am Laufanfang)', size: 0 };
+  function felixRun(notes, run) {
+    const key = run.s + ':' + run.e;
+    if (run._felix && run._felix.key === key) return run._felix.f;
+    const L = run.e - run.s + 1, idx = k => (run.dir > 0 ? run.s + k : run.e - k);   // k = 0 … L-1 vom Daumen-Ende her
+    const sizes = []; let rest = L, big = false;
+    while (rest > 5) { let sz = big ? 4 : 3; big = !big;
+      const nextStart = L - rest + sz;   // Daumen landet hier
+      if (nextStart < L && notes[idx(nextStart)].black) sz = sz === 3 ? 4 : 3;   // Daumen nicht auf Schwarz: eine Taste früher/später untersetzen
+      sizes.push(sz); rest -= sz; }
+    if (rest > 0) sizes.push(rest);
+    const fk = []; sizes.forEach((sz, j) => { const f0 = j === 0 && notes[idx(0)].black ? 2 : 1; for (let q = 0; q < sz; q++) fk.push(Math.min(5, f0 + q)); });   // erster Ton schwarz: mit 2 anfangen
+    const f = {}; for (let k = 0; k < L; k++) f[idx(k)] = fk[k];
+    run._felix = { key, f };
+    return f;
+  }
   function patFinger(S, notes, run, i) {
+    if (S.type === 'felix') return felixRun(notes, run)[i];
     if (S.type !== 'chrom') return S.fingerOf(notes[i].pc);
     const m = notes[i].midi;
     if (isBlack(m)) return 3;
@@ -637,6 +684,7 @@
       }
       out.push(S);
     }
+    if (MODE.innen && kind === 'scale') out.unshift(FELIX_RUN);   // 0.13: dein Lauf-Fingersatz zuerst
     return out;
   }
 
@@ -716,7 +764,7 @@
         if (!applyPattern(M, G.runs, S, m2, e2, fixedMask)) continue;
         const v = viterbi(M, m2, e2);
         if (conflictsOnPath(M, v) > freeConf) continue;          // Muster würde Unspielbares erzwingen
-        const tier = (p0 === S.tonic ? 1 : 0) + (p1 === S.tonic ? 1 : 0);  // beginnt/endet auf dem Grundton
+        const tier = S.type === 'felix' ? 3 : (p0 === S.tonic ? 1 : 0) + (p1 === S.tonic ? 1 : 0);  // beginnt/endet auf dem Grundton; 0.13: dein Lauf-Fingersatz geht vor
         if (!best || tier > best.tier || (tier === best.tier && v.total < best.cost - 1e-9)) best = { S, cost: v.total, tier, m2, e2 };
       }
       if (best) {
@@ -980,11 +1028,14 @@
    *  opts.repeats  : Wiederholungen angleichen (Standard true)
    * Rückgabe: { fingers, open, alt, status, violations, patterns, repeats, totalCost, explain(i) }
    */
+  // 0.13: Felix-Stil an, wenn das Profil ihn hat, der Stil „einfach“ ist und der Aufruf ihn nicht abschaltet ({ innen: false } = Vergleichswert).
+  function setInnen(opts, profile, hand) { MODE.innen = (opts.innen != null ? !!opts.innen : !!(profile && profile.innen)) && opts.style === 'einfach'; MODE.hand = hand; }   // nur im App-Stil „einfach“; der Schalter „Lehrbuch“ rechnet wie bisher
   function computeFingering(notesIn, opts) {
     MODE.easy = !!(opts && opts.style === 'einfach');
     opts = opts || {};
     const profile = opts.profile || PROFILES.meine;
     const hand = opts.hand === 'L' ? 'L' : 'R';
+    setInnen(opts, profile, hand);
     const M = buildModel(notesIn, profile, hand);
     const n = M.n;
     const mask = new Uint8Array(n).fill(31), extra = new Float64Array(n * 5), fixedMask = new Uint8Array(n);
@@ -1145,6 +1196,11 @@
   const STD_GRIPS = { '5': '25', '12': '15', '7': '15', '8': '15', '9': '15', '10': '15', '11': '15',
     '3,4': '135', '4,3': '135', '3,5': '125', '4,5': '125', '5,3': '135', '5,4': '135',
     '4,3,5': '1235', '3,4,5': '1235', '5,3,4': '1235', '5,4,3': '1235' };
+  // 0.13: Felix' Griffe je Akkordform (rechts von unten nach oben; links ergibt die Spiegelung 3-2-1 usw.). Eng, innere Finger, kleiner Finger erst ab der Sexte/Oktave.
+  // Gemessen 16.12.: C-E-G 1-2-3, C-F-A 1-2-3 (Quarte+Terz), links A-C-E 3-2-1, H-D-G 3-2-1 (Terz+Quarte). Sonst daraus abgeleitet.
+  const STD_GRIPS_FELIX = { '1': '12', '2': '12', '3': '13', '4': '13', '5': '13', '6': '14', '7': '14', '8': '15', '9': '15', '10': '15', '11': '15', '12': '15',
+    '3,4': '123', '4,3': '123', '3,3': '123', '4,4': '124', '5,4': '123', '5,3': '123', '3,5': '123', '4,5': '124', '5,5': '124',
+    '4,3,5': '1235', '3,4,5': '1235', '5,3,4': '1235', '5,4,3': '1235', '4,3,3': '1234', '3,3,4': '1234', '3,4,3': '1234', '3,3,3': '1234', '4,3,4': '1235', '3,4,4': '1235' };
   const T_GROUP = 0.05;      // Anschläge so nah beieinander = ein Griff (Video-Akkorde streuen 40–80 ms)
 
   function makeNotes(notesIn, hand) {
@@ -1176,10 +1232,18 @@
     const add = (p, code, txt) => { c += p; if (det) det.push({ p, code, txt }); };
     const ns = g.notes;
     if (ns.length > 5) { if (det) det.push({ p: INF, code: 'too-many', txt: `${ns.length} Töne gleichzeitig – zu viel für eine Hand` }); return { c: KC.ROLL, ok: false }; }   // v0.8
-    const std = STD_GRIPS[ns.slice(1).map((x, i) => x.midi - ns[i].midi).join(',')];
-    if (std && F.join('') !== std) add(KC.NONSTD, 'nonstd', `üblicher Griff für diese Akkordform wäre ${std.split('').join('-')}`);
+    const form = ns.slice(1).map((x, i) => x.midi - ns[i].midi).join(',');
+    const std = MODE.innen ? STD_GRIPS_FELIX[form] : STD_GRIPS[form];
+    const stdThumbBlack = MODE.innen && std && ns.some((nt, i) => std[i] === '1' && nt.black);   // 0.13: Daumen weg von Schwarz geht vor deinem üblichen Griff
+    if (std && !stdThumbBlack && F.join('') !== std) add(MODE.innen ? FELIX.NONSTD : KC.NONSTD, 'nonstd', `${MODE.innen ? 'dein' : 'üblicher'} Griff für diese Akkordform wäre ${std.split('').join('-')}`);
     for (let i = 0; i < ns.length; i++) {
-      c += nodeCost(ns[i], F[i], det);
+      c += nodeCost(ns[i], F[i], det, true);
+      if (MODE.innen && ns.length > 1) {
+        if (F[i] === 5) add(FELIX.CHORD_FIVE, 'felix-five', 'kleiner Finger im Akkord – dein Stil: innere Finger');
+        if (F[i] === 4) add(FELIX.CHORD_FOUR, 'felix-four', 'Ringfinger im Akkord – dein Stil: innere Finger');
+        if (F[i] === 1 && ns[i].black) add(FELIX.CHORD_THUMB_BLACK, 'felix-thumb-black', 'Daumen auf schwarzer Taste im Akkord');
+        if (ns.length > 2 && i + 1 < ns.length && F[i + 1] - F[i] > 1) add(FELIX.CHORD_GAP * (F[i + 1] - F[i] - 1), 'felix-gap', 'Finger ausgelassen – dein Stil: eng greifen');
+      }
       for (let j = i + 1; j < ns.length; j++) {
         const p = P[F[i] + '-' + F[j]], D = ns[j].midi - ns[i].midi;
         if (D > p.maxPrac) { ok = false; if (det) det.push({ p: INF, code: 'chord-span', txt: `${F[i]}–${F[j]} schafft ${ht(D)} nicht gleichzeitig (Grenze ${p.maxPrac})` }); }
@@ -1189,8 +1253,8 @@
         if (D > p.maxRel) add((th ? K.SPAN_LARGE_THUMB : K.SPAN_LARGE) * (D - p.maxRel), 'span-large', `weite Spanne ${f}–${g2} im Griff (${ht(D)})`);
         if (D > p.maxComf) add(KC.CHORD_STRETCH * (D - p.maxComf), 'stretch', `Griff ${f}–${g2} über bequem (${D} statt höchstens ${p.maxComf})`);
         if (D < p.minRel) add((th ? K.SPAN_SMALL_THUMB : K.SPAN_SMALL) * (p.minRel - D), 'span-small', `enge Spanne ${f}–${g2} im Griff`);
-        if (th && D > NAT[g2]) add(K.REACH * (D - NAT[g2]), 'reach', `${g2} greift weiter als in der natürlichen Lage`);
-        if (!th && g2 === f + 1 && D >= 3) add(KC.SKIP_FINGER * (D - 2), 'skip', `${f}–${g2} auf ${ht(D)} – lieber einen Finger auslassen`);
+        if (th && D > NAT[g2] && !(MODE.innen && MODE.hand === 'R' && g2 <= 3)) add(K.REACH * (D - NAT[g2]), 'reach', `${g2} greift weiter als in der natürlichen Lage`);
+        if (!th && g2 === f + 1 && D >= 3 && !MODE.innen) add(KC.SKIP_FINGER * (D - 2), 'skip', `${f}–${g2} auf ${ht(D)} – lieber einen Finger auslassen`);
       }
     }
     return { c, ok };
@@ -1220,6 +1284,12 @@
       const gap = B.start - A.notes[i].start, d = Math.abs(B.notes[j].midi - A.notes[i].midi);
       if (gap < T.SAME_FINGER_MIN + T.SAME_FINGER_PER_ST * d) { if (det) det.push({ p: INF, code: 'same-too-fast', txt: `Finger ${FA[i]} schafft den Griffwechsel nicht in ${fmt(gap * 1000)} ms` }); return INF; }
       if ((A.k === 1 || B.k === 1) && B.start - (A.notes[i].start + A.notes[i].dur) < T.NO_PAUSE) { c += K.NO_PAUSE_SAME; if (det) det.push({ p: K.NO_PAUSE_SAME, code: 'same-no-pause', txt: `Finger ${FA[i]} müsste ohne Pause auf eine andere Taste` }); }
+    }
+    // 0.13: Terzen/Sexten-Ketten – kein Ton bleibt liegen und Finger rutschen auf die Nachbartaste (1-2 → 1-2): lieber 1-3 → 2-4 → 1-3 (Felix 16.12.)
+    if (MODE.innen && A.k > 1 && B.k > 1 && !B.notes.some(b => A.notes.some(a => a.midi === b.midi))) {
+      let sl = 0;
+      for (let i = 0; i < A.k; i++) for (let j = 0; j < B.k; j++) if (FA[i] === FB[j] && Math.abs(B.notes[j].midi - A.notes[i].midi) <= 2) sl++;
+      if (sl) { c += FELIX.CHORD_SLIDE * sl; if (det) det.push({ p: FELIX.CHORD_SLIDE * sl, code: 'felix-slide', txt: 'Finger rutschen auf die Nachbartaste – dein Stil: Finger wechseln (1-3, 2-4)' }); }
     }
     // gehaltene Töne aus A, die beim Anschlag von B noch klingen: Finger muss frei bleiben
     let hold = 0;
@@ -1335,7 +1405,9 @@
   function computeHandKern(notesIn, opts) {
     opts = opts || {};
     MODE.easy = opts.style === 'einfach';
-    const hand = opts.hand === 'L' ? 'L' : 'R', profile = opts.profile || PROFILES.meine, P = pairTable(profile);
+    const hand = opts.hand === 'L' ? 'L' : 'R', profile = opts.profile || PROFILES.meine;
+    setInnen(opts, profile, hand);
+    const P = pairTable(profile);
     const notes = makeNotes(notesIn, hand), groups = groupNotes(notes);
     if (groups.every(g => g.k === 1)) {
       const r = computeFingering(notesIn, Object.assign({}, opts, { hand }));
@@ -1551,7 +1623,9 @@
     const r = computeHandKern(notesIn, hasKeep ? Object.assign({}, opts, { fixed: Object.assign({}, keep, opts.fixed || {}) }) : opts);
     if (hasKeep) for (const k in keep) if (!(opts.fixed && opts.fixed[k]) && r.status[k] === 'fest') r.status[k] = 'gespeichert';
     MODE.easy = opts.style === 'einfach';
-    const hand = opts.hand === 'L' ? 'L' : 'R', P = pairTable(opts.profile || PROFILES.meine);
+    const hand = opts.hand === 'L' ? 'L' : 'R';
+    setInnen(opts, opts.profile || PROFILES.meine, hand);
+    const P = pairTable(opts.profile || PROFILES.meine);
     const groups = groupNotes(makeNotes(notesIn, hand)), G = groups.length, W = GL.W;
     const mark = new Array(notesIn.length).fill('');
     r.mark = mark; r.gleich = { akkorde: 0, figuren: 0, anders: 0, grund: {} };
@@ -1903,5 +1977,5 @@
     return out;
   }
 
-  return { VERSION, unavoidable, unavoidableHand, computeHand, checkRules, assignHands, checkHand, groupNotes: (n, h) => groupNotes(makeNotes(n, h === 'L' ? 'L' : 'R')), T, K, R, PROFILES, pairTable, computeFingering, withFixed, checkPlayable, toMelody, SCALES, ARPS, SCALES_L, ARPS_L, _internal: { trans, nodeCost, buildModel, viterbi, detectRuns, findRepeatGroups } };
+  return { VERSION, unavoidable, unavoidableHand, computeHand, checkRules, assignHands, checkHand, groupNotes: (n, h) => groupNotes(makeNotes(n, h === 'L' ? 'L' : 'R')), T, K, R, PROFILES, pairTable, computeFingering, withFixed, checkPlayable, toMelody, SCALES, ARPS, SCALES_L, ARPS_L, _internal: { trans, nodeCost, buildModel, viterbi, detectRuns, findRepeatGroups, chordShape, chordTrans, groupNotesRaw: groupNotes, makeNotes, setInnen, MODE }, FELIX };
 }));

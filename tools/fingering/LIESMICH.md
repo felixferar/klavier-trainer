@@ -1,4 +1,37 @@
-# Fingersatz-Kern (v0.12.0: bequem vor gestreckt; v0.11.0: L1 über eine ganze Handlage; v0.10.0: Sinn-Regeln mit Reparatur; v0.9.0: Regel R1 gleicher Ton = gleicher Finger; v0.8.0: beide Hände, Akkorde, Hand-Zuordnung, Stil „einfach“, gleich vor bequem)
+# Fingersatz-Kern (v0.13.0: dein eigener Griff-Stil; v0.12.0: bequem vor gestreckt; v0.11.0: L1 über eine ganze Handlage; v0.10.0: Sinn-Regeln mit Reparatur; v0.9.0: Regel R1 gleicher Ton = gleicher Finger; v0.8.0: beide Hände, Akkorde, Hand-Zuordnung, Stil „einfach“, gleich vor bequem)
+
+## Dein Griff-Stil (neu in 0.13.0, App v6.22)
+Felix 16.12. (Sprachgespräch, Griff für Griff am Klavier): „Die App sagt mir, welcher Finger wohin – oft fühlt sich das nicht richtig an. Ein einheitliches Konzept für mich.“
+Gilt mit `PROFILES.meine.innen = true` und nur im App-Stil `einfach` (Schalter „Lehrbuch“ rechnet wie bisher; `{ innen: false }` = Vergleichswert). Werte in `FELIX`.
+
+| Stelle | dein Griff | vorher |
+|---|---|---|
+| Akkord C-E-G, dann A (rechts) | 1-2-3, dann 4 | 1-3-5, 4 |
+| C-E-G → C-F-A | 1-2-3 → 1-2-3 | 1-3-5 → 1-3-5 |
+| G – E oben – C | 1-3-2 (innen spreizen) | 1-5-3 |
+| Lauf E F G A H C D hoch | 1 2 3 1 2 3 4 (Daumen drunter) | 2 3 4 1 2 3 4 |
+| Lauf D C H A G F E runter | 4 3 2 1 3 2 1 (3 über den Daumen) | 4 3 2 1 4 3 2 |
+| Terzen C-E, D-F, E-G | 1-3, 2-4, 1-3 (oder 1-2, 1-3, 2-4) – ohne kleinen Finger | 1-3, 2-4, 3-5 |
+| Akkord Fis-A-Cis | 2-3-4 (Daumen weg von Schwarz) | 1-3-5 |
+| links A-C-E | 3-2-1 | 5-3-1 |
+| links C-E-G → H-D-G | 3-2-1 → 3-2-1 (Daumen bleibt auf G) | 5-3-1 → 5-3-1 |
+| links C – G – E oben | 5-2-1 (er: 5-4-1 „passt fast“) | 5-1-3 |
+| gleich geblieben | E F G A H = 1-2-3-4-5; Oktave C–C = 1-5; links C-G-C = 5-2-1 | |
+
+Umsetzung:
+- **Akkorde:** innere Finger. Kleiner Finger +3, Ringfinger +1, ausgelassener Finger +0,75 (ab 3 Tönen). Eigene Griff-Tabelle je Akkordform `STD_GRIPS_FELIX`
+  (Dreiklang 1-2-3, links 3-2-1; Septakkord 1-2-3-4; mit Oktave 1-2-3-5) statt 1-3-5 – gilt nicht, wenn sie den Daumen auf Schwarz legen würde (+3 Daumen auf Schwarz im Akkord).
+- **Melodie rechts:** kleiner Finger +1,5 (außer bei Sprüngen ab einer kleinen Septime – da gehört er hin), Ringfinger +0,75. Daumen–Zeige-/Mittelfinger dürfen spreizen
+  (keine „Reichweite“-Kosten, Bequem-Grenze wie vor 0.12); Paare ohne Daumen nutzen deine Messung vom 27.11. als bequem. „Bequem = entspannt“ (0.12) gilt nur noch für Daumen–4/5.
+- **Links** darf der kleine Finger ran (Bass), Hand soll liegen bleiben: Lagenwechsel mitten in der Phrase +2,5.
+- **Läufe:** Muster vom Laufanfang her (`FELIX_RUN`, geht vor dem Tonart-Muster): Gruppen 3, 4, 3, 4 …, Rest ≤ 5 läuft aus; runter von hinten gerechnet (letzter Ton Daumen);
+  Daumen nie auf Schwarz (Untersatz eine Taste früher/später, schwarzer Anfangston mit 2).
+- **Terzen-Ketten:** rutscht ein Finger ohne gemeinsamen Ton auf die Nachbartaste (1-2 → 1-2), +2,5 je Finger.
+
+Test: `node test/t-felix-griffe.js` (14 Stellen, alle OK). Lehrbuch-Tests (t-akkorde, t-links, t1) laufen ohne Stil und sind unverändert grün.
+Messung (41 Songs ohne Handy-Scans, `node tools/bench/fingerregeln.js`): Verstöße ohne Marke 107 → 99; hinter Marke 1 466 → 1 726 (S1 960 → 1 131, S2 456 → 549).
+`fingerpruef.js`: Marke „hier anders“ 3,43 → 3,79 % der Töne, Akkord-Arten mit mehreren Griffen 200 → 213 von 2 112. `t-stil`: gleiche Form + Tastenfarben im häufigsten Griff 81,4 %.
+Folge: „falling in love“ Zeile 7 (Fis – Dis – Cis – Dis) wird wieder 1-3-2-3 statt 1-5-4-5 (0.12) – bei Felix nachgefragt.
 
 ## Bequem vor gestreckt (neu in 0.12.0, App v6.15)
 Felix 16.12.: „Mach alle Noten so, dass sie möglichst bequem sind. Wenn es nicht anders geht, auch mal gestreckt, aber möglichst bequem immer.“
