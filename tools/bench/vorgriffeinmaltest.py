@@ -42,7 +42,7 @@ async def main():
          'unsaubere Reihenfolge (D#5 knapp vor C#5) geht weiter in einem Zug durch, ohne Fehler': r['q1']['g'] and r['q2']['adv'] == 2 and r['errQ'] == 0,
          'alter Vorgriff (1,5 s her) zählt nicht mehr: C#5 bringt nur einen Griff, D#5 danach den nächsten': r['a2']['adv'] == 1 and r['a3']['adv'] == 1 and r['a3']['g'],
          'Gegenprobe mit PRE_ONCE=false: altes Verhalten (immer grün)': all(x['g'] and not x['b'] for x in r['alt']),
-         'Version 6.22': r['ver'].startswith('Version 6.22'),
+         'Version 6.23': r['ver'].startswith('Version 6.23'),
          'keine JS-Fehler': not errs}
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
     if not all(c.values()): print(r, errs)

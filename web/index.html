@@ -663,7 +663,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.22</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.23</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -6071,7 +6071,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 6.22 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.23 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}
@@ -6981,11 +6981,17 @@ function finishCore(raw,preview){
         /* v5.68: …oder die Bahn dieser Taste ist während des Tons belegt (≥ 70 % der ersten 0,4 s). Bei einer Tonwiederholung ohne Pause läuft EIN Balken durch –
            ohne erkannte Naht gab es keinen Balkenanfang in der Nähe, der Ton galt als „ohne Balken“ und wurde neben einem Nachbarton als Leucht-Geist gelöscht. */
         if(!e.bar&&window.BAR_COVER!==false){const a=e.start+0.02,b=Math.min(e.end,e.start+0.4)-0.02;if(b-a>=0.03){let c=0;for(let i=0;i<ln.ons.length;i++){const s0=ln.ons[i]+dd,s1=(ln.offs[i]==null?1e9:ln.offs[i]+dd+(window.COVER_TAIL==null?0.03:window.COVER_TAIL));c+=Math.max(0,Math.min(b,s1)-Math.max(a,s0))}if(c>=0.7*(b-a))e.bar=true}}
+        /* v6.23 Balkenende (Felix 17.12., Golden Brown: „das F mit Kreuz wird gar nicht erkannt“): blass-dunkles Lila auf einer schmalen schwarzen Taste, unten im Balken weiß „F#“ –
+           die Schrift zerlegt den Balken, die Bahn meldet ihn erst ~0,25 s nach dem Aufleuchten. Der Ton galt als „ohne Balken“ und fiel als Leucht-Geist weg (F#2 links, 6× im Song).
+           Neu: Bei einer schwarzen Taste beginnt die Bahn bis 0,4 s nach dem Aufleuchten UND endet genau mit dem Ton (±0,08 s), mindestens halb so lang → es ist ihr eigener Balken
+           (ein Leucht-Geist endet mit dem Ton der Nachbartaste, nicht mit einem eigenen Balken). Dann gilt auch das Veto „Bahnmitte nicht voll“ nicht. Nicht, wenn eine Nachbartaste (±2)
+           im selben Moment (±0,06 s) aufleuchtet: dann ist das frühe Leuchten ihr Schein und der Ton beginnt erst mit dem Balken (Symphony: sonst 3 Töne 0,23 s zu früh). Schalter: window.BAR_END=false. */
+        if(!e.bar&&window.BAR_END!==false&&SCAN.keys[kIdx.get(e.m)].black){for(let i=0;i<ln.ons.length;i++){const s0=ln.ons[i]+dd,s1=ln.offs[i]==null?null:ln.offs[i]+dd;if(s1==null)continue;if(s0>e.start&&s0<=e.start+0.4&&Math.abs(s1-e.end)<=0.08&&s1-s0>=0.5*(e.end-e.start)&&!ev.some(f=>f!==e&&f.m!==e.m&&Math.abs(f.m-e.m)<=2&&Math.abs(f.start-e.start)<=0.06)){e.bar=true;e.endBar=true;break}}}
         /* v5.76: Eine schwarze Taste liegt zwischen zwei weißen Balken. Der Balken EINER weißen Nachbartaste streift ihre Bahn (halbe Mitte) – das galt bisher als Balken,
            und der Leucht-Geist daneben war damit vor allen Regeln geschützt. Der eigene Balken füllt die Mitte der Bahn. Tut er das in weniger als der Hälfte der Bilder,
            ist es nicht der eigene Balken. (Nur mit Mitschrift der Naht-Suche; ohne sie bleibt alles wie bisher.) */
         if(!e.early&&SCAN.sm&&SCAN.keys[kIdx.get(e.m)].black){const a=e.start+0.02-dd,b=Math.min(e.end,e.start+0.4)-0.02-dd;if(b-a>=0.04){e.cov=seamCover(kIdx.get(e.m),a,b); /* v5.77: e.cov = wie voll war die Bahn-Mitte (auch für Töne ohne Balkenanfang) */
-            if(e.bar&&window.BAR_VETO!==false&&e.cov<(window.VETO_COV||0.5)){e.bar=false;e.veto=true}}}}};for(const e of ev)barOf(e);
+            if(e.bar&&!e.endBar&&window.BAR_VETO!==false&&e.cov<(window.VETO_COV||0.5)){e.bar=false;e.veto=true}}}}};for(const e of ev)barOf(e);
     /* v6.08 ferne Bahn als Zeuge gegen Leucht-Geister (nur dicht gelesen). Der Lichtschein gedrückter Tasten färbt die Nachbartaste UND die Lesezeilen direkt über den Tasten –
        dort sieht ein Geist aus wie ein Ton mit Balken. Weit oben (ferne Bahn) gibt es keinen Schein: dort fällt für einen echten Ton ein Balken, für einen Geist nichts.
        e.fw = 2: oben beginnt zur passenden Zeit ein eigener Balken · 1: der Ton beginnt mitten in einem Balken · 0: oben ist nichts. Gilt nur, wenn die ferne Bahn in
