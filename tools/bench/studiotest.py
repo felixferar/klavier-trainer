@@ -9,7 +9,7 @@ JS="""async()=>{const o={};const wait=ms=>new Promise(z=>setTimeout(z,ms));
  const n=memGroups(notes.map(x=>({midi:x.m,start:x.start,dur:x.dur}))).length;
  openMem(it);const k=MEM.C.length;const ch=MEM.rec.v10.ch;ch[0].st=3;ch[0].box=1;ch[0].due=Date.now()-1000;ch[1].st=3;ch[1].box=2;ch[1].due=Date.now()+9e8;memSaveAll();back();
  ST.last={id:'w1'};renderHome();
- o.title=$('#contWrap .stTtl').textContent;o.sub=$('#contWrap .stSub').textContent;o.segs=$$('#contWrap .segs i').length===k;o.segDone=$$('#contWrap .segs i.d').length===2;
+ o.title=$('#contWrap .bkT').textContent;o.sub=$('#contWrap .bkLine').textContent;o.segs=$$('#contWrap .bkProg i').length===k;o.segDone=$$('#contWrap .bkProg i.d').length===2; /* v6.24: Startseite nach Bookie */
  o.keys=$$('#wkeys .k').length;o.bk=$$('#wkeys .bk').length;o.due=$$('#dueWrap .dueRow').length;o.dueTxt=($('#dueWrap .dueRow span')||{}).textContent;
  o.tab=$$('.tabbar button')[0].textContent.trim();
  // Song-Seite

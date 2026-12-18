@@ -3489,7 +3489,7 @@ function monthSecs(y,m){let s=0,n=0;for(const [k,v] of Object.entries(ST.days)){
 const isDrop=it=>!!(it&&it.drop);
 function shelfOf(it){if(isDrop(it))return 'drop';const st=songState(it);return st===1?'learn':st===2?'done':'neu'}
 function queueList(){return allItems().filter(it=>it.type!=='demo'&&shelfOf(it)==='neu')}
-function heroLines(ci,info){const z=MEMS[ci.id]&&MEMS[ci.id].zl&&MEMS[ci.id].zl.st;const st=z||(info?info.rs.map((x,i)=>x.st!=null?x.st:(info.learned(i)?4:0)):[]);return st}
+function heroLines(ci,info){const z=MEMS[ci.id]&&MEMS[ci.id].zl&&MEMS[ci.id].zl.st;const st=z||(info?info.rs.map((x,i)=>info.learned(i)?4:(x.st>0||x.box>0?1:0)):[]);return st}
 function bkHome(){
   const nm=(PF.name||'').trim().split(/\s+/)[0];$('#greet').textContent='Hallo'+(nm?' '+nm:'');const t=$('#tasti');if(t)t.style.display='none';
   const ws=wStreak();const chip=$('#streakChip');chip.dataset.go='streak';chip.title='Wochen-Streak';chip.querySelector('span').textContent=ws+(ws===1?' Woche':' Wochen');

@@ -38,7 +38,7 @@ async def main():
         except Exception: return False
     c = {'Nachtrag: Auswendig-Zeit aus dem Protokoll zählt (heute 2 Min, Serie 2 Tage)': t(lambda: r['backfill']['today'] == 2 and r['backfill']['streak'] == 2 and r['backfill']['flag']),
          'Auswendig-Übersicht nutzt dieselben Zahlen (Serie/Minuten)': t(lambda: '2 Tage in Folge' in r['meta'] and 'Heute 2 Min' in r['meta']),
-         'Startseite: „7 von 8 Zeilen sitzen“, kein „Teil 1 von 8“': t(lambda: '7 von 8 Zeilen sitzen' in r['home'] and 'Teil 1 von' not in r['home']),
+         'Startseite: „Zeile 8 von 8“, „7 sitzen“, kein „Teil 1 von 8“ (v6.24)': t(lambda: 'Zeile 8 von 8' in r['home'] and '7 sitzen' in r['home'] and 'Teil 1 von' not in r['home']),
          'Song-Seite: „Weiter: Zeile 8 · Aus dem Kopf“, 7 volle Balken, „Alle Zeilen“': t(lambda: r['sp']['go'] == 'Weiter: Zeile 8 · Aus dem Kopf' and r['sp']['bars'] == 8 and r['sp']['full'] == 7 and 'Alle Zeilen' in r['sp']['way']),
          'Songliste: Status „am Lernen“': t(lambda: r['state'] == 1),
          'Auswendig-Runde zählt fürs Tagesziel (≈ 30 s)': t(lambda: 25 <= r['added'] <= 40),
