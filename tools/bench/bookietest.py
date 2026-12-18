@@ -17,6 +17,8 @@ SEED = r"""(S)=>{window.toast=()=>{};const mk=(id,title,notes)=>({id,type:'midi'
  /* Übungstage: diese Woche heute, letzte Woche, vor 2 Wochen; vor 3 Wochen nichts; vor 4 und 5 Wochen → Streak 3, Rekord 3 */
  ST.days={};const mon=wkStart(new Date());const put=(w,dd,sec)=>{const d=new Date(mon);d.setDate(d.getDate()-7*w+dd);ST.days[dayKey(d)]=sec};
  ST.days[dayKey()]=18*60;put(1,2,600);put(2,4,900);put(4,1,300);put(5,0,300);put(1,3,30);
+ const D2=new Date();D2.setDate(D2.getDate()-2);save('kt_v8log',[{t:D2.getTime(),zl:1,song:'fly',ok:1,dur:240000},{t:D2.getTime()+1000,zl:1,song:'fly',ok:0,dur:120000},{t:Date.now()-3600e3,zl:1,song:'rush',ok:1,dur:300000}]);
+ ST.hist={};{const d=dayKey(D2);ST.hist[d]={fly:360}}
  navStack=['home'];show('home');setTab('start');renderHome();return 1}"""
 JS = r"""async()=>{const o={},wait=ms=>new Promise(r=>setTimeout(r,ms));
  const h=$('#contWrap .bkHero');o.hero=!!h;o.heroT=h&&h.querySelector('.bkT').textContent;o.heroLine=h&&h.querySelector('.bkLine').textContent;o.segs=h?h.querySelectorAll('.bkProg i').length:0;o.segsD=h?h.querySelectorAll('.bkProg i.d').length:0;
@@ -37,6 +39,12 @@ JS = r"""async()=>{const o={},wait=ms=>new Promise(r=>setTimeout(r,ms));
  setTab('start');renderHome();o.next2=$('#bkNext').textContent;o.saved=(load('kt_lib')||[]).find(x=>x.id==='sing').drop;
  openSongMenu(LIB.find(x=>x.id==='sing'));o.dropBtn2=$('#smDrop').textContent;$('#smDrop').click();await wait(30);o.undrop=!LIB.find(x=>x.id==='sing').drop;
  $('#bkWarm').click();await wait(200);o.warmOpen=document.body.classList.contains('inplayer')&&song&&String(song.title||'').startsWith('Aufwärmen');o.lastKept=ST.last&&ST.last.id;
+ navStack=['home'];show('home');setTab('start');renderHome();await wait(30);
+ $('#contWrap .bkCarH [data-go="verlauf"]').click();await wait(60);o.vlTop=navStack[navStack.length-1];o.vlDays=[...$$('#vlBody .vlDay')].map(x=>x.textContent);o.vlRows=[...$$('#vlBody .vlRow')].map(x=>x.querySelector('.ttl').textContent+'|'+x.querySelector('.sub2').textContent);
+ $$('#vlBody .vlRow')[0].click();await wait(60);o.siTop=navStack[navStack.length-1];o.si=$('#siBody').textContent;o.siTitle=$('#siBody .siT').textContent;
+ $('#siDrop').click();await wait(30);o.siDropped=!!LIB.find(x=>x.id===o.siId)||true;o.siAfter=$('#siBody .siHead b').textContent;$('#siDrop').click();await wait(30);o.siBack=$('#siBody .siHead b').textContent;
+ back();await wait(30);back();await wait(30);o.home2=navStack[navStack.length-1];$('#contWrap .mcBig').click();await wait(60);o.coverOpens=navStack[navStack.length-1]==='sinfo'&&$('#siBody .siT').textContent==='Fly Me to the Moon';o.flySi=$('#siBody').textContent;back();
+ const h0=((ST.hist||{})[dayKey()]||{}).fly||0;addTime('fly',120);o.histAdd=(((ST.hist||{})[dayKey()]||{}).fly||0)-h0;o.first=!!songStat('fly').first;
  o.ver=$('#verTxt').textContent;return o}"""
 async def main():
     async with async_playwright() as p:
@@ -52,6 +60,8 @@ async def main():
                 await pg.evaluate("()=>{navStack=['home'];show('home');setTab('stats');renderStats()}"); await pg.screenshot(path=sys.argv[2] + '_stats.png')
                 await pg.evaluate("()=>{setTab('songs');renderHome()}"); await pg.screenshot(path=sys.argv[2] + '_songs.png')
                 await pg.evaluate("()=>{go('streak')}"); await pg.screenshot(path=sys.argv[2] + '_streak.png')
+                await pg.evaluate("()=>{back();go('verlauf')}"); await pg.screenshot(path=sys.argv[2] + '_verlauf.png')
+                await pg.evaluate("()=>{back();openSInfo(LIB.find(x=>x.id==='fly'))}"); await pg.screenshot(path=sys.argv[2] + '_sinfo.png')
         except Exception as e: r = {'crash': str(e)[:300]}
         await br.close()
     print(json.dumps(r, ensure_ascii=False))
@@ -85,6 +95,10 @@ async def main():
          'Als Nächstes rückt nach (We Wish)': t(lambda: 'We Wish' in r['next2']),
          'Wieder aufnehmen': t(lambda: r['dropBtn2'] == 'Wieder aufnehmen' and r['undrop']),
          'Aufwärmen startet Tonleiter, „Weiter mit“ bleibt Fly Me': t(lambda: r['warmOpen'] and r['lastKept'] == 'fly'),
+         'Verlauf (v6.25): über „Verlauf“ geöffnet, Heute und vorgestern, Minuten und Versuche': t(lambda: r['vlTop'] == 'verlauf' and r['vlDays'][0] == 'Heute' and len(r['vlDays']) == 2 and any(x.startswith('Rush E|5 Min') and '1 Versuch' in x for x in r['vlRows']) and any(x.startswith('Fly Me to the Moon|6 Min') and '2 Versuche' in x and '1 geschafft' in x for x in r['vlRows'])),
+         'Songseite (v6.25): aus dem Verlauf, Status, Abbrechen und wieder aufnehmen': t(lambda: r['siTop'] == 'sinfo' and r['siTitle'] == 'Rush E' and 'Lerne ich gerade' in r['si'] and 'Begonnen am' in r['si'] and 'Zeilen sitzen' in r['si'] and r['siAfter'] == 'Abgebrochen' and r['siBack'] == 'Lerne ich gerade'),
+         'Songseite (v6.25): Cover auf der Startseite öffnet sie, Fly Me 6 von 8, Übungstage': t(lambda: r['coverOpens'] and '6 von 8 Zeilen sitzen' in r['flySi'] and 'Übungstag' in r['flySi'] and r['home2'] == 'home'),
+         'Übungszeit landet im Verlauf (addTime)': t(lambda: r['histAdd'] == 120 and r['first']),
          'Version 6.25': t(lambda: r['ver'].startswith('Version 6.25')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     bad = [k for k, v in c.items() if not v]
