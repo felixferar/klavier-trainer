@@ -490,6 +490,50 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
  #mem.running #memCv{min-height:200px!important;contain:size;align-self:stretch}
  #mem.running .tasBox{margin:0}#mem.running .tasBox .tasti{display:none}#mem.running .tasBox #memMsg{font-size:15px;min-height:0!important}
 }
+/* v6.24 Oberfläche nach Bookie (Felix 18.12.): Motiv-Cover, Start mit aktuellem Song, Wochen-Streak, Streak-Seite, Fortschritt, vier Regale */
+.cover.mc{border:none;display:grid;place-items:center;color:#F4F2EC}
+.cover.mc svg{width:62%;height:62%}
+.mcL{font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:30px;line-height:1;color:#F4F2EC}
+.cover.lg .mcL{font-size:34px}
+.mcBig{width:84px;height:112px;border-radius:12px;overflow:hidden;flex:none;display:flex;flex-direction:column;color:#F4F2EC}
+.mcBig .mcArt{flex:1;display:grid;place-items:center}.mcBig .mcArt svg{width:54px;height:54px}.mcBig .mcL{font-size:44px}
+.mcBig .mcBand{height:28px;background:rgba(0,0,0,.28);display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 7px;font-size:10px;font-weight:800;line-height:1.1}
+.mcBig .mcBand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcLv{display:flex;align-items:flex-end;gap:2px;flex:none}.mcLv i{width:4px;border-radius:1px;background:currentColor;opacity:.3}.mcLv i.on{opacity:1}
+#vStart .weekBox,#vStart .bkOld{display:none}
+.bkHero{background:var(--s1);border:1px solid var(--bd);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.bkHTop{display:flex;gap:14px;align-items:flex-start}
+.bkT{font-size:22px;font-weight:800;line-height:1.15}
+.bkA{color:var(--mu);font-size:14px;margin-top:4px}.bkL{color:var(--mu2);font-size:13px;margin-top:3px}
+.bkLine{display:flex;justify-content:space-between;gap:8px;font-size:14px}.bkLine span{color:var(--mu)}
+.bkProg{margin-top:-6px;height:8px}
+.bkBtns{display:flex;gap:10px}.bkBtns .btn{height:48px;border-radius:24px;font-weight:800;white-space:nowrap;margin:0}.bkBtns .pri{flex:1;width:auto}
+.bkWeek{margin-top:14px;background:var(--s1);border:1px solid var(--bd);border-radius:22px;padding:16px;cursor:pointer}
+.bkWH{display:flex;justify-content:space-between;align-items:center;gap:8px}.bkWH b{display:block;font-size:19px}.bkWH small{color:var(--mu);font-size:13px}.bkWok{color:var(--gold);font-size:13px;font-weight:800;white-space:nowrap}
+.bkDays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px;text-align:center}
+.bkDays span{display:block;font-size:12px;color:var(--mu2);margin-bottom:6px}
+.bkDays i{width:40px;max-width:100%;aspect-ratio:1;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:800;background:var(--s3);color:var(--mu);box-sizing:border-box;border:2px solid transparent}
+.bkDays i.on{background:var(--gold);color:var(--ink)}.bkDays i.td{border-color:var(--gold);color:var(--gold)}.bkDays i.on.td{color:var(--ink)}
+.bkTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.bkTile{background:var(--s1);border:1px solid var(--bd);border-radius:18px;padding:14px}.bkTile b{display:block;font-size:24px;font-weight:800}.bkTile span{color:var(--mu);font-size:13px}
+.bkNext{margin-top:14px;display:flex;align-items:center;gap:12px;background:var(--s1);border:1px solid var(--bd);border-radius:18px;padding:10px 14px;cursor:pointer}.bkNext .grow{min-width:0}.bkNext small{display:block;color:var(--mu2);font-size:12px}.bkNext b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#streakChip{cursor:pointer}
+.skTop{text-align:center;padding:10px 0 4px}.skTop svg{width:56px;height:56px;fill:var(--gold);stroke:none}.skTop b{display:block;font-size:44px;font-weight:800;line-height:1.05;margin-top:4px}.skTop span{color:var(--mu)}
+.skKpi{display:grid;grid-template-columns:repeat(3,1fr);background:var(--s1);border:1px solid var(--bd);border-radius:18px;padding:12px 0;margin-top:16px;text-align:center}.skKpi>div+div{border-left:1px solid var(--bd)}.skKpi b{display:block;font-size:24px}.skKpi span{font-size:12px;color:var(--mu)}
+.skMon{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px}.skMon b{font-size:19px}.skMon .ib:disabled{opacity:.3}
+.skCal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.skCal .h{font-size:12px;color:var(--mu2);text-align:center}
+.skCal .d{height:42px;border-radius:12px;background:var(--s2);display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--mu);box-sizing:border-box;border:2px solid transparent}
+.skCal .d.on{background:var(--gold);color:var(--ink)}.skCal .d.td{border-color:var(--gold)}.skCal .d.fu{opacity:.5}.skCal .d.x{background:none}
+.skLeg{display:flex;gap:16px;font-size:12px;color:var(--mu);margin-top:10px}.skLeg i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.skRule{margin-top:16px;background:var(--acs);color:var(--tx);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.4}
+#kpis.bkOff,#vStats .bk14{display:none}
+.bsMon{background:var(--s1);border:1px solid var(--bd);border-radius:22px;padding:16px 18px}.bsMon small{color:var(--mu2);font-size:13px}.bsMon b{display:block;font-size:44px;font-weight:800;line-height:1.05;margin-top:4px}.bsMon b em{font-style:normal;font-size:17px;margin-left:8px}.bsMon span{color:var(--mu)}
+.bsTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.bsTiles div{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:12px}.bsTiles b{display:block;font-size:22px;font-weight:800}.bsTiles span{font-size:12px;color:var(--mu)}
+.bsCard{background:var(--s1);border:1px solid var(--bd);border-radius:22px;padding:16px 18px;margin-top:10px}.bsCard .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.bsCard .hd b{font-size:17px}.bsCard .hd span{font-size:12px;color:var(--mu)}
+.bsBars{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:12px}.bsBars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}.bsBars small{font-size:10px;color:var(--mu2)}.bsBars i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:var(--s3)}.bsBars i.now{background:var(--gold)}
+.bsLab{display:flex;gap:8px;font-size:11px;color:var(--mu2);margin-top:6px}.bsLab span{flex:1;text-align:center}
+.bsShelf{display:flex;align-items:flex-end;gap:4px;min-height:64px;border-bottom:2px solid var(--s3);margin-top:12px;flex-wrap:wrap}.bsShelf i{width:20px;border-radius:4px 4px 0 0}.bsShelf i.e{border:2px dashed var(--s3);border-bottom:none;box-sizing:border-box}
+.shelfH.cl{cursor:pointer}.shelfH .tg{margin-left:auto;font-size:13px;color:var(--mu)}
 </style>
 </head>
 <body>
@@ -555,8 +599,8 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
         <div class="grow"><div class="ttl">Klavier kalibrieren</div><div class="meta" id="calCardTxt">Einmal alle Tasten spielen, damit die Erkennung genau wird.</div></div>
         <button class="btn sm pri" data-go="calib">Start</button>
       </div>
-      <div class="sect"><h2>Deine Songs</h2><button class="btn sm" data-add style="margin-right:8px"><svg class="i" style="width:16px;height:16px"><use href="#i-plus"/></svg>Song</button><a data-tab="songs">Alle</a></div>
-      <div id="recentList"></div>
+      <div class="sect bkOld"><h2>Deine Songs</h2><button class="btn sm" data-add style="margin-right:8px"><svg class="i" style="width:16px;height:16px"><use href="#i-plus"/></svg>Song</button><a data-tab="songs">Alle</a></div>
+      <div id="recentList" class="bkOld"></div>
     </section>
 
     <section id="vSongs" class="hidden">
@@ -569,9 +613,9 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
     <section id="vStats" class="hidden">
       <div class="hdr"><h1>Ich</h1></div>
       <div class="list" id="meProf"><div class="li" data-go="profile" style="cursor:pointer"><div class="avatar" id="meAv">?</div><div class="grow"><b id="meName">Profil</b><small id="meSub">Name, E-Mail, Daten löschen</small></div><svg class="i" style="color:var(--mu2)"><use href="#i-chev"/></svg></div></div>
-      <div class="lbl">Fortschritt</div>
-      <div class="card kpis" id="kpis"></div>
-      <div class="card" style="margin-top:12px">
+      <div class="lbl bk14">Fortschritt</div>
+      <div id="bkStats"></div><div class="card kpis bkOff" id="kpis"></div>
+      <div class="card bk14" style="margin-top:12px">
         <div style="display:flex;align-items:center"><b class="grow">Übungszeit der letzten 14 Tage</b><span class="mu xs" id="avgTxt"></span></div>
         <div class="bars" id="bars14"></div><div class="blab" id="blab14"></div>
       </div>
@@ -585,6 +629,12 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
     <button data-tab="songs"><svg class="i"><use href="#i-music"/></svg>Songs</button>
     <button data-tab="stats"><svg class="i"><use href="#i-user"/></svg>Ich</button>
   </nav>
+</div>
+
+<!-- ===================== v6.24 WOCHEN-STREAK ===================== -->
+<div id="streak" class="screen hidden">
+  <div class="topbar"><button class="ib" data-back aria-label="Zurück"><svg class="i"><use href="#i-back"/></svg></button><div class="ttl" style="font-size:17px">Wochen-Streak</div><span style="width:40px"></span></div>
+  <div class="scroll" style="flex:1;padding:0 16px 30px" id="skBody"></div>
 </div>
 
 <!-- ===================== PROFILE ===================== -->
@@ -663,7 +713,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.23</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.24</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -962,6 +1012,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="awHand" id="smHands"><button class="btn sm" data-h="auto">Automatisch</button><button class="btn sm" data-h="1">Eine Hand</button><button class="btn sm" data-h="2">Zwei Hände</button></div>
       <div class="mu xs" id="smHandsTxt" style="margin:0 2px"></div></div>
     <button class="btn hidden" id="smPage" style="width:100%;margin-top:10px">Anhören · Frei üben · Oktave</button>
+    <button class="btn hidden" id="smDrop" style="width:100%;margin-top:10px">Abbrechen – ins Regal „Abgebrochen“</button>
     <button class="btn" id="smMidi" style="width:100%;margin-top:10px">Als MIDI-Datei speichern</button>
     <button class="btn pri hidden" id="smMem" style="display:none!important">Auswendig lernen</button>
     <button class="btn danger" id="smDel" style="width:100%;margin-top:22px">Song löschen</button>
@@ -3018,11 +3069,7 @@ function b64FromBuf(buf){let s='';const u=new Uint8Array(buf);for(let i=0;i<u.le
 function bufFromB64(b){const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}
 const fmtMin=s=>{s=Math.round(s/60);return s<60?s+' Min':Math.floor(s/60)+' h '+(s%60?s%60+' Min':'')};
 const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
-// song picture: a little piano roll (bars falling onto a felt strip and keys) – always the same for the same song
-function coverHTML(it,lg){let h=hash(it.title+'|'+it.id)>>>0;const rnd=()=>{h=(h*1103515245+12345)>>>0;return (h>>>8)/16777216};
-  let bars='';for(let i=0;i<7;i++){const x=3+i*7.4,ln=6+rnd()*22,y=38-ln-rnd()*18;if(rnd()<0.18)continue;bars+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="5.2" height="${ln.toFixed(1)}" rx="1.4" fill="${rnd()<0.55?'var(--pr,#7FA8E0)':'var(--pl,#7FC59A)'}" opacity="${(0.75+rnd()*0.25).toFixed(2)}"/>`}
-  let keys='';for(let i=0;i<7;i++)keys+=`<rect x="${(i*8).toFixed(1)}" y="42" width="7.4" height="14" fill="#E6DECB"/>`;for(const i of [1,2,4,5,6])keys+=`<rect x="${(i*8-2.4).toFixed(1)}" y="42" width="4.6" height="8.5" fill="#171512"/>`;
-  return `<div class="cover${lg?' lg':''}"><svg viewBox="0 0 56 56">${bars}<rect x="0" y="39.5" width="56" height="2.5" fill="var(--felt)"/>${keys}</svg>${it.type==='yt'?'<span class="yt">YT</span>':''}</div>`}
+/* v6.24: coverHTML steht jetzt beim Bookie-Block (Motiv-Cover) */
 function starsHTML(n){let s='';for(let i=0;i<3;i++)s+=i<n?'★':'<span class="off">★</span>';return `<span class="stars">${s}</span>`}
 function ago(ts){if(!ts)return 'noch nie geübt';const d=Math.floor((Date.now()-ts)/864e5);const td=new Date().setHours(0,0,0,0);if(ts>=td)return 'heute';if(ts>=td-864e5)return 'gestern';return d<7?`vor ${d} Tagen`:new Date(ts).toLocaleDateString('de-DE')}
 
@@ -3068,7 +3115,7 @@ $('#dLand').onclick=()=>{deskMode='land';applyDesk()};$('#dPort').onclick=()=>{d
 /* ================= navigation ================= */
 let navStack=['home'];
 function show(id){$('#app').scrollTop=0;$$('.toast').forEach(t=>t.remove());document.body.classList.toggle('inplayer',id==='player');for(const s of $$('.screen'))s.classList.add('hidden');$('#'+id).classList.remove('hidden');onResize()}
-function go(id){if(id==='calib')return openCal();if(id==='settings'){navStack.length=0;navStack.push('home');show('home');setTab('stats');return} /* v5.21: Einstellungen leben im Tab „Ich“ */navStack.push(id);show(id);if(id==='settings')renderSettings();if(id==='profile')renderProfile()}
+function go(id){if(id==='calib')return openCal();if(id==='settings'){navStack.length=0;navStack.push('home');show('home');setTab('stats');return} /* v5.21: Einstellungen leben im Tab „Ich“ */navStack.push(id);show(id);if(id==='settings')renderSettings();if(id==='profile')renderProfile();if(id==='streak'){SKM=null;renderStreak()}}
 function back(){if(MEM.run||MEM.timer)memStop();navStack.pop();const id=navStack[navStack.length-1]||'home';show(id);if(id==='mem'&&MEM.item){const it=LIB.find(x=>x.id===MEM.item.id);if(it&&memLoad(it))memHome()}if(id==='home')renderHome();if(id==='songp')renderSongPage()}
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
@@ -3217,6 +3264,7 @@ function shelfRow(it,kind){const s=ST.songs[it.id]||{},info=it.type==='midi'&&it
   let sub='';
   if(kind==='learn'&&info){const st=(MEMS[it.id]&&MEMS[it.id].zl&&MEMS[it.id].zl.st)||info.rs.map(x=>x.st||0);
     sub=`<div class="prog">${st.map(v=>`<i class="${v>=4?'d':v>0?'p':''}"></i>`).join('')}</div><div class="sub2"><span><b>${info.done} von ${info.n}</b> Zeilen sitzen</span><span>${ago(s.last)}</span></div>`}
+  else if(kind==='drop')sub=`<div class="sub2"><span>Abgebrochen${info&&info.n?' · '+info.done+' von '+info.n+' Zeilen saßen':''}</span><span>${ago(s.last)}</span></div>`;
   else if(kind==='done')sub=`<div class="sub2"><span>${info&&info.song>=3?'⭐ auch im Originaltempo':MEMS[it.id]&&MEMS[it.id].zl&&MEMS[it.id].zl.master?'💜 sitzt wirklich':'⭐ sitzt'}</span><span>${ago(s.last)}</span></div>`;
   else sub=`<div class="sub2"><span>${it.type==='demo'?'Demo':it.type==='yt'?'Video – noch nicht umgewandelt':'Noch nicht angefangen'}</span></div>`;
   d.innerHTML=`${coverHTML(it)}<div class="grow"><div class="ttl"></div>${sub}</div>${it.type!=='demo'?'<button class="ib menu" title="Umbenennen oder löschen" style="font-size:20px;color:var(--mu)">⋯</button>':''}`;
@@ -3250,7 +3298,7 @@ function swipeDelete(it,w){const i=LIB.findIndex(x=>x.id===it.id);if(i<0){render
   u.querySelector('span').textContent='„'+(item.title.length>28?item.title.slice(0,27)+'…':item.title)+'“ gelöscht';
   u.querySelector('button').onclick=()=>{if(!LIB.some(x=>x.id===item.id)){LIB.splice(Math.min(i,LIB.length),0,item);saveLib()}u.remove();renderHome()};
   $('#app').appendChild(u);undoT=setTimeout(()=>u.remove(),5000)}
-let filt='all';
+let filt='all';const SHELF_OPEN={drop:false};
 function renderHome(){handVars();
   // greeting
   const h=new Date().getHours(),nm=(PF.name||'').trim().split(/\s+/)[0];$('#greet').textContent=(h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend')+(nm?', '+nm:'')+'!';paintAv();
@@ -3281,12 +3329,14 @@ function renderHome(){handVars();
   const fl=allItems().filter(it=>(filt==='all'||songState(it)===(filt==='done'?2:1))&&(!q||it.title.toLowerCase().includes(q)));
   if(!fl.length)sl.innerHTML=filt!=='all'?'<div class="empty">Hier ist noch kein Song.</div>':'<div class="empty">Keine Songs gefunden.<br>Tippe auf + um einen hinzuzufügen.</div>';
   /* v6.07: Regale statt Filter – Am Lernen (zuletzt geübt zuerst) · Neu · Sitzt; Suche filtert in allen Regalen */
-  if(fl.length){const last=it=>(ST.songs[it.id]||{}).last||0,G={learn:[],neu:[],done:[]};
-    for(const it of fl){const st=songState(it);(st===1?G.learn:st===2?G.done:G.neu).push(it)}
+  /* v6.24: vier Regale wie Bookie – Lerne ich gerade · Will ich lernen (Warteschlange, älteste zuerst) · Kann ich schon · Abgebrochen (zugeklappt) */
+  if(fl.length){const last=it=>(ST.songs[it.id]||{}).last||0,G={learn:[],neu:[],done:[],drop:[]};
+    for(const it of fl)G[shelfOf(it)].push(it);
     G.learn.sort((a,b)=>last(b)-last(a));G.done.sort((a,b)=>last(b)-last(a));G.neu.sort((a,b)=>(a.type==='demo')-(b.type==='demo'));
-    for(const [k,name] of [['learn','Am Lernen'],['neu','Neu'],['done','Sitzt']]){if(!G[k].length)continue;
-      sl.insertAdjacentHTML('beforeend',`<div class="shelfH">${name}<span>${G[k].length}</span></div>`);
-      for(const it of G[k]){const r=shelfRow(it,k);sl.appendChild(it.type==='demo'?r:swipeWrap(r,it))}}}
+    for(const [k,name] of [['learn','Lerne ich gerade'],['neu','Will ich lernen'],['done','Kann ich schon'],['drop','Abgebrochen']]){if(!G[k].length)continue;const closed=k==='drop'&&!SHELF_OPEN.drop&&!q;
+      sl.insertAdjacentHTML('beforeend',`<div class="shelfH${k==='drop'?' cl':''}" data-shelf="${k}">${name}<span>${G[k].length}</span>${k==='drop'?`<b class="tg">${closed?'zeigen':'verbergen'}</b>`:''}</div>`);
+      if(closed)continue;for(const it of G[k]){const r=shelfRow(it,k);sl.appendChild(it.type==='demo'?r:swipeWrap(r,it))}}
+    const dh=sl.querySelector('[data-shelf="drop"]');if(dh)dh.onclick=()=>{SHELF_OPEN.drop=!SHELF_OPEN.drop;renderHome()}}
   if(tab==='stats')renderStats();
 }
 $('#q').oninput=renderHome;
@@ -3294,11 +3344,11 @@ $('#q').oninput=renderHome;
 function songState(it){if(it.type!=='midi'||!it.data)return null;const i=memInfo(it);return !i?0:(i.next==null?2:1)}
 const ST_NAME=['Neu','Am Lernen','Sitzt'];
 for(const b of $$('#filt [data-f]'))b.onclick=()=>{filt=b.dataset.f;for(const x of $$('#filt [data-f]'))x.classList.toggle('on',x===b);renderHome()};
-function meHead(){paintAv();const nm=(PF.name||'').trim();$('#meName').textContent=nm||'Profil';const s=streak();$('#meSub').textContent=s?`${s} ${s===1?'Tag':'Tage'} in Folge · Name, E-Mail, Daten`:'Name, E-Mail, Daten löschen'}
+function meHead(){paintAv();const nm=(PF.name||'').trim();$('#meName').textContent=nm||'Profil';const s=wStreak();$('#meSub').textContent=s?`${wkTxt(s)} Streak · Name, E-Mail, Daten`:'Name, E-Mail, Daten löschen'}
 const isDev=()=>{try{return !!ghTok()||!!load('kt_dev')}catch(e){return !!load('kt_dev')}};
 function devSync(){document.body.classList.toggle('dev',isDev())}
 {const m=$('#midiAdd'),v=$('#vidAdd');if(m&&v){m.style.marginTop='10px';v.after(m);const yc=v.previousElementSibling;if(yc&&yc.classList.contains('card'))yc.style.marginTop='0'}} /* v5.25: YouTube zuerst, MIDI zuletzt */
-{const ms=$('#meSet'),sc=$('#settings .scroll');if(ms&&sc)for(const n of [...sc.children])ms.appendChild(n);const mp=$('#meProf');if(ms&&mp)mp.after(ms)} /* v5.25: erst Einstellungen, dann Fortschritt */ /* Einstellungen wandern in den Tab „Ich“ (IDs bleiben gleich) */
+{const ms=$('#meSet'),sc=$('#settings .scroll');if(ms&&sc)for(const n of [...sc.children])ms.appendChild(n);const mp=$('#meProf');if(ms&&mp)mp.after(ms);const bs=$('#bkStats');if(bs&&mp){bs.insertAdjacentHTML('beforebegin','<div class="lbl" id="bkStatsH">Fortschritt</div>');mp.after($('#bkStatsH'));$('#bkStatsH').after(bs)}} /* v6.24: Fortschritt direkt unter dem Profil, Einstellungen danach */ /* v5.25: erst Einstellungen, dann Fortschritt */ /* Einstellungen wandern in den Tab „Ich“ (IDs bleiben gleich) */
 {let n=0,tm=0;const li=$('#verTxt').closest('.li');li.addEventListener('click',e=>{if(e.target.closest('button'))return;clearTimeout(tm);tm=setTimeout(()=>n=0,1500);
   if(++n>=7){n=0;const on=!load('kt_dev');save('kt_dev',on?1:0);devSync();toast(on?'Werkstatt eingeschaltet':'Werkstatt ausgeschaltet');renderSettings()}})} /* 7× auf die Version tippen = Werkstatt */
 
@@ -3341,7 +3391,159 @@ function renderStudio(){
   const due=[];for(const it of LIB){const mi=it.type==='midi'?memInfo(it):null;if(mi&&mi.due.length)due.push([it,mi.due[0]])}
   const dw=$('#dueWrap');dw.innerHTML='';if(due.length){dw.insertAdjacentHTML('beforeend','<div class="dueH">Kurz wiederholen</div>');
     for(const [it,i] of due.slice(0,3)){const r=document.createElement('div');r.className='dueRow';r.innerHTML='<div class="grow"><b></b><span></span></div><svg class="i"><use href="#i-chev"/></svg>';r.querySelector('b').textContent=it.title;r.querySelector('span').textContent='Teil '+(i+1)+' · startet sofort';r.onclick=()=>startLearn(it);dw.appendChild(r)}}
+  try{bkHome()}catch(e){console.error(e)}
 }
+/* ================= v6.24 Oberfläche nach Bookie (Felix 18.12.2026) =================
+   Motiv-Cover: Motiv aus dem Titel (jedes nur einmal vergeben, sonst großer Anfangsbuchstabe), Farbe und Muster aus dem Klang
+   (Noten pro Sekunde → ruhig / mittel / schnell, Dur/Moll → warm/kühl). Start: aktueller Song groß, Wochen-Streak (Mo–So),
+   heute/Monat, nächster Song aus der Warteschlange. Streak-Seite mit Monatskalender. Fortschritt: Monat, Wochen-Minuten, Regal.
+   Songs: vier Regale Lerne ich gerade · Will ich lernen · Kann ich schon · Abgebrochen. */
+const MOTIFS={
+ moon:'<path d="M40 12a22 22 0 1 0 12 30 18 18 0 1 1-12-30z"/><circle cx="48" cy="14" r="1.6" fill="currentColor"/><circle cx="54" cy="24" r="1.2" fill="currentColor"/>',
+ letter:'<rect x="12" y="18" width="40" height="28" rx="3"/><path d="M12 20l20 14 20-14"/>',
+ sun:'<circle cx="32" cy="32" r="10"/><path d="M32 8v8M32 48v8M8 32h8M48 32h8M15 15l6 6M43 43l6 6M15 49l6-6M43 21l6-6"/>',
+ bolt:'<path d="M36 6L16 36h14l-4 22 22-32H34z"/>',
+ snowman:'<circle cx="32" cy="44" r="12"/><circle cx="32" cy="22" r="8"/><path d="M24 14h16M27 14V8h10v6"/>',
+ mic:'<rect x="26" y="8" width="12" height="24" rx="6"/><path d="M18 28a14 14 0 0 0 28 0M32 42v10M24 54h16"/>',
+ bike:'<circle cx="18" cy="44" r="10"/><circle cx="46" cy="44" r="10"/><path d="M18 44l10-18h14l4 18M28 26l-3-6h-6M32 44l-4-18"/>',
+ heart:'<path d="M32 52S10 38 10 24a11 11 0 0 1 22-4 11 11 0 0 1 22 4c0 14-22 28-22 28z"/>',
+ star:'<path d="M32 8l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 25l16-2z"/>',
+ planet:'<circle cx="32" cy="32" r="12"/><ellipse cx="32" cy="32" rx="26" ry="8" transform="rotate(-20 32 32)"/>',
+ tree:'<path d="M32 6l14 20h-8l12 16H14l12-16h-8zM32 42v12"/>',
+ bell:'<path d="M18 44V30a14 14 0 0 1 28 0v14l4 4H14zM28 52a4 4 0 0 0 8 0"/>',
+ wave:'<path d="M6 36c6-8 12-8 18 0s12 8 18 0 12-8 18 0M6 48c6-8 12-8 18 0s12 8 18 0 12-8 18 0M20 24c4-8 14-10 20-4"/>',
+ rain:'<path d="M18 34a10 10 0 0 1 2-20 14 14 0 0 1 26 4 8 8 0 0 1 0 16z"/><path d="M22 42l-3 8M32 42l-3 8M42 42l-3 8"/>',
+ fire:'<path d="M32 56c10 0 16-7 16-16 0-8-6-14-9-18-1 5-4 8-7 9 0-7-3-14-9-19 0 10-11 16-11 28 0 9 7 16 20 16z"/>',
+ crown:'<path d="M10 46l4-26 12 12 6-16 6 16 12-12 4 26zM10 52h44"/>',
+ clock:'<circle cx="32" cy="32" r="22"/><path d="M32 18v14l10 6"/>',
+ flower:'<circle cx="32" cy="22" r="6"/><path d="M32 28v28M32 46c-8-2-12-8-12-12 6 0 10 4 12 12zM32 16c0-6 4-8 4-8M26 22c-6 0-8-4-8-4M38 22c6 0 8-4 8-4"/>',
+ bird:'<path d="M8 34c10-2 16 2 24 10 4-12 12-20 24-20-6 4-8 10-10 16-4 10-14 14-26 10"/><circle cx="46" cy="26" r="1.5" fill="currentColor"/>',
+ car:'<path d="M8 40v-8l6-12h28l8 12h6v8z"/><circle cx="18" cy="42" r="5"/><circle cx="44" cy="42" r="5"/>',
+ house:'<path d="M10 30L32 12l22 18M16 26v26h32V26M28 52V38h8v14"/>',
+ key:'<circle cx="20" cy="32" r="10"/><path d="M30 32h26M48 32v8M54 32v6"/>',
+ eye:'<path d="M6 32s10-16 26-16 26 16 26 16-10 16-26 16S6 32 6 32z"/><circle cx="32" cy="32" r="7"/>',
+ mountain:'<path d="M4 52l18-28 10 14 8-10 20 24zM22 24l5 8"/>',
+ cloud:'<path d="M18 46a12 12 0 0 1 2-24 16 16 0 0 1 30 6 9 9 0 0 1-2 18z"/>',
+ ring:'<circle cx="32" cy="38" r="16"/><path d="M26 22l6-10 6 10z"/>',
+ cup:'<path d="M12 22h32v14a16 16 0 0 1-32 0zM44 26h4a6 6 0 0 1 0 12h-4M14 56h28"/>',
+ wings:'<path d="M32 30C24 14 8 14 6 20c6 2 8 6 8 10-4 0-6 4-4 6 8 2 16-2 22-6zM32 30c8-16 24-16 26-10-6 2-8 6-8 10 4 0 6 4 4 6-8 2-16-2-22-6z"/>',
+ butterfly:'<path d="M32 22v30M32 26c-6-12-22-14-22-2 0 8 10 10 22 8M32 26c6-12 22-14 22-2 0 8-10 10-22 8M32 34c-6 4-16 6-16 14 0 6 10 6 16-6M32 34c6 4 16 6 16 14 0 6-10 6-16-6"/>',
+ leaf:'<path d="M12 52C12 26 28 10 54 10c0 26-16 42-42 42zM12 52l24-24"/>',
+ ghost:'<path d="M16 54V28a16 16 0 0 1 32 0v26l-6-5-5 5-5-5-5 5-5-5z"/><circle cx="26" cy="28" r="2" fill="currentColor"/><circle cx="38" cy="28" r="2" fill="currentColor"/>',
+ sparkle:'<path d="M32 8v16M32 40v16M8 32h16M40 32h16M20 20l6 6M38 38l6 6M20 44l6-6M38 26l6-6"/>',
+ anchor:'<circle cx="32" cy="12" r="5"/><path d="M32 17v37M20 26h24M10 38c2 10 12 16 22 16s20-6 22-16"/>',
+ phone:'<rect x="20" y="6" width="24" height="52" rx="5"/><path d="M29 50h6"/>',
+ plane:'<path d="M6 36l52-20-14 36-10-14zM34 38l24-22"/>'};
+/* Reihenfolge = Vorrang. Ein Motiv bekommt nur ein Song (der ältere zuerst); passt nichts Freies → Anfangsbuchstabe */
+const MOTIF_WORDS=[[/\bmoon|\bmond|\blune|\bluna\b/,'moon'],[/snowman|schneemann/,'snowman'],[/elise|\bletter|\bbrief|lettre/,'letter'],[/\bsun|sonne|golden|summer|sommer|\bété|shine/,'sun'],
+ [/\brush\b|storm|thunder|blitz|\bfast|speed|lightning/,'bolt'],[/\bsing\b|\bsong\b|voice|stimme|\blied|still standing/,'mic'],[/comptine|\bbike|fahrrad|\bride\b|riding/,'bike'],
+ [/\blove|liebe|heart|\bherz|amour|\bkiss/,'heart'],[/interstellar|\bspace|planet|galaxy|universe|\bmars\b/,'planet'],[/\bstar|\bstern|étoile|twinkle/,'star'],
+ [/christmas|xmas|weihnacht|\bmerry|\bnoel|tannenbaum/,'tree'],[/\bbell|glocke|jingle/,'bell'],[/\bsea\b|ocean|\bmeer\b|\bwave|welle|river|fluss|water|wasser|sponge|aqua/,'wave'],
+ [/\brain\b|\bregen|umbrella/,'rain'],[/\bfire|feuer|\bburn|flame|\bhell\b/,'fire'],[/\bking\b|\bqueen|könig|koenig|royal|crown|prince|throne/,'crown'],
+ [/\btime\b|\bzeit|clock|\buhr\b|\bhour|\btick/,'clock'],[/\brose\b|flower|blume|bloom|garden|petal/,'flower'],[/\bbird|vogel|\bfly\b|flieg|sparrow|\bdove\b/,'bird'],
+ [/\bcar\b|\bdrive|\broad\b|\bauto\b|highway/,'car'],[/\bhome\b|\bhouse|\bhaus\b|zuhause/,'house'],[/\bkey\b|schlüssel/,'key'],[/\beye|\bauge|\blook/,'eye'],
+ [/mountain|\bberg\b|\bhill|climb|everest/,'mountain'],[/cloud|wolke|\bsky\b|himmel|\bair\b|\bsnow|schnee|winter|frozen/,'cloud'],[/\bmarry|wedding|hochzeit|\bring\b/,'ring'],
+ [/coffee|kaffee|\btea\b|\btee\b|\bcup\b/,'cup'],[/angel|engel|heaven|halo|\bwing/,'wings'],[/butterfly|schmetterling|papillon/,'butterfly'],[/autumn|herbst|\bleaf|\bblatt|leaves|\bfall\b/,'leaf'],
+ [/ghost|\bgeist|spooky|halloween/,'ghost'],[/\bjoy\b|freude|\bode\b|happy|glück|magic|dream|traum/,'sparkle'],[/\bsail|\bship|schiff|\bboat|pirate|anchor|harbor/,'anchor'],
+ [/\bcall\b|phone|hello/,'phone'],[/\bplane|\bflug|travel|\breise|\baway|runaway|leaving/,'plane']];
+let MOTIF_CACHE={k:'',m:{}};
+function motifMap(){const its=allItems(),k=its.map(x=>x.id+'\u0001'+x.title+'\u0001'+(x.motif||'')).join('\u0002');if(k===MOTIF_CACHE.k)return MOTIF_CACHE.m;
+  const used=new Set(),m={};for(const it of its)if(it.motif&&MOTIFS[it.motif]){m[it.id]=it.motif;used.add(it.motif)}
+  for(const it of its){if(m[it.id])continue;const t=showTitle(it.title).toLowerCase();let got=null;for(const [re,mo] of MOTIF_WORDS)if(!used.has(mo)&&re.test(t)){got=mo;break}if(got)used.add(got);m[it.id]=got}
+  MOTIF_CACHE={k,m};return m}
+const motifOf=it=>motifMap()[it.id]||null;
+/* Stimmung aus den Noten: Noten pro Sekunde (ohne lange Pausen) → 1 ruhig, 2 mittel, 3 schnell; Tonart → Moll ja/nein. Einmal je Song gerechnet und gemerkt. */
+let MOODS=load('kt_mood')||{};
+function songMood(it){if(!it||it.type!=='midi'||!it.data)return null;const ck=it.id+':'+it.data.length;if(MOODS[ck]!==undefined)return MOODS[ck];let r=null;
+  try{const ns=songFromMidi(bufFromB64(it.data),it.title).notes;if(ns.length>=8){const on=[...new Set(ns.map(n=>Math.round(n.start*20)))].sort((a,b)=>a-b).map(x=>x/20);let play=0;
+      for(let i=1;i<on.length;i++)play+=Math.min(1.5,on[i]-on[i-1]);const nps=ns.length/Math.max(1,play),k=wuKey(ns);r={lv:nps<3.5?1:nps<7?2:3,minor:!!(k&&k.minor),nps:+nps.toFixed(2)}}}catch(e){r=null}
+  for(const key of Object.keys(MOODS))if(key.startsWith(it.id+':')&&key!==ck)delete MOODS[key];MOODS[ck]=r;save('kt_mood',MOODS);return r}
+/* Farbe: ruhig = kühle, mittel = warme, schnell = rote Töne; Moll beginnt bei den dunkleren. Jede Farbe erst einmal vergeben, bevor sich eine wiederholt. */
+const MC_COL={1:{maj:['#2B4C9B','#1E6F70','#2E6B45','#2A5F8F','#4A6B2A','#6B4A8F','#24515E'],min:['#3D2B7A','#2A3F66','#24515E','#6B4A8F','#1E6F70','#2B4C9B','#2E6B45']},
+  2:{maj:['#9A6A12','#A0472A','#9B2F6B','#2F7A6B','#7A5410','#5B3FA0','#B05A1E'],min:['#5B3FA0','#6B2F55','#4B3A8C','#9B2F6B','#2F7A6B','#7A5410','#A0472A']},
+  3:{maj:['#A3262B','#B0352A','#C0462A','#8E1F45'],min:['#8E1F45','#7E1F2A','#A3262B','#B0352A']}};
+const MC_ALL=['#2B4C9B','#1E6F70','#2E6B45','#9A6A12','#A0472A','#9B2F6B','#5B3FA0','#6B2F55','#2F7A6B','#4A6B2A'];
+let COL_CACHE={k:'',m:{}};
+function colorMap(){const its=allItems(),k=its.map(x=>x.id+'\u0001'+x.title+'\u0001'+(x.data?x.data.length:0)).join('\u0002');if(k===COL_CACHE.k)return COL_CACHE.m;
+  const used=new Set(),m={};for(const it of its){const md=songMood(it),pal=md?MC_COL[md.lv][md.minor?'min':'maj']:MC_ALL,h0=hash(showTitle(it.title))%pal.length;
+    let c=pal[h0];for(let j=0;j<pal.length;j++){const x=pal[(h0+j)%pal.length];if(!used.has(x)){c=x;break}}used.add(c);m[it.id]=c}
+  COL_CACHE={k,m};return m}
+const MC_PAT={1:'repeating-radial-gradient(circle at 70% 30%,rgba(255,255,255,.08) 0 2px,transparent 2px 22px)',2:'repeating-linear-gradient(135deg,rgba(255,255,255,.08) 0 3px,transparent 3px 16px)',
+  3:'repeating-linear-gradient(60deg,rgba(255,255,255,.11) 0 2px,transparent 2px 7px),repeating-linear-gradient(-60deg,rgba(255,255,255,.11) 0 2px,transparent 2px 7px)'};
+function coverLook(it){const md=songMood(it),col=colorMap()[it.id];return {col:col||MC_ALL[hash(showTitle(it.title))%MC_ALL.length],pat:md?MC_PAT[md.lv]:'none',lv:md?md.lv:0,m:motifOf(it)}}
+function coverArt(it,L){if(L.m)return `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MOTIFS[L.m]}</svg>`;
+  const ch=(showTitle(it.title).match(/[A-Za-zÄÖÜäöüß0-9]/)||['♪'])[0].toUpperCase();return `<span class="mcL">${esc(ch)}</span>`}
+function coverHTML(it,lg){const L=coverLook(it);return `<div class="cover mc${lg?' lg':''}" data-motif="${L.m||'abc'}" data-lv="${L.lv}" style="background-color:${L.col};background-image:${L.pat}">${coverArt(it,L)}${it.type==='yt'?'<span class="yt">YT</span>':''}</div>`}
+function lvHTML(lv){let s='';for(let i=0;i<3;i++)s+=`<i class="${i<lv?'on':''}" style="height:${6+i*3}px"></i>`;return `<span class="mcLv" title="${['','ruhig','mittel','schnell'][lv]||''}">${s}</span>`}
+function bigCoverHTML(it){const L=coverLook(it);return `<div class="mcBig" data-motif="${L.m||'abc'}" style="background-color:${L.col};background-image:${L.pat}"><div class="mcArt">${coverArt(it,L)}</div><div class="mcBand"><span>${L.lv?['','ruhig','mittel','schnell'][L.lv]:esc(showTitle(it.title))}</span>${L.lv?lvHTML(L.lv):''}</div></div>`}
+/* Wochen-Streak: eine Woche (Mo–So) zählt, sobald an einem Tag mindestens 1 Minute geübt wurde. Die laufende Woche bricht den Streak nicht, solange sie nicht vorbei ist. */
+const wkStart=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const dayOn=d=>(ST.days[dayKey(d)]||0)>=60;
+function weekOn(ws){for(let i=0;i<7;i++){const d=new Date(ws);d.setDate(d.getDate()+i);if(dayOn(d))return true}return false}
+function wStreak(){const w=wkStart(new Date());if(!weekOn(w))w.setDate(w.getDate()-7);let c=0;while(weekOn(w)&&c<600){c++;w.setDate(w.getDate()-7)}return c}
+function wBest(){const ks=Object.keys(ST.days).filter(k=>ST.days[k]>=60).sort();if(!ks.length)return 0;const [y,mo,d]=ks[0].split('-').map(Number);const w=wkStart(new Date(y,mo-1,d)),end=wkStart(new Date());let run=0,best=0;
+  while(w<=end){if(weekOn(w)){run++;if(run>best)best=run}else run=0;w.setDate(w.getDate()+7)}return best}
+const wkTxt=n=>n+(n===1?' Woche':' Wochen');
+function monthSecs(y,m){let s=0,n=0;for(const [k,v] of Object.entries(ST.days)){const [yy,mm]=k.split('-').map(Number);if(yy===y&&mm===m+1){s+=v;if(v>=60)n++}}return {s,n}}
+/* Regale */
+const isDrop=it=>!!(it&&it.drop);
+function shelfOf(it){if(isDrop(it))return 'drop';const st=songState(it);return st===1?'learn':st===2?'done':'neu'}
+function queueList(){return allItems().filter(it=>it.type!=='demo'&&shelfOf(it)==='neu')}
+function heroLines(ci,info){const z=MEMS[ci.id]&&MEMS[ci.id].zl&&MEMS[ci.id].zl.st;const st=z||(info?info.rs.map((x,i)=>x.st!=null?x.st:(info.learned(i)?4:0)):[]);return st}
+function bkHome(){
+  const nm=(PF.name||'').trim().split(/\s+/)[0];$('#greet').textContent='Hallo'+(nm?' '+nm:'');const t=$('#tasti');if(t)t.style.display='none';
+  const ws=wStreak();const chip=$('#streakChip');chip.dataset.go='streak';chip.title='Wochen-Streak';chip.querySelector('span').textContent=ws+(ws===1?' Woche':' Wochen');
+  const cw=$('#contWrap');
+  if(LIB.some(x=>x.type==='midi')){const last=ST.last&&itemById(ST.last.id),ci=last||allItems().find(x=>x.type==='midi'&&MEMS[x.id])||LIB.find(x=>x.type==='midi')||DEMO,info=ci.type==='midi'?memInfo(ci):null,cs=ST.songs[ci.id]||{};
+    const st=heroLines(ci,info),n=info?info.n:st.length,cur=info?(info.next==null?n:Math.min(n,info.next+1)):0,done=info?info.done:0;
+    cw.innerHTML=`<div class="bkHero"><div class="bkHTop">${bigCoverHTML(ci)}<div class="grow"><div class="bkT"></div><div class="bkA"></div><div class="bkL">${cs.last?'Zuletzt geübt: '+ago(cs.last):'Noch nie geübt'}</div></div></div>`+
+      (info?`<div class="bkLine"><b>${info.next==null?'Alle '+n+' Zeilen geschafft ⭐':'Zeile '+cur+' von '+n}</b><span>${done} ${done===1?'sitzt':'sitzen'}</span></div><div class="prog bkProg">${st.map(v=>`<i class="${v>=4?'d':v>0?'p':''}"></i>`).join('')}</div>`:`<div class="bkLine"><b>Noch nicht angefangen</b><span></span></div>`)+
+      `<div class="bkBtns"><button class="btn pri" id="contBtn"><svg class="i" style="width:18px;height:18px;fill:var(--ink);stroke:none"><use href="#i-play"/></svg>${info&&info.next==null?'Wiederholen':info?'Weiter lernen':'Anfangen'}</button><button class="btn" id="bkWarm">Aufwärmen</button></div></div>`;
+    cw.querySelector('.bkT').textContent=showTitle(ci.title);cw.querySelector('.bkA').textContent=ci.artist&&ci.artist!=='MIDI'&&ci.artist!=='x'?ci.artist:'';
+    cw.querySelector('#contBtn').onclick=()=>startLearn(ci);cw.querySelector('#bkWarm').onclick=()=>bkWarm(ci);cw.querySelector('.mcBig').onclick=()=>startLearn(ci)}
+  /* Wochen-Streak Mo–So */
+  let w=$('#bkWeek');if(!w){w=document.createElement('div');w.id='bkWeek';w.className='bkWeek';w.dataset.go='streak';cw.after(w)}
+  const mon=wkStart(new Date()),WD=['Mo','Di','Mi','Do','Fr','Sa','So'],tk=dayKey();let dh='';
+  for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(d.getDate()+i);const on=dayOn(d),td=dayKey(d)===tk;dh+=`<div><span>${WD[i]}</span><i class="${on?'on':''}${td?' td':''}" ${on?'aria-label="geübt"':''}>${on?'✓':d.getDate()}</i></div>`}
+  const thisOn=weekOn(mon);w.innerHTML=`<div class="bkWH"><div><b>Wochen-Streak</b><small>${ws?wkTxt(ws)+' am Stück geübt':'Übe diese Woche einmal, dann startet dein Streak'}</small></div>${thisOn?'<span class="bkWok">Diese Woche ✓</span>':''}</div><div class="bkDays">${dh}</div>`;
+  /* heute / Monat */
+  let tl=$('#bkTiles');if(!tl){tl=document.createElement('div');tl.id='bkTiles';tl.className='bkTiles';w.after(tl)}
+  const today=ST.days[tk]||0,now=new Date(),ms=monthSecs(now.getFullYear(),now.getMonth());
+  tl.innerHTML=`<div class="bkTile"><b>${Math.floor(today/60)} Min</b><span>heute geübt</span></div><div class="bkTile"><b>${Math.round(ms.s/60)} Min</b><span>im ${now.toLocaleDateString('de-DE',{month:'long'})}</span></div>`;
+  /* nächster Song aus der Warteschlange */
+  let nx=$('#bkNext');if(!nx){nx=document.createElement('div');nx.id='bkNext';nx.className='bkNext';tl.after(nx)}
+  const q=queueList()[0];nx.classList.toggle('hidden',!q);
+  if(q){nx.innerHTML=`${coverHTML(q)}<div class="grow"><small>Als Nächstes in „Will ich lernen“</small><b></b></div><svg class="i" style="color:var(--mu2)"><use href="#i-chev"/></svg>`;nx.querySelector('b').textContent=showTitle(q.title);nx.onclick=()=>openQuick(q)}
+}
+/* Aufwärmen direkt von der Startseite: Tonleiter der Tonart des Songs, beide Hände (wie im Auswendig-Modus, zählt nicht zum Lernen) */
+function bkWarm(it){it=fresh(it);if(!it||it.type!=='midi'||!it.data){toast('Aufwärmen gibt es nur für eigene Songs');return}
+  let k=null;try{const ns=songFromMidi(bufFromB64(it.data),it.title).notes;k=ns.length>=8?wuKey(ns):null}catch(e){}
+  if(!k||!wuFingers(wuPcs(k),'R')){toast('Aufwärmen geht für diesen Song nicht');return}MEM.wuKey=k;wuStart('LR')}
+/* Streak-Seite mit Monatskalender */
+let SKM=null;
+function renderStreak(){if(!SKM){const n=new Date();SKM=new Date(n.getFullYear(),n.getMonth(),1)}
+  const ws=wStreak(),best=Math.max(wBest(),ws),y=SKM.getFullYear(),m=SKM.getMonth(),ms=monthSecs(y,m),mon=wkStart(new Date());let tw=0;for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(d.getDate()+i);if(dayOn(d))tw++}
+  const now=new Date(),cur=y===now.getFullYear()&&m===now.getMonth(),first=new Date(y,m,1),off=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),tk=dayKey();
+  let cal='';for(const h of ['Mo','Di','Mi','Do','Fr','Sa','So'])cal+=`<div class="h">${h}</div>`;for(let i=0;i<off;i++)cal+='<div class="d x"></div>';
+  for(let d=1;d<=days;d++){const dt=new Date(y,m,d),k=dayKey(dt),on=dayOn(dt);cal+=`<div class="d${on?' on':''}${k===tk?' td':''}${dt>now?' fu':''}">${d}</div>`}
+  $('#skBody').innerHTML=`<div class="skTop"><svg viewBox="0 0 24 24"><use href="#i-flame"/></svg><b>${wkTxt(ws)}</b><span>${ws?'am Stück geübt – weiter so':'Übe diese Woche einmal, dann startet dein Streak'}</span></div>
+    <div class="skKpi"><div><b>${best}</b><span>Längste<br>Wochen-Streak</span></div><div><b>${ms.n}</b><span>Übungstage<br>im ${SKM.toLocaleDateString('de-DE',{month:'long'})}</span></div><div><b>${tw}</b><span>Tage diese<br>Woche</span></div></div>
+    <div class="skMon"><button class="ib" id="skPrev" aria-label="Monat zurück"><svg class="i"><use href="#i-back"/></svg></button><b>${SKM.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</b><button class="ib" id="skNext" aria-label="Monat vor" ${cur?'disabled':''}><svg class="i"><use href="#i-chev"/></svg></button></div>
+    <div class="skCal">${cal}</div><div class="skLeg"><span><i style="background:var(--gold)"></i>geübt</span><span><i style="border:2px solid var(--gold);box-sizing:border-box"></i>heute</span></div>
+    <div class="skRule">Eine Woche zählt, sobald du an einem Tag mindestens 1 Minute geübt hast. Auch 5 Minuten reichen.</div>`;
+  $('#skPrev').onclick=()=>{SKM=new Date(y,m-1,1);renderStreak()};$('#skNext').onclick=()=>{if(!cur){SKM=new Date(y,m+1,1);renderStreak()}}}
+/* Fortschritt (Tab „Ich“) */
+function bkStats(){const box=$('#bkStats');if(!box)return;const now=new Date(),ms=monthSecs(now.getFullYear(),now.getMonth());
+  const mids=LIB.filter(x=>x.type==='midi'&&x.data),sit=mids.filter(x=>songState(x)===2),lines=mids.reduce((a,x)=>{const i=memInfo(x);return a+(i?i.done:0)},0),ws=wStreak();
+  const wk=[];const mon=wkStart(now);for(let i=7;i>=0;i--){const s0=new Date(mon);s0.setDate(s0.getDate()-7*i);let v=0;for(let j=0;j<7;j++){const d=new Date(s0);d.setDate(d.getDate()+j);v+=ST.days[dayKey(d)]||0}
+    const jan=new Date(s0.getFullYear(),0,4),kw=1+Math.round(((s0-wkStart(jan))/864e5)/7);wk.push({m:Math.round(v/60),kw,now:i===0})}
+  const mx=Math.max(1,...wk.map(x=>x.m)),avg=Math.round(wk.reduce((a,x)=>a+x.m,0)/wk.length);
+  const spines=sit.map((x,i)=>`<i style="height:${46+(hash(x.id)%18)}px;background:${coverLook(x).col}" title="${esc(showTitle(x.title))}"></i>`).join('')+Array.from({length:Math.max(0,6-sit.length)},(_,i)=>`<i class="e" style="height:${48+(i*7)%14}px"></i>`).join('');
+  box.innerHTML=`<div class="bsMon"><small>${now.toLocaleDateString('de-DE',{month:'long',year:'numeric'})}</small><b>${Math.round(ms.s/60)}<em>Minuten geübt</em></b><span>an <b style="display:inline;font-size:inherit;color:var(--tx)">${ms.n} ${ms.n===1?'Tag':'Tagen'}</b> in diesem Monat</span></div>
+    <div class="bsTiles"><div><b style="color:var(--good)">${sit.length}</b><span>${sit.length===1?'Song sitzt':'Songs sitzen'}</span></div><div><b>${lines}</b><span>Zeilen sitzen</span></div><div><b style="color:var(--gold)">${ws}</b><span>${ws===1?'Woche':'Wochen'} Streak</span></div></div>
+    <div class="bsCard"><div class="hd"><b>Übungsminuten pro Woche</b><span>Ø ${avg}</span></div><div class="bsBars" role="img" aria-label="Übungsminuten der letzten 8 Wochen">${wk.map(x=>`<div><small>${x.m||''}</small><i class="${x.now?'now':''}" style="height:${Math.max(3,Math.round(x.m/mx*80))}px"></i></div>`).join('')}</div><div class="bsLab">${wk.map(x=>`<span>KW${x.kw}</span>`).join('')}</div></div>
+    <div class="bsCard"><div class="hd"><b>Kann ich schon</b><span>${sit.length} ${sit.length===1?'Song':'Songs'}</span></div><div class="bsShelf" aria-hidden="true">${spines}</div></div>`}
+
 const SP={item:null};
 function openSongPage(it){SP.item=fresh(it);renderSongPage();navStack.push('songp');show('songp')}
 function renderSongPage(){const it=SP.item=fresh(SP.item);if(!it)return;const info=it.type==='midi'&&it.data?memInfo(it):null,can=it.type==='midi'&&it.data;
@@ -4665,7 +4867,7 @@ async function awLogSync(force){if(V8LOG_BUSY||!ghTok())return;const L=load('kt_
 
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')try{awLogSync(true)}catch(e){}}); /* v5.52: App weg/zu → Rest sofort hoch */
 setInterval(()=>{try{awLogSync()}catch(e){}},60e3); /* v5.52: Nachzügler */
-function openSongMenu(it){it=fresh(it);smItem=it;$('#smMidi').classList.toggle('hidden',!(it.type==='midi'&&it.data));$('#smCmp').classList.toggle('hidden',!(it.type==='midi'&&it.fromYT));$('#smMem').classList.toggle('hidden',!(it.type==='midi'&&it.data));$('#smPage').classList.toggle('hidden',!(it.type==='midi'&&it.data)||navStack[navStack.length-1]==='songp');$('#smName').value=it.title;const b=$('#smDel');delete b.dataset.c;b.textContent='Löschen';{const f=$('#smFing');f.classList.toggle('hidden',!(it.type==='midi'&&it.data&&it.fing));delete f.dataset.c;f.textContent='Fingersatz neu rechnen'}smHandsUI();openSheet('#songMenu')}
+function openSongMenu(it){it=fresh(it);smItem=it;$('#smMidi').classList.toggle('hidden',!(it.type==='midi'&&it.data));$('#smCmp').classList.toggle('hidden',!(it.type==='midi'&&it.fromYT));$('#smMem').classList.toggle('hidden',!(it.type==='midi'&&it.data));$('#smPage').classList.toggle('hidden',!(it.type==='midi'&&it.data)||navStack[navStack.length-1]==='songp');$('#smName').value=it.title;const b=$('#smDel');delete b.dataset.c;b.textContent='Löschen';{const f=$('#smFing');f.classList.toggle('hidden',!(it.type==='midi'&&it.data&&it.fing));delete f.dataset.c;f.textContent='Fingersatz neu rechnen'}{const b=$('#smDrop');b.classList.toggle('hidden',it.type==='demo');b.textContent=it.drop?'Wieder aufnehmen':'Abbrechen – ins Regal „Abgebrochen“'}smHandsUI();openSheet('#songMenu')}
 /* v5.83: Hände je Song – Automatisch (erkannt) / Eine Hand / Zwei Hände. Eine Änderung rechnet den Fingersatz dieses Songs ganz neu. */
 function smHandsUI(){const it=smItem,box=$('#smHandsBox'),on=!!(it&&it.type==='midi'&&it.data);box.classList.toggle('hidden',!on);if(!on)return;
   const want=it.hands==='1'||it.hands==='2'?it.hands:'auto';for(const b of $$('#smHands button'))b.classList.toggle('on',b.dataset.h===want);
@@ -4679,10 +4881,12 @@ for(const b of $$('#smHands button'))b.onclick=()=>{if(!smItem)return;const x=LI
 /* v5.68: Der Fingersatz ist beim Song gespeichert und ändert sich nicht von allein. Neu rechnen nur hier, mit Rückfrage (zweites Tippen). */
 $('#smFing').onclick=()=>{const b=$('#smFing');if(!smItem)return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Wirklich? Finger können sich ändern';return}const x=LIB.find(q=>q.id===smItem.id);if(x){delete x.fing;saveLib()}
   if(song&&songId===smItem.id){song._fingKey=null;try{fingSong(song)}catch(e){}}if(MEM&&MEM.song&&MEM.item&&MEM.item.id===smItem.id){MEM.song._fingKey=null;try{fingSong(MEM.song)}catch(e){}}closeSheets();toast('Fingersatz neu gerechnet und gespeichert',2500)};
+$('#smDrop').onclick=()=>{if(!smItem)return;const x=LIB.find(q=>q.id===smItem.id);if(!x)return;if(x.drop)delete x.drop;else x.drop=1;saveLib();smItem=x;closeSheets();renderHome();toast(x.drop?'Ins Regal „Abgebrochen“ gelegt – der Lernstand bleibt':'Wieder aufgenommen',2500)};
 $('#smSave').onclick=()=>{if(!smItem)return;const v=$('#smName').value.trim();if(v){smItem.title=v;saveLib()}closeSheets();renderHome();if(navStack[navStack.length-1]==='songp')renderSongPage()};
 $('#smDel').onclick=()=>{const b=$('#smDel');if(!b.dataset.c){b.dataset.c=1;b.textContent='Wirklich löschen?';return}LIB=LIB.filter(x=>x.id!==smItem.id);saveLib();closeSheets();if(navStack[navStack.length-1]==='songp')back();renderHome();toast('Song gelöscht')};
 for(const b of $$('#filt button'))b.onclick=()=>{filt=b.dataset.f;$$('#filt button').forEach(x=>x.classList.toggle('on',x===b));renderHome()};
 function renderStats(){
+  try{bkStats()}catch(e){console.error(e)}
   const total=Object.values(ST.days).reduce((a,b)=>a+b,0);
   let week=0;for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);week+=ST.days[dayKey(d)]||0}
   const songsPlayed=Object.values(ST.songs).filter(s=>s.time>60).length;
@@ -6071,7 +6275,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 6.23 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.24 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}

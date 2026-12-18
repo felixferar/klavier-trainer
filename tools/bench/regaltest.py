@@ -28,11 +28,11 @@ async def main():
         try: return bool(f())
         except Exception: return False
     A = {x['h']: x for x in r.get('all', [])}
-    c = {'Regale in der Reihenfolge Am Lernen · Neu · Sitzt, Filter-Leiste weg': t(lambda: [x['h'] for x in r['all']] == ['Am Lernen', 'Neu', 'Sitzt'] and r['filt']),
-         'Am Lernen: zuletzt geübt zuerst (Rush E heute, dann Fly Me)': t(lambda: [x['t'] for x in A['Am Lernen']['s']] == ['Rush E', 'Fly Me to the Moon']),
-         'Am Lernen: Karte mit Fortschritt je Zeile (Fly Me 6 von 8)': t(lambda: A['Am Lernen']['s'][1]['big'] and A['Am Lernen']['s'][1]['segs'] == 8 and A['Am Lernen']['s'][1]['done'] == 6 and '6 von 8' in A['Am Lernen']['s'][1]['sub']),
-         'Neu: Sing, We Wish, Demo zuletzt': t(lambda: [x['t'] for x in A['Neu']['s']] == ['Sing', 'We Wish You a Merry Christmas', 'Ode an die Freude']),
-         'Sitzt: Für Elise mit Stern': t(lambda: A['Sitzt']['s'][0]['t'] == 'Für Elise' and '⭐' in A['Sitzt']['s'][0]['sub']),
+    c = {'Regale in der Reihenfolge Lerne ich gerade · Will ich lernen · Kann ich schon (v6.24), Filter-Leiste weg': t(lambda: [x['h'] for x in r['all']] == ['Lerne ich gerade', 'Will ich lernen', 'Kann ich schon'] and r['filt']),
+         'Am Lernen: zuletzt geübt zuerst (Rush E heute, dann Fly Me)': t(lambda: [x['t'] for x in A['Lerne ich gerade']['s']] == ['Rush E', 'Fly Me to the Moon']),
+         'Am Lernen: Karte mit Fortschritt je Zeile (Fly Me 6 von 8)': t(lambda: A['Lerne ich gerade']['s'][1]['big'] and A['Lerne ich gerade']['s'][1]['segs'] == 8 and A['Lerne ich gerade']['s'][1]['done'] == 6 and '6 von 8' in A['Lerne ich gerade']['s'][1]['sub']),
+         'Neu: Sing, We Wish, Demo zuletzt': t(lambda: [x['t'] for x in A['Will ich lernen']['s']] == ['Sing', 'We Wish You a Merry Christmas', 'Ode an die Freude']),
+         'Sitzt: Für Elise mit Stern': t(lambda: A['Kann ich schon']['s'][0]['t'] == 'Für Elise' and '⭐' in A['Kann ich schon']['s'][0]['sub']),
          'Zahl am Regal stimmt': t(lambda: all(x['n'] == len(x['s']) for x in r['all'])),
          'Titel ohne Video-Anhängsel, gespeicherter Name bleibt': t(lambda: r['keep'] == 'Rush E – Advanced Piano Tutorial (Synthesia)'),
          'Wischen und ⋯ an jedem Song außer Demo': t(lambda: all(s['menu'] == s['swipe'] == (s['t'] != 'Ode an die Freude') for x in r['all'] for s in x['s'])),
