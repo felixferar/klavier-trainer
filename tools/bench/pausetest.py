@@ -50,18 +50,18 @@ async def main():
     def t(f):
         try: return bool(f())
         except Exception: return False
-    c = {'Verblassen 2/3 + 3 Std. Pause → Zeile 3 wieder „Mit Noten“, Hinweis': t(lambda: r['fade']['st'] == '44100000' and r['fade']['eh'] == '00000000' and 'Mit Noten' in r['fade']['go'] and 'Zeile 3 wieder mit Noten' in r['fade']['toast']),
+    c = {'Verblassen 2/3 + 3 Std. Pause → Zeile 3 wieder „Mit Noten“, ohne Meldung (v6.25)': t(lambda: r['fade']['st'] == '44100000' and r['fade']['eh'] == '00000000' and 'Mit Noten' in r['fade']['go'] and not r['fade']['toast']),
          'aus dem Kopf (1× sauber) + Pause → wieder „Mit Noten“, Zähler auf 0': t(lambda: r['kopf']['st'] == '44100000' and r['kopf']['kc'] == '22000000' and 'Mit Noten' in r['kopf']['go']),
          'gleiche Sitzung → weiter beim Verblassen': t(lambda: r['kurz']['st'] == '44200000' and r['kurz']['eh'] == '00100000' and 'Verblassen' in r['kurz']['go'] and not r['kurz']['toast']),
          'ohne Zeitstempel (alter Stand) → auch wieder „Mit Noten“': t(lambda: r['ohne']['st'] == '44100000' and r['ohne']['eh'] == '00000000' and 'Mit Noten' in r['ohne']['go']),
          'nur „Hören“ geschafft → kein Hinweis, Noten ohnehin voll': t(lambda: r['hoeren']['st'] == '44100000' and not r['hoeren']['toast']),
-         'Stück am Stück angefangen → wieder mit blassen Noten, ✓ weg': t(lambda: r['blk']['go'] == 'Weiter: Zeilen 1–4 am Stück · mit blassen Noten' and 'b0-3' not in r['blk']['bh'].split(',') and r['blk']['bc'] == 0 and 'Zeilen 1–4' in r['blk']['toast']),
-         'ganzer Song (sitzt noch nicht) → blass ab Zeile 1': t(lambda: r['song']['go'] == 'Weiter: Ganzer Song · 60 % · mit blassen Noten' and r['song']['bc'] == 0 and 'ganzer Song' in r['song']['toast']),
+         'Stück am Stück angefangen → wieder mit blassen Noten, ✓ weg': t(lambda: r['blk']['go'] == 'Weiter: Zeilen 1–4 am Stück · mit blassen Noten' and 'b0-3' not in r['blk']['bh'].split(',') and r['blk']['bc'] == 0 and not r['blk']['toast']),
+         'ganzer Song (sitzt noch nicht) → blass ab Zeile 1': t(lambda: r['song']['go'] == 'Weiter: Ganzer Song · 60 % · mit blassen Noten' and r['song']['bc'] == 0 and not r['song']['toast']),
          'Song sitzt → nichts ändern': t(lambda: not r['sitzt']['toast'] and 'Bonus' in r['sitzt']['go']),
-         'direkt über Los: Zeile 3 mit vollen Noten, Zeitstempel gesetzt': t(lambda: r['go']['k'] == 2 and r['go']['stage'] == 2 and r['go']['alpha'] == 1 and r['go']['lt'] and 'Zeile 3' in r['go']['toast']),
-         'App weg und zurück → Übersicht zeigt gleich „Mit Noten“': t(lambda: r['bg']['st'] == '44100000' and 'Mit Noten' in r['bg']['go'] and 'Zeile 3' in r['bg']['toast'] and not r['bg']['run']),
+         'direkt über Los: Zeile 3 mit vollen Noten, Zeitstempel gesetzt': t(lambda: r['go']['k'] == 2 and r['go']['stage'] == 2 and r['go']['alpha'] == 1 and r['go']['lt'] and not r['go']['toast']),
+         'App weg und zurück → Übersicht zeigt gleich „Mit Noten“': t(lambda: r['bg']['st'] == '44100000' and 'Mit Noten' in r['bg']['go'] and not r['bg']['toast'] and not r['bg']['run']),
          'Aufwärmen nach Neustart: Suchen zählt nicht, danach Verblassen': t(lambda: 'Aufwärmen' in r['wu']['txt'] and r['wu']['ok'] and 'Aufgewärmt' in r['wu']['sub'] and r['wu']['next']['stage'] == 3 and r['wu']['st'] == 2),
-         'Version 6.24': t(lambda: r['ver'].startswith('Version 6.24')),
+         'Version 6.25': t(lambda: r['ver'].startswith('Version 6.25')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     bad = [k for k, v in c.items() if not v]
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)

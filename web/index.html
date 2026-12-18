@@ -517,6 +517,10 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
 .bkTiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .bkTile{background:var(--s1);border:1px solid var(--bd);border-radius:18px;padding:14px}.bkTile b{display:block;font-size:24px;font-weight:800}.bkTile span{color:var(--mu);font-size:13px}
 .bkNext{margin-top:14px;display:flex;align-items:center;gap:12px;background:var(--s1);border:1px solid var(--bd);border-radius:18px;padding:10px 14px;cursor:pointer}.bkNext .grow{min-width:0}.bkNext small{display:block;color:var(--mu2);font-size:12px}.bkNext b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bkCarH{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 10px;font-size:15px;font-weight:700;color:var(--mu)}.bkCarH a{font-size:14px;font-weight:600;color:var(--mu);cursor:pointer}
+.bkCar{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px;scroll-padding:0 18px;scrollbar-width:none;overscroll-behavior-x:contain}.bkCar::-webkit-scrollbar{display:none}
+.bkCar .bkHero{flex:0 0 100%;box-sizing:border-box;scroll-snap-align:start}.bkCar.many .bkHero{flex-basis:calc(100% - 30px)}
+.bkDots{display:flex;justify-content:center;gap:6px;margin-top:10px}.bkDots i{width:6px;height:6px;border-radius:3px;background:var(--s3);transition:width .2s}.bkDots i.on{width:16px;background:var(--gold)}
 #streakChip{cursor:pointer}
 .skTop{text-align:center;padding:10px 0 4px}.skTop svg{width:56px;height:56px;fill:var(--gold);stroke:none}.skTop b{display:block;font-size:44px;font-weight:800;line-height:1.05;margin-top:4px}.skTop span{color:var(--mu)}
 .skKpi{display:grid;grid-template-columns:repeat(3,1fr);background:var(--s1);border:1px solid var(--bd);border-radius:18px;padding:12px 0;margin-top:16px;text-align:center}.skKpi>div+div{border-left:1px solid var(--bd)}.skKpi b{display:block;font-size:24px}.skKpi span{font-size:12px;color:var(--mu)}
@@ -713,7 +717,7 @@ body:not(.dev) #werk,body:not(.dev) #tlFlag,body:not(.dev) #pFlag{display:none!i
       <div class="li"><div class="grow"><b>Links automatisch abholen</b><small>Die App holt neue Links selbst aus deinem privaten Archiv („klavier-diagnose“, Datei queue/pending.txt) und wandelt sie um, wenn sie offen ist, gerade nichts läuft und du ca. 2 Min. nichts angetippt hast. Das Display bleibt dann an – am besten am Ladegerät. Braucht den Zugangsschlüssel von oben.</small></div><input type="checkbox" class="sw" id="rqChk"></div>
     </div>
     </details>
-    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.24</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
+    <div class="list" style="margin-top:18px"><div class="li"><div class="grow"><b>App aktualisieren</b><small id="verTxt">Version 6.25</small></div><button class="btn sm" id="reloadBtn">Neu laden</button></div>
       <div class="li hidden" id="oldApp"><div class="grow"><b>Neue App-Version installieren</b><small>Behebt verlorene Daten beim Start ohne Internet. Deine Daten werden übernommen.</small></div><a class="btn sm pri" style="text-decoration:none" href="https://github.com/felixferar/klavier-trainer/releases/download/app/KlavierTrainer.apk">Laden</a></div></div>
   </div>
 </div>
@@ -3494,13 +3498,22 @@ function bkHome(){
   const nm=(PF.name||'').trim().split(/\s+/)[0];$('#greet').textContent='Hallo'+(nm?' '+nm:'');const t=$('#tasti');if(t)t.style.display='none';
   const ws=wStreak();const chip=$('#streakChip');chip.dataset.go='streak';chip.title='Wochen-Streak';chip.querySelector('span').textContent=ws+(ws===1?' Woche':' Wochen');
   const cw=$('#contWrap');
-  if(LIB.some(x=>x.type==='midi')){const last=ST.last&&itemById(ST.last.id),ci=last||allItems().find(x=>x.type==='midi'&&MEMS[x.id])||LIB.find(x=>x.type==='midi')||DEMO,info=ci.type==='midi'?memInfo(ci):null,cs=ST.songs[ci.id]||{};
-    const st=heroLines(ci,info),n=info?info.n:st.length,cur=info?(info.next==null?n:Math.min(n,info.next+1)):0,done=info?info.done:0;
-    cw.innerHTML=`<div class="bkHero"><div class="bkHTop">${bigCoverHTML(ci)}<div class="grow"><div class="bkT"></div><div class="bkA"></div><div class="bkL">${cs.last?'Zuletzt geübt: '+ago(cs.last):'Noch nie geübt'}</div></div></div>`+
-      (info?`<div class="bkLine"><b>${info.next==null?'Alle '+n+' Zeilen geschafft ⭐':'Zeile '+cur+' von '+n}</b><span>${done} ${done===1?'sitzt':'sitzen'}</span></div><div class="prog bkProg">${st.map(v=>`<i class="${v>=4?'d':v>0?'p':''}"></i>`).join('')}</div>`:`<div class="bkLine"><b>Noch nicht angefangen</b><span></span></div>`)+
-      `<div class="bkBtns"><button class="btn pri" id="contBtn"><svg class="i" style="width:18px;height:18px;fill:var(--ink);stroke:none"><use href="#i-play"/></svg>${info&&info.next==null?'Wiederholen':info?'Weiter lernen':'Anfangen'}</button><button class="btn" id="bkWarm">Aufwärmen</button></div></div>`;
-    cw.querySelector('.bkT').textContent=showTitle(ci.title);cw.querySelector('.bkA').textContent=ci.artist&&ci.artist!=='MIDI'&&ci.artist!=='x'?ci.artist:'';
-    cw.querySelector('#contBtn').onclick=()=>startLearn(ci);cw.querySelector('#bkWarm').onclick=()=>bkWarm(ci);cw.querySelector('.mcBig').onclick=()=>startLearn(ci)}
+  /* v6.25 (Felix 18.12.: „ich will den, den ich zuletzt hatte – und wischen, was ich gerade alles lerne“): Karten aller Songs in „Lerne ich gerade“,
+     zuletzt geübter zuerst (echte Übungszeit, nicht nur angetippt); zum Wischen wie bei Bookie, die nächste Karte schaut rechts hervor */
+  if(LIB.some(x=>x.type==='midi')){const lastT=it=>(ST.songs[it.id]||{}).last||0;let L=LIB.filter(x=>x.type==='midi'&&x.data&&shelfOf(x)==='learn');
+    const lp=ST.last&&itemById(ST.last.id);if(lp&&lp.type==='midi'&&lp.data&&!lp.drop&&!L.includes(lp)&&lastT(lp)>0)L.push(lp); /* nur angetippt, nie geübt → keine eigene Karte */
+    L.sort((a,b)=>lastT(b)-lastT(a));if(!L.length)L=[lp&&lp.type==='midi'?lp:(LIB.find(x=>x.type==='midi'&&MEMS[x.id])||LIB.find(x=>x.type==='midi'))];
+    const card=(ci,first)=>{const info=memInfo(ci),cs=ST.songs[ci.id]||{},st=heroLines(ci,info),n=info?info.n:st.length,cur=info?(info.next==null?n:Math.min(n,info.next+1)):0,done=info?info.done:0;
+      const d=document.createElement('div');d.className='bkHero';d.dataset.id=ci.id;
+      d.innerHTML=`<div class="bkHTop">${bigCoverHTML(ci)}<div class="grow"><div class="bkT"></div><div class="bkA"></div><div class="bkL">${cs.last?'Zuletzt geübt: '+ago(cs.last):'Noch nie geübt'}</div></div></div>`+
+        (info?`<div class="bkLine"><b>${info.next==null?'Alle '+n+' Zeilen geschafft ⭐':'Zeile '+cur+' von '+n}</b><span>${done} ${done===1?'sitzt':'sitzen'}</span></div><div class="prog bkProg">${st.map(v=>`<i class="${v>=4?'d':v>0?'p':''}"></i>`).join('')}</div>`:`<div class="bkLine"><b>Noch nicht angefangen</b><span></span></div>`)+
+        `<div class="bkBtns"><button class="btn pri bkGo"${first?' id="contBtn"':''}><svg class="i" style="width:18px;height:18px;fill:var(--ink);stroke:none"><use href="#i-play"/></svg>${info&&info.next==null?'Wiederholen':info?'Weiter lernen':'Anfangen'}</button><button class="btn bkWm"${first?' id="bkWarm"':''}>Aufwärmen</button></div>`;
+      d.querySelector('.bkT').textContent=showTitle(ci.title);d.querySelector('.bkA').textContent=ci.artist&&ci.artist!=='MIDI'&&ci.artist!=='x'?ci.artist:'';
+      d.querySelector('.bkGo').onclick=()=>startLearn(ci);d.querySelector('.bkWm').onclick=()=>bkWarm(ci);d.querySelector('.mcBig').onclick=()=>startLearn(ci);return d};
+    const nL=LIB.filter(x=>x.type==='midi'&&x.data&&shelfOf(x)==='learn').length;
+    cw.innerHTML=`<div class="bkCarH"><span>Lerne ich gerade${nL?' ('+nL+')':''}</span><a data-tab="songs">Alle</a></div><div class="bkCar${L.length>1?' many':''}"></div>${L.length>1?`<div class="bkDots">${L.map((x,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}`;
+    const car=cw.querySelector('.bkCar');L.forEach((ci,i)=>car.appendChild(card(ci,i===0)));
+    if(L.length>1){const dots=[...cw.querySelectorAll('.bkDots i')];car.onscroll=()=>{const w=car.firstChild.offsetWidth+12,k=Math.round(car.scrollLeft/w);dots.forEach((x,i)=>x.classList.toggle('on',i===k))}}}
   /* Wochen-Streak Mo–So */
   let w=$('#bkWeek');if(!w){w=document.createElement('div');w.id='bkWeek';w.className='bkWeek';w.dataset.go='streak';cw.after(w)}
   const mon=wkStart(new Date()),WD=['Mo','Di','Mi','Do','Fr','Sa','So'],tk=dayKey();let dh='';
@@ -4115,7 +4128,7 @@ function zlComeback(z){if(z.sid===ZL_SID)return null; /* v6.16 (Felix 16.12. 19:
   memSaveAll();return out.lines.length||out.blk.length||out.song?out:null}
 function zlComebackTxt(o){if(!o)return '';if(o.lines.length)return `Neu geöffnet – neuer Anlauf: Zeile ${o.lines.map(k=>k+1).join(', ')} wieder mit Noten`;
   if(o.blk.length){const B=zlBP(o.blk[0]);return `Neu geöffnet – neuer Anlauf: Zeilen ${B[0]+1}–${B[1]+1} wieder von vorn`}return 'Neu geöffnet – neuer Anlauf: ganzer Song wieder ab Zeile 1'}
-function zlComebackRun(z){const o=zlComeback(z);if(o)try{toast(zlComebackTxt(o),4000)}catch(e){}return o}
+function zlComebackRun(z){return zlComeback(z)} /* v6.25: ohne Meldung „Neu geöffnet – neuer Anlauf …“ (Felix 18.12.) */
 function zlGo(){const z=zlState();zlComebackRun(z);const p=zlPick(z);if(!p){zlHome();return}zlStart(p)}
 /* Bereich des Durchgangs: Stufe 3 übt eine Hälfte (zweite Hälfte mit 2 Griffen Anlauf aus der ersten) */
 function zlRange(z,p){const gs=MEM.gs,N=gs.length;
@@ -4142,7 +4155,7 @@ function zlAlphaBase(R,j){const h=R.hint;R.hint=null;const v=zlAlpha(R,j);R.hint
 function zlVis(R,j){return zlAlpha(R,j)>0.5?1:0} /* verblasste Noten (≤ 50 %) gelten als „nicht sichtbar“: keine leuchtende Zieltaste, B hilft */
 function zlReset(R){const gs=MEM.gs;R.pos=R.a;R.hit.clear();R.pre.clear();R.preJ=-1;R.preM=null;R.hitT=new Map();R.apart=0;R.apartMsg=null;R.apartJ=-1;R.wrong=0;R.help=0;R.wset=new Set();R.hset=new Set();R.hold={};R.wkey={};R.wraw=0;R.mash=[];R.calmT=-9;R.wj={};R.slips=0;R.early=0;R.late=0;R.lateJ=-1;R.peekJ=-1;R.flashT=-1;R.waits=[];R.lastG=null;R.run=false;R.netJ=-1;R.netz=0;R.vt=gs[R.a].start;R.done=false;R.res=null;R.t0=Date.now()}
 function zlDemo(R,auto){if(!auto&&R.pos>R.a&&!R.done&&!R.demo){zlLog(R,0,{abort:1,why:'A',from:R.from||undefined});R.demos=0;
-    const rs=zlAbortSong(R);if(rs){const n=zlStart(rs);Object.assign(n,{aLast:R.aLast,aDown:R.aDown,aT:0,aInDemo:false});try{toast(`Neuer Anlauf ab Zeile ${rs.from+1} – davor hat alles ✓`,2500)}catch(e){}zlDemo(n,false);return}} /* v5.57: langer Song – A setzt kurz vor der Stelle neu an, nicht bei Griff 1 */
+    const rs=zlAbortSong(R);if(rs){const n=zlStart(rs);Object.assign(n,{aLast:R.aLast,aDown:R.aDown,aT:0,aInDemo:false});zlDemo(n,false);return}} /* v5.57: langer Song – A setzt kurz vor der Stelle neu an, nicht bei Griff 1 */
   R.demos++;const gs=MEM.gs,G=gs[R.b];zlReset(R);
   /* v5.39: Das Vorspielen endet kurz nach dem letzten Anschlag (höchstens 2 Schläge Nachklang) – nicht erst, wenn der letzte Ton ausgeklungen ist.
      Vorher: Zeile 8 von Fly Me endet mit einem 5,3 s langen Akkord → 9 s lang lief das „Vorspielen“ weiter und alles, was man spielte, zählte nicht. */
@@ -4165,7 +4178,7 @@ function zlTick(R,dt){R.clock+=dt;const gs=MEM.gs;
   /* v6.06 (Felix 08.12.: „von Noten verblassen bis komplett weg ist zu abrupt“): Netz bei „Aus dem Kopf“ – wer länger als ZL.netz (2 s) über die Liedzeit hinaus stockt,
      sieht den nächsten Griff blass. Kein Fehler; „sitzt“ gibt es nur für Durchgänge ganz ohne Netz. */
   if((R.stage>=4||(R.stage===3&&R.hid&&R.hid.has(R.pos)))&&R.k>=0&&!R.spot&&R.run&&R.pos>R.a&&R.pos<=R.b&&R.netJ!==R.pos&&R.lastG!=null){ /* v6.21: Netz auch für ausgeblendete Griffe beim Verblassen */const exp=(gs[R.pos].start-gs[R.pos-1].start)/(R.tempo||1);
-    if(R.clock-R.lastG>exp+ZL.netz){R.netJ=R.pos;R.netz++;if(R.netz===1)try{toast('Kleine Erinnerung – zählt nicht als Fehler',2200)}catch(e){}zlUI(R)}}
+    if(R.clock-R.lastG>exp+ZL.netz){R.netJ=R.pos;R.netz++;zlUI(R)}}
   const tol=zlBeat()/4,G=gs[R.pos],lim=G.start+tol;let nv=R.vt+dt*R.tempo;
   if(nv>lim){nv=lim;if(R.run)R.hold[R.pos]=(R.hold[R.pos]||0)+dt;if(R.lateJ!==R.pos){R.lateJ=R.pos;R.late++;R.slips++}}
   /* v5.57 (Felix 26.11.): kein Metronom-Klick mehr im Auswendig-Modus. Er zählte ab dem ersten Griff des Durchgangs (nicht ab der Takt-Eins),
@@ -4559,8 +4572,8 @@ function awRestart(R){if(R.pv||R.done){awDemo(R);return} /* läuft das Vorspiele
     const key=R.mode==='head'?'head:'+R.k:R.mode==='snowk'?'kette:'+R.span.s+'-'+R.span.e:R.mode==='form'?'form:'+R.f:'lh:'+R.k;
     c.fails++;c.last=now;v.fc=v.fc||{};const n=v.fc[key]=(v.fc[key]||0)+1;awLog(R,false,{abort:'A',fc:n});
     if(n>=AW.loopMax){if(R.mode==='lhead')c.lh=1;else{const P=MEM.C[R.k];v.re=R.mode==='head'?{key,k:R.k,a:P.a,b:P.b}:{key,k:R.mode==='snowk'?R.span.e:R.k,a:R.a,b:R.b}}if(R.mode==='lhead')delete v.fc[key];memSaveAll();
-      try{toast(R.mode==='lhead'?'3× neu gestartet – weiter mit beiden Händen und Noten.':'3× neu gestartet – jetzt einmal mit Noten, dann wieder aus dem Kopf.')}catch(e){}return awStart(awPick(),true)}
-    memSaveAll();if(!R.hints)try{toast('Tipp: B ganz links zeigt dir den nächsten Griff – 1 Hilfe ist erlaubt, der Versuch läuft weiter.')}catch(e){}
+      return awStart(awPick(),true)}
+    memSaveAll();
     const p={k:R.k,mode:R.mode,f:R.f};if(R.span){p.s=R.span.s;p.e=R.span.e}if(R.mode==='lhead'){p.a=R.a;p.b=R.b}return awStart(p,true)}
   if(R.mode==='whole'&&R.rev){v.whole.due=now+AW.iv[1]}
   if(R.mode!=='learn')c.fails++;c.last=now;memSaveAll();awLog(R,false,{abort:'A'});const p={k:R.k,mode:R.mode,f:R.f,re:R.re,bc:R.bc,rev:R.rev,back:R.back,rest:R.spotRest,learn:R.sLearn};if(R.span){p.s=R.span.s;p.e=R.span.e}if(R.mode==='spot'||R.re||R.bc||R.mode==='lhead'){p.a=R.a;p.b=R.b}
@@ -5434,7 +5447,7 @@ function openSong(s,id,resume){
   const sm=songStat(id).mode;if(sm){S.wait=sm==='learn';resetPointers(t);newPass();syncUI()}
   else{songStat(id).mode=S.wait?'learn':'play';stDirty=true} /* v5.21: keine Zwischenfrage mehr – umschalten geht in der Leiste (Abspielen | Üben) */
   $('#hint').textContent='Tippe auf die Noten zum Starten';
-  if(s.oneColor&&s.handWant==='auto')setTimeout(()=>toast(s.handMode==='1'?`Eine Farbe im Video – die App spielt das mit einer Hand (${s.handSide==='L'?'links':'rechts'}). Ändern: Song bearbeiten → Hände.`:'Eine Farbe im Video – die App hat die Töne auf linke und rechte Hand verteilt. Ändern: Song bearbeiten → Hände.',5000),600); /* v5.83 */
+  /* v6.25: keine Meldung „Eine Farbe im Video …“ mehr – steht unter Song bearbeiten → Hände */
 }
 function applySwap(){for(const n of song.notes){n.hand=S.swap?(n.hand0==='R'?'L':'R'):n.hand0;if(n.midi0==null)n.midi0=n.midi;n.midi=foldKey(n.midi0)}}
 /* v5.03: Fingersatz (tools/fingering/fingering.js, eingebettet). v5.04: Stil 'einfach' Standard (S.fingStyle), Lehrbuch per Schalter. Rechnet einmal je Song/Hände/Oktave, Ergebnis an den Noten: n.fing (1–5), n.fingH (Hand), n.fingOpen.
@@ -6266,7 +6279,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const NAT={ok:typeof KTNative!=='undefined',info:null,wait:{}};
 function nat(cmd,extra,resp){return new Promise(res=>{if(!NAT.ok)return res(null);NAT.wait[resp||cmd]=res;KTNative.postMessage(JSON.stringify(Object.assign({cmd},extra||{})))})}
 if(NAT.ok){KTNative.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(m.cmd==='rows'){scanFrame(m);return}if(m.cmd==='midi'||m.cmd==='kbState'||m.cmd==='kbLog'||m.cmd==='kbFound'||m.cmd==='kbScanDone'){kbMsg(m);return}const f=NAT.wait[m.cmd];if(f){delete NAT.wait[m.cmd];f(m)}};
-  nat('info').then(m=>{NAT.info=m;updVer();if(m&&m.crash){save('kt_lastcrash',m.crash);nat('crashClear');if(ghTok())ghUpload(`diag/${new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)}_absturz.txt`,btoa(unescape(encodeURIComponent(m.crash+'\n\n'+navigator.userAgent))),'Absturzprotokoll');setTimeout(()=>toast('Die App ist beim letzten Mal abgestürzt – das Protokoll steht unter Einstellungen → Fehlersuche.',5000),1500)}crashUI()});$('#yCap').classList.remove('hidden')}
+  nat('info').then(m=>{NAT.info=m;updVer();if(m&&m.crash){save('kt_lastcrash',m.crash);nat('crashClear');if(ghTok())ghUpload(`diag/${new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)}_absturz.txt`,btoa(unescape(encodeURIComponent(m.crash+'\n\n'+navigator.userAgent))),'Absturzprotokoll');/* v6.25: keine Absturz-Meldung mehr – Protokoll steht weiter unter Fehlersuche */}crashUI()});$('#yCap').classList.remove('hidden')}
 const OLD_APP=!NAT.ok&&/KlavierTrainerApp\//.test(navigator.userAgent);
 if(NAT.ok)setTimeout(()=>{nat('kbAuto');kbUI()},300); // reconnect the last keyboard silently
 else setTimeout(async()=>{await kbWebStart();if(!kbOn())kbBleConnect(false)},300); // v4.76: am PC Klavier über Web MIDI · v4.77: sonst schon erlaubtes Bluetooth-Klavier
@@ -6275,7 +6288,7 @@ const kbRetryDue=()=>NAT.ok&&KB.sup&&KB.saved&&!kbOn()&&KB.state!=='connecting'&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&kbRetryDue())nat('kbAuto')},30000);
 function updVer(){const src=NAT.info&&NAT.info.source,h=location.host;
-  $('#verTxt').textContent='Version 6.24 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
+  $('#verTxt').textContent='Version 6.25 · '+(src==='online'?'online (Updates automatisch)':src==='cache'?'offline – zuletzt geladene Version':src==='offline'?'offline – eingebaute Version':h.endsWith('github.io')?'online (Updates automatisch)':h.startsWith('appassets')?'offline-Version':'Vorschau');
   $('#oldApp').classList.toggle('hidden',!OLD_APP)}
 updVer();
 if(OLD_APP&&load('kt_oldhint')!==dayKey()){save('kt_oldhint',dayKey());setTimeout(()=>toast('Neue App-Version verfügbar – siehe Einstellungen',4500),1500)}

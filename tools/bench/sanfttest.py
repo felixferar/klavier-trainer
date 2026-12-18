@@ -40,7 +40,7 @@ async def main():
          'letzte Stufe: „dann aus dem Kopf“': t(lambda: 'aus dem Kopf' in st[6]['res']['sub']),
          'durch, aber 3× lange gesucht → Stufe bleibt, kein Fehlversuch': t(lambda: not r['slow']['ok'] and 'länger gesucht' in r['slow']['sub'] and r['slow']['eh'] == 1 and r['slow']['ef'] == 0 and r['slow']['next']['stage'] == 3),
          '2× klar daneben → wieder deutlicher': t(lambda: r['back']['eh'] == 0 and 'deutlicher' in r['back']['sub']),
-         'Version 6.24': t(lambda: r['ver'].startswith('Version 6.24')),
+         'Version 6.25': t(lambda: r['ver'].startswith('Version 6.25')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     bad = [k for k, v in c.items() if not v]
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)

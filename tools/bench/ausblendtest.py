@@ -38,7 +38,7 @@ async def main():
          'jeder Durchgang blendet andere Griffe aus': t(lambda: r['variants'] >= 3),
          'ohne Zufall: vom Zeilenende her': t(lambda: max(r['end']) == r['n'] - 1),
          'Wissen gemerkt: Fehler → 0, sauber → 1': t(lambda: r['know']['bad'] == 0 and r['know']['good'] == 1),
-         'Version 6.24': t(lambda: r['ver'].startswith('Version 6.24')),
+         'Version 6.25': t(lambda: r['ver'].startswith('Version 6.25')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
     print('errs', errs); sys.exit(0 if all(c.values()) else 1)

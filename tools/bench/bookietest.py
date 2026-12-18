@@ -20,7 +20,9 @@ SEED = r"""(S)=>{window.toast=()=>{};const mk=(id,title,notes)=>({id,type:'midi'
  navStack=['home'];show('home');setTab('start');renderHome();return 1}"""
 JS = r"""async()=>{const o={},wait=ms=>new Promise(r=>setTimeout(r,ms));
  const h=$('#contWrap .bkHero');o.hero=!!h;o.heroT=h&&h.querySelector('.bkT').textContent;o.heroLine=h&&h.querySelector('.bkLine').textContent;o.segs=h?h.querySelectorAll('.bkProg i').length:0;o.segsD=h?h.querySelectorAll('.bkProg i.d').length:0;
- o.btn=$('#contBtn').textContent.trim();o.warm=!!$('#bkWarm');o.heroMotif=h&&h.querySelector('.mcBig').dataset.motif;
+ o.btn=$('#contBtn').textContent.trim();o.cards=[...$$('#contWrap .bkCar .bkHero')].map(x=>x.dataset.id);o.dots=$$('#contWrap .bkDots i').length;o.carH=($('#contWrap .bkCarH')||{}).textContent;
+ ST.last={id:'sing'};renderHome();o.cards2=[...$$('#contWrap .bkCar .bkHero')].map(x=>x.dataset.id);ST.last={id:'fly'};renderHome();o.noToast=!/toast\(/.test(String(zlComebackRun));
+ o.warm=!!$('#bkWarm');o.heroMotif=h&&h.querySelector('.mcBig').dataset.motif;
  o.chip=$('#streakChip').textContent.trim();o.days=$$('#bkWeek .bkDays i').length;o.dayLab=[...$$('#bkWeek .bkDays span')].map(x=>x.textContent).join(',');
  o.tdOn=!!$('#bkWeek .bkDays i.td.on');o.weekTxt=$('#bkWeek').textContent;o.tiles=$('#bkTiles').textContent;o.next=$('#bkNext').textContent;o.oldHidden=getComputedStyle($('#recentList')).display==='none'&&getComputedStyle($('.weekBox')).display==='none';
  o.mot={};o.lv={};for(const it of LIB){const c=document.createElement('div');c.innerHTML=coverHTML(it);const e=c.firstChild;o.mot[it.id]=e.dataset.motif;o.lv[it.id]=+e.dataset.lv;(o.col=o.col||{})[it.id]=e.style.backgroundColor}{const c=document.createElement('div');c.innerHTML=coverHTML(DEMO);o.col.demo=c.firstChild.style.backgroundColor}
@@ -59,6 +61,9 @@ async def main():
     M = r.get('mot', {})
     c = {'Start: aktueller Song groß (Fly Me, Mond-Cover)': t(lambda: r['hero'] and r['heroT'] == 'Fly Me to the Moon' and r['heroMotif'] == 'moon'),
          'Start: „Zeile x von 8“, „6 sitzen“, 8 Striche, 6 grün': t(lambda: 'von 8' in r['heroLine'] and '6 sitzen' in r['heroLine'] and r['segs'] == 8 and r['segsD'] == 6),
+         'Start (v6.25): Karten aller Songs in „Lerne ich gerade“ zum Wischen, zuletzt geübt zuerst, Punkte': t(lambda: r['cards'] == ['fly', 'rush'] and r['dots'] == 2 and 'Lerne ich gerade (2)' in r['carH']),
+         'Start (v6.25): nur angetippter neuer Song verdrängt den zuletzt geübten nicht': t(lambda: r['cards2'] == ['fly', 'rush']),
+         'keine Meldung „Neu geöffnet – neuer Anlauf“ mehr (v6.25)': t(lambda: r['noToast']),
          'Start: Knöpfe „Weiter lernen“ und „Aufwärmen“': t(lambda: r['btn'] == 'Weiter lernen' and r['warm']),
          'Wochen-Streak: 7 Kreise Mo–So, heute geübt und umrandet': t(lambda: r['days'] == 7 and r['dayLab'] == 'Mo,Di,Mi,Do,Fr,Sa,So' and r['tdOn']),
          'Wochen-Streak: 3 Wochen (Lücke vor 3 Wochen, 30 s zählen nicht)': t(lambda: r['chip'] == '3 Wochen' and '3 Wochen am Stück' in r['weekTxt'] and 'Diese Woche' in r['weekTxt']),
@@ -80,7 +85,7 @@ async def main():
          'Als Nächstes rückt nach (We Wish)': t(lambda: 'We Wish' in r['next2']),
          'Wieder aufnehmen': t(lambda: r['dropBtn2'] == 'Wieder aufnehmen' and r['undrop']),
          'Aufwärmen startet Tonleiter, „Weiter mit“ bleibt Fly Me': t(lambda: r['warmOpen'] and r['lastKept'] == 'fly'),
-         'Version 6.24': t(lambda: r['ver'].startswith('Version 6.24')),
+         'Version 6.25': t(lambda: r['ver'].startswith('Version 6.25')),
          'keine JS-Fehler': not errs and 'crash' not in r}
     bad = [k for k, v in c.items() if not v]
     for k, v in c.items(): print(('OK   ' if v else 'FEHL ') + k)
